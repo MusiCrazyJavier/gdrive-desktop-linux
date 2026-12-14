@@ -41,14 +41,19 @@ pub fn url(name: &str) -> Option<String> {
     })
 }
 
-/// A última release do projeto na API do GitHub (o aviso de nova versão).
+/// A última release do projeto na API do GitHub (o aviso de nova versão). No fork, a release é
+/// publicada e assinada pelo próprio fork; o GeraSync mantém a do projeto original.
+#[cfg(not(gerasync))]
+pub const LATEST_RELEASE_API: &str =
+    "https://api.github.com/repos/MusiCrazyJavier/gdrive-desktop-linux/releases/latest";
+#[cfg(gerasync)]
 pub const LATEST_RELEASE_API: &str =
     "https://api.github.com/repos/junior9283/gdrive-desktop-linux/releases/latest";
 
 /// A chave pública minisign (base64) que assina o `SHA256SUMS` de cada release
 /// (`scripts/sign-sums.sh`, no CI): o app só instala sozinho o que confere com ela. Trocá-la exige
 /// trocar também o README ("Como instalar") e a fixture `gdl-daemon/tests/fixtures/release`.
-pub const RELEASE_PUBLIC_KEY: &str = "RWRno1ThiriVL29Enbhi5Bip6NzWREAS8tnXWHAd9jx7bS1JF1V5okTK";
+pub const RELEASE_PUBLIC_KEY: &str = "RWSng4WRLLYchbPzxW1yOVFLdoN0ZBk/PGbzVnNqrHhe29e2b8dFJIYq";
 
 /// A página da release `version` (`X.Y.Z`), com as novidades.
 pub fn release_notes(version: &str) -> String {

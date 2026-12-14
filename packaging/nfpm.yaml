@@ -10,7 +10,7 @@ section: net
 priority: optional
 maintainer: junior9283 <eng.geraldo@outlook.com>
 vendor: junior9283
-homepage: https://github.com/junior9283/gdrive-desktop-linux
+homepage: https://github.com/MusiCrazyJavier/gdrive-desktop-linux
 license: GPL-3.0-only
 description: |-
   Cliente não oficial do Google Drive para Linux.

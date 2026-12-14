@@ -46,7 +46,7 @@ variante `gdrive-desktop-linux`:
   Está en verificación por Google; hasta que termine, el inicio de sesión muestra el aviso de app no
   verificada.
 
-- [Código fuente e instalación](https://github.com/junior9283/gdrive-desktop-linux)
+- [Código fuente e instalación](https://github.com/MusiCrazyJavier/gdrive-desktop-linux)
 - [Política de Privacidad](politica-de-privacidade.md)
 - [Términos de uso](termos-de-uso.md)
 - [Guía del ID de cliente](guia-client-id.md)

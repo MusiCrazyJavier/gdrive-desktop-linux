@@ -4,7 +4,7 @@
 
 # gdrive-desktop-linux
 
-![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.3-blue)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.4-blue)
 ![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Lenguaje](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
@@ -181,7 +181,7 @@ El `SHA256SUMS` del release verifica los archivos descargados
 `SHA256SUMS` con la clave del proyecto (la misma que la app usa antes de actualizarse sola):
 
 ```bash
-minisign -Vm SHA256SUMS -P RWRno1ThiriVL29Enbhi5Bip6NzWREAS8tnXWHAd9jx7bS1JF1V5okTK
+minisign -Vm SHA256SUMS -P RWSng4WRLLYchbPzxW1yOVFLdoN0ZBk/PGbzVnNqrHhe29e2b8dFJIYq
 ```
 
 **Actualizaciones.** Una vez al día (y al abrir la pantalla Acerca de) la app busca una versión nueva

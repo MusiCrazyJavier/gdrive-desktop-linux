@@ -36,5 +36,5 @@ ff2449135dd9aa71832210e8baaf283c490ef4d76e9c4f6356982c45d84cf5f4  /usr/share/ico
 f3da36a03a0a4cd818372d2f0f12374d1981363780840afc8d5d1f4533f7ad89  /usr/share/mime/packages/gdrive-desktop-linux.xml
 34ad6473c89fd24c7aca0ddd1a36ab45561900029c8523e931d386c2bd17d9be  /usr/share/nautilus-python/extensions/gdrive_desktop_linux_menu.py
 34ad6473c89fd24c7aca0ddd1a36ab45561900029c8523e931d386c2bd17d9be  /usr/share/nemo-python/extensions/gdrive_desktop_linux_menu.py
-f6304a3bd4a22ad0d61944b04fe596df92a94551094b11b499ff49091c991616  /usr/share/systemd/user/gdrive-desktop-linuxd.service
+c52d356702da5f6678dd2cbfaa6423a778a475b3194fae4ac7aaf3f9fda8df7d  /usr/share/systemd/user/gdrive-desktop-linuxd.service
 34ad6473c89fd24c7aca0ddd1a36ab45561900029c8523e931d386c2bd17d9be  /usr/share/thunarx-python/extensions/gdrive_desktop_linux_menu.py

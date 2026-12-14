@@ -392,7 +392,7 @@ const OLD_NAMES: [&str; 3] = [
     "gdrive-desktop-linux",
     "gdrive_desktop_linux",
 ];
-const REPO_URL: &str = "github.com/junior9283/gdrive-desktop-linux";
+const REPO_URL: &str = "github.com/MusiCrazyJavier/gdrive-desktop-linux";
 
 /// A instalação do GeraSync como nos pacotes (`/usr`, programas de mentira), feita uma vez por
 /// execução: os testes só a leem.
@@ -477,7 +477,7 @@ fn gerasync_keeps_repo_url_and_mime_types() {
 
     let unit = read(usr.join("share/systemd/user/gerasyncd.service"));
     assert!(
-        unit.contains("Documentation=https://github.com/junior9283/gdrive-desktop-linux\n"),
+        unit.contains("Documentation=https://github.com/MusiCrazyJavier/gdrive-desktop-linux\n"),
         "{unit}"
     );
     assert!(

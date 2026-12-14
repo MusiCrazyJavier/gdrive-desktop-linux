@@ -73,6 +73,7 @@ fn no_identity_literals_outside_brand() {
             let code = line
                 // O repositório (páginas e API do GitHub) é o mesmo nas duas variantes.
                 .replace("junior9283/gdrive-desktop-linux", "")
+                .replace("MusiCrazyJavier/gdrive-desktop-linux", "")
                 .replace(CRATE_TARGET, "");
             let old_name = [
                 "GDriveDesktopLinux",

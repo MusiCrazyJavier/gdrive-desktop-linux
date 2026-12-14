@@ -156,4 +156,4 @@ Con «Enviar informes de error automáticamente» activado en Preferencias, desp
 ofrece abrir el issue con el informe; quien envía eres tú.
 
 Mira también las [preguntas frecuentes](perguntas-frequentes.md) y los issues en
-<https://github.com/junior9283/gdrive-desktop-linux/issues>.
+<https://github.com/MusiCrazyJavier/gdrive-desktop-linux/issues>.

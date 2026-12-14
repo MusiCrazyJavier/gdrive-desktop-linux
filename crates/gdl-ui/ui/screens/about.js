@@ -4,7 +4,7 @@
 import { appLogo, el, stylesheet } from '../components.js';
 import { updateBanner } from './about/model.js';
 
-const PROJECT = 'https://github.com/junior9283/gdrive-desktop-linux';
+const PROJECT = 'https://github.com/MusiCrazyJavier/gdrive-desktop-linux';
 // Os recursos do front-end (as licenças completas estão em `third-party/`).
 const FRONTEND = [
   { name: 'Inter', version: '4.1', license: 'OFL-1.1' },

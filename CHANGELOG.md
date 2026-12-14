@@ -5,7 +5,7 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [1.4.4] - 2026-12-14
 
 ### Adicionado
 
@@ -40,6 +40,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 - Dependências atualizadas: `serde_json` 1.0.157, `url` 2.5.9, `cookie` 0.18.4 e `rustix` 1.1.6.
 - Release: ações de terceiros fixadas no commit (SHA) e `permissions` de leitura no CI; os segredos
   do GeraSync ficaram só no passo de empacotamento, não no job inteiro.
+- **Atualizações do fork**: o app consulta e verifica as releases assinadas pelo próprio fork
+  (`MusiCrazyJavier/gdrive-desktop-linux`), com chave minisign própria.
 
 ## [1.4.3] - 2026-11-15
 

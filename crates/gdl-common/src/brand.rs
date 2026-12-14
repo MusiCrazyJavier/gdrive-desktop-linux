@@ -2,7 +2,11 @@
 //! verificada pelo Google) sai do mesmo código compilado com `--cfg gerasync`
 //! (`scripts/cargo-gerasync.sh`); sem ele, a variante de sempre.
 
-/// O mesmo repositório nas duas variantes (issues, releases e a busca por versão nova).
+/// O repositório do fork nas duas variantes (issues, releases e a busca por versão nova). O
+/// GeraSync mantém o endereço do projeto original, que é o que o Google confere na verificação.
+#[cfg(not(gerasync))]
+pub const PROJECT_URL: &str = "https://github.com/MusiCrazyJavier/gdrive-desktop-linux";
+#[cfg(gerasync)]
 pub const PROJECT_URL: &str = "https://github.com/junior9283/gdrive-desktop-linux";
 
 /// Define as constantes de uma variante. As do D-Bus e dos programas derivam dos literais

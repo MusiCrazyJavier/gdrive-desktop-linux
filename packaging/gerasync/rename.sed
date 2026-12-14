@@ -5,6 +5,7 @@
 # O que fala do serviço e do repositório, que são os mesmos nas duas variantes, sai do caminho
 # antes das trocas (@@REPO@@, @@DRIVE@@) e volta no fim.
 s|github\.com/junior9283/gdrive-desktop-linux|@@REPO@@|g
+s|github\.com/MusiCrazyJavier/gdrive-desktop-linux|@@REPO@@|g
 # Os <comment> dos tipos dos ponteiros ("Link do Google Drive") e a descrição do pacote (nfpm).
 /<comment/s/Google Drive/@@DRIVE@@/g
 s/^  Cliente não oficial do Google Drive para Linux\.$/  GeraSync: cliente não oficial do @@DRIVE@@ para Linux./
@@ -24,4 +25,4 @@ s/Google Drive/GeraSync/g
 # O install.sh do .tar.gz instala a variante dele.
 s/--flavor default/--flavor gerasync/g
 s/@@DRIVE@@/Google Drive/g
-s|@@REPO@@|github.com/junior9283/gdrive-desktop-linux|g
+s|@@REPO@@|github.com/MusiCrazyJavier/gdrive-desktop-linux|g
