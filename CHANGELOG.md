@@ -14,6 +14,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   traduções ficam em `locales/es-MX/` (`main.ftl`, `ui.ftl` e `gerasync.ftl`), com as mesmas chaves e
   variáveis dos outros idiomas.
 
+### Corrigido
+
+- **Início**: os cartões alinham título, texto e botão em faixas comuns (`subgrid`), com os botões
+  centralizados, mesmo quando o texto quebra em mais linhas.
+- **Arquivos off-line, unidades compartilhadas e pastas conectadas**: o botão de ação fica separado
+  do texto e da lista, em vez de encostado neles.
+
 ## [1.4.3] - 2026-11-15
 
 ### Corrigido
