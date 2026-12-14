@@ -1,58 +1,59 @@
-# Política de Privacidade
+# Política de Privacidad
 
-O gdrive-desktop-linux é um cliente **não oficial** do Google Drive, de código aberto (GPL-3.0). Ele
-não tem ligação com o Google nem é aprovado por ele.
+gdrive-desktop-linux es un cliente **no oficial** de Google Drive, de código abierto (GPL-3.0). No
+tiene relación con Google ni cuenta con su aprobación.
 
-## O que o app guarda no seu computador
+## Qué guarda la app en tu computadora
 
-- **Metadados dos arquivos** (nomes, pastas, tamanhos, datas e revisões) num banco local, para
-  mostrar a pasta do Drive sem consultar a internet a cada acesso.
-- **O conteúdo que você abriu ou marcou como off-line**, no cache, até ele ser liberado.
-- **O token de acesso de cada conta conectada** (até 4), no Secret Service do seu ambiente (o "chaveiro" do KDE ou do
-  GNOME), nunca em arquivo de texto.
-- **Preferências e registros** do app, nas pastas de configuração e de estado do seu usuário.
+- **Metadatos de los archivos** (nombres, carpetas, tamaños, fechas y revisiones) en una base local,
+  para mostrar la carpeta de Drive sin consultar internet en cada acceso.
+- **El contenido que abriste o marcaste como sin conexión**, en caché, hasta que se libere.
+- **El token de acceso de cada cuenta conectada** (hasta 4), en el Secret Service de tu entorno (el
+  «llavero» de KDE o de GNOME), nunca en un archivo de texto.
+- **Preferencias y registros** de la app, en las carpetas de configuración y de estado de tu usuario.
 
-## Com quem o app conversa
+## Con quién habla la app
 
-- Com as APIs do Google Drive e do login do Google, usando o Client ID que **você** criou no seu
-  projeto do Google Cloud (veja o [guia do Client ID](guia-client-id.md)).
-- Uma vez por dia, com a API pública do GitHub, só para saber qual é a última versão do app
-  (`api.github.com/repos/junior9283/gdrive-desktop-linux/releases/latest`). O pedido leva apenas a
-  versão instalada, no cabeçalho de identificação; nenhum dado seu nem dos seus arquivos.
-- Quando você escolhe **Atualizar agora**, com o GitHub de novo, para baixar da página da versão
-  o pacote do app, o `SHA256SUMS` e a assinatura dele. Nada seu vai junto; o pacote só é
-  instalado se a assinatura do projeto e a soma conferirem.
+- Con las API de Google Drive y del inicio de sesión de Google, usando el ID de cliente que **tú**
+  creaste en tu proyecto de Google Cloud (mira la [guía del ID de cliente](guia-client-id.md)).
+- Una vez al día, con la API pública de GitHub, solo para saber cuál es la última versión de la app
+  (`api.github.com/repos/junior9283/gdrive-desktop-linux/releases/latest`). La petición lleva solo la
+  versión instalada, en el encabezado de identificación; ningún dato tuyo ni de tus archivos.
+- Cuando eliges **Actualizar ahora**, de nuevo con GitHub, para descargar de la página de la versión
+  el paquete de la app, el `SHA256SUMS` y su firma. No se envía nada tuyo; el paquete solo se instala
+  si la firma del proyecto y la suma coinciden.
 
-O projeto não tem servidores próprios e não recebe nenhum dado seu.
+El proyecto no tiene servidores propios y no recibe ningún dato tuyo.
 
-## Para que o app usa os dados do Google
+## Para qué usa la app los datos de Google
 
-O app pede três permissões no login: o Google Drive (`drive`), para listar, abrir, enviar e
-organizar os seus arquivos (e, quando você pede, compartilhá-los, ver as versões guardadas, criar atalhos ou criar um Drive compartilhado), e `openid` e `email`, para saber qual conta está conectada. Ele usa esses
-dados só para mostrar e sincronizar o seu Drive no seu computador. Não os vende, não os usa para
-publicidade e não os entrega a ninguém.
+La app pide tres permisos al iniciar sesión: Google Drive (`drive`), para listar, abrir, subir y
+organizar tus archivos (y, cuando lo pides, compartirlos, ver las versiones guardadas, crear accesos
+directos o crear una unidad compartida), y `openid` y `email`, para saber qué cuenta está conectada.
+Usa esos datos solo para mostrar y sincronizar tu Drive en tu computadora. No los vende, no los usa
+para publicidad y no los entrega a nadie.
 
-O uso e a transferência das informações recebidas das APIs do Google seguem a
-[Política de dados do usuário dos serviços de API do Google](https://developers.google.com/terms/api-services-user-data-policy),
-incluindo os requisitos de uso limitado.
+El uso y la transferencia de la información recibida de las API de Google siguen la
+[Política de datos de usuario de los servicios de API de Google](https://developers.google.com/terms/api-services-user-data-policy),
+incluidos los requisitos de uso limitado.
 
-## O que o app não faz
+## Qué no hace la app
 
-- Não envia estatísticas de uso nem telemetria.
-- Nada é enviado sozinho. "Enviar feedback" e, com o relatório de erros ligado (vem
-  **desligado**), "Enviar relatório" depois de uma falha só abrem no navegador a página de issues
-  do projeto com o texto já preenchido: quem envia é você, pela sua conta do GitHub. Antes, o
-  texto passa por um filtro que tira tokens, senhas e e-mails inteiros.
-- O pacote de "Gerar informações de diagnóstico" fica no seu computador (passado pelo mesmo
-  filtro); só sai dele se você anexá-lo.
-- O servidor MCP (`gdrive-desktop-linux-mcp`) só atende o programa que o abriu no seu computador
-  e não compartilha nada sem você confirmar na janela Compartilhar.
-- A interface e o ícone na bandeja não acessam a internet: tudo passa pelo serviço local.
+- No envía estadísticas de uso ni telemetría.
+- Nada se envía solo. «Enviar comentarios» y, con el informe de errores activado (viene
+  **desactivado**), «Enviar informe» después de un fallo solo abren en el navegador la página de
+  issues del proyecto con el texto ya rellenado: quien envía eres tú, con tu cuenta de GitHub. Antes,
+  el texto pasa por un filtro que quita tokens, contraseñas y correos completos.
+- El paquete de «Generar información de diagnóstico» queda en tu computadora (pasado por el mismo
+  filtro); solo sale de ahí si lo adjuntas.
+- El servidor MCP (`gdrive-desktop-linux-mcp`) solo atiende al programa que lo abrió en tu
+  computadora y no comparte nada sin que lo confirmes en la ventana Compartir.
+- La interfaz y el icono de la bandeja no acceden a internet: todo pasa por el servicio local.
 
-## Como apagar os dados
+## Cómo borrar los datos
 
-Desconecte a conta pela janela principal (menu da conta → Desconectar). O app remove o token, o
-cache e os arquivos off-line daquela conta. As preferências ficam em
-`~/.config/gdrive-desktop-linux` e podem ser apagadas à mão.
+Desconecta la cuenta desde la ventana principal (menú de la cuenta → Desconectar). La app elimina el
+token, la caché y los archivos sin conexión de esa cuenta. Las preferencias quedan en
+`~/.config/gdrive-desktop-linux` y se pueden borrar a mano.
 
-Os dados no Google Drive seguem as regras do próprio Google.
+Los datos en Google Drive siguen las reglas de Google.

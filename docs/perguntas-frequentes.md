@@ -1,23 +1,24 @@
-# Perguntas frequentes
+# Preguntas frecuentes
 
-**O app é do Google?**
-Não. É um cliente não oficial e de código aberto, que usa as APIs públicas do Google Drive.
+**¿La app es de Google?**
+No. Es un cliente no oficial y de código abierto, que usa las API públicas de Google Drive.
 
-**Por que preciso criar um Client ID?**
-O app não tem servidores nem credenciais próprias. Você cria o seu Client ID no Google Cloud e só
-você usa. O passo a passo está no [guia do Client ID](guia-client-id.md).
+**¿Por qué necesito crear un ID de cliente?**
+La app no tiene servidores ni credenciales propias. Tú creas tu ID de cliente en Google Cloud y solo
+tú lo usas. El paso a paso está en la [guía del ID de cliente](guia-client-id.md).
 
-**Os arquivos ocupam espaço no meu disco?**
-No modo Stream, só o que você abre ou marca como "Disponível off-line" fica no disco. O resto fica
-na nuvem e aparece na pasta do Drive como se estivesse no computador.
+**¿Los archivos ocupan espacio en mi disco?**
+En el modo Transmisión, solo lo que abres o marcas como «Disponible sin conexión» queda en el disco.
+El resto vive en la nube y aparece en la carpeta de Drive como si estuviera en la computadora.
 
-**Posso usar sem internet?**
-Sim, com os arquivos que estão off-line ou já em cache. O que você alterar sem internet sobe quando
-a conexão voltar.
+**¿Puedo usarla sin internet?**
+Sí, con los archivos que están sin conexión o ya en caché. Lo que modifiques sin internet se sube
+cuando vuelve la conexión.
 
-**Apaguei um arquivo sem querer. E agora?**
-Os arquivos apagados vão para a lixeira do Drive (a pasta oculta `.Lixeira do Drive` dentro da
-pasta do Drive) e podem ser restaurados de lá ou pela web.
+**Borré un archivo sin querer. ¿Y ahora?**
+Los archivos borrados van a la papelera de Drive (la carpeta oculta `.Papelera de Drive` dentro de
+la carpeta de Drive) y se pueden restaurar desde ahí o desde la web.
 
-**Onde ficam os registros para relatar um problema?**
-Rode `journalctl --user -u gdrive-desktop-linuxd` para ver os registros do serviço. Abra um relato em <https://github.com/junior9283/gdrive-desktop-linux/issues>.
+**¿Dónde están los registros para reportar un problema?**
+Ejecuta `journalctl --user -u gdrive-desktop-linuxd` para ver los registros del servicio. Abre un
+reporte en <https://github.com/junior9283/gdrive-desktop-linux/issues>.

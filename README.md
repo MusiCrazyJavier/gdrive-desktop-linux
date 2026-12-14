@@ -1,188 +1,193 @@
 <p align="center">
-  <img src="assets/icons/hicolor/128x128/apps/io.github.junior9283.GDriveDesktopLinux.png" alt="Ícone do gdrive-desktop-linux" width="128">
+  <img src="assets/icons/hicolor/128x128/apps/io.github.junior9283.GDriveDesktopLinux.png" alt="Icono de gdrive-desktop-linux" width="128">
 </p>
 
 # gdrive-desktop-linux
 
-![Versão](https://img.shields.io/badge/vers%C3%A3o-1.4.3-blue)
-![Situação](https://img.shields.io/badge/situa%C3%A7%C3%A3o-est%C3%A1vel-brightgreen)
-![Licença](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0-green)
-![Linguagem](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.3-blue)
+![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
+![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
+![Lenguaje](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
 
-Cliente **não oficial** do Google Drive para Linux, escrito em Rust, com o mesmo comportamento,
-aparência e funcionalidades do Google Drive para computador (versão Windows).
+Cliente **no oficial** de Google Drive para Linux, escrito en Rust, con el mismo comportamiento,
+aspecto y funcionalidades que Google Drive para computadora (versión Windows).
 
-> **English:** unofficial Google Drive desktop client for Linux, written in Rust, aiming at full
-> feature and behavior parity with Google Drive for desktop on Windows. Contributions are welcome.
+> **Fork:** este repositorio (`MusiCrazyJavier/gdrive-desktop-linux`) mantiene el código del proyecto
+> original y su documentación traducida al español. El proyecto original en portugués está en
+> [`junior9283/gdrive-desktop-linux`](https://github.com/junior9283/gdrive-desktop-linux).
 
 ---
 
-## Por que este projeto existe
+## Por qué existe este proyecto
 
-O Google oferece o Google Drive para computador só para Windows e macOS. No Linux, as opções atuais
-são montar o Drive com ferramentas genéricas de linha de comando ou usar só o navegador. Nenhuma
-delas oferece a experiência do app oficial: instalar, entrar na conta e ter uma pasta em que os
-arquivos ficam na nuvem até você abrir, com ícone na bandeja, "Disponível off-line" e backup de
-pastas.
+Google ofrece Google Drive para computadora solo para Windows y macOS. En Linux, las opciones
+actuales son montar Drive con herramientas genéricas de línea de comandos o usar solo el navegador.
+Ninguna ofrece la experiencia de la app oficial: instalar, iniciar sesión y tener una carpeta en la
+que los archivos viven en la nube hasta que los abres, con icono en la bandeja, «Disponible sin
+conexión» y respaldo de carpetas.
 
-Este projeto quer preencher essa lacuna com um app **nativo de Linux**, feito do zero.
+Este proyecto quiere llenar ese hueco con una app **nativa de Linux**, hecha desde cero.
 
-## O que o app faz
+## Qué hace la app
 
 <p align="center">
-  <img src="docs/imagens/janela-principal.png" alt="Janela principal: estado da sincronização e cartões de atenção, off-line, compartilhados, status e Gemini" width="720">
+  <img src="docs/imagens/janela-principal.png" alt="Ventana principal: estado de la sincronización y tarjetas de atención, sin conexión, compartidos, estado y Gemini" width="720">
 </p>
 
-| Área | Situação |
+| Área | Estado |
 |---|---|
-| **Pasta do Drive** | ✅ Todo o Meu Drive em `~/Google Drive/Meu Drive` e os Drives compartilhados em `~/Google Drive/Drives compartilhados` (quando a conta tem algum); os arquivos ficam na nuvem e são baixados só quando você abre (e só os trechos lidos). No modo Espelho, o Meu Drive fica inteiro numa pasta do computador. |
-| **Off-line** | ✅ "Disponível off-line" em arquivos e pastas, e "Somente on-line" para liberar o espaço na hora; as alterações feitas sem internet sobem quando a conexão volta. |
-| **Sincronização** | ✅ Envio e recebimento automáticos, fila que sobrevive a reinícios, conflitos guardados no Lost and Found, lixeira (restaurar é arrastar de volta), limites de banda e pausa. |
-| **Documentos Google** | ✅ Docs, Planilhas e Apresentações aparecem na pasta e abrem no navegador com duplo clique. |
-| **Bandeja e janela** | ✅ Ícone na bandeja, janela principal, atividade com progresso, pesquisa rápida, erros (avisando quando são de outra conta), arquivos off-line, Preferências com as abas e a engrenagem como no original, notificações e menu da conta com foto e uso do espaço. |
-| **Primeiro uso** | ✅ Guia do Client ID dentro do app, com botões que abrem cada página do Google Cloud, Resumo do que foi escolhido e tour da janela principal. |
-| **Miniaturas** | ✅ As imagens aparecem com miniatura no Dolphin e em outros gerenciadores, usando as miniaturas do próprio Google, sem baixar os arquivos. |
-| **Menu do botão direito** | ✅ Abrir no navegador, copiar link (com o aviso de quem pode abrir), adicionar atalho ao Drive, sincronizar uma pasta do computador, off-line / só on-line, novo Documento, Planilha ou Apresentação, atualizar e lixeira, no Dolphin, Nautilus, Nemo, Caja, Thunar e COSMIC Files. |
-| **Compartilhar e versões** | ✅ Pelo menu do botão direito: janela Compartilhar (pessoas, papéis, acesso geral e link), Gerenciar versões (baixar, restaurar, manter para sempre) e arquivos do Office abertos no Docs, Planilhas ou Apresentações. |
-| **Instalação e remoção** | ✅ Pacotes `.deb`, `.rpm`, Arch e `.tar.gz`, e um desinstalador com a opção de apagar também os dados do computador. |
-| **Ícones de status** | ✅ Na nuvem, baixado (no cache), off-line (fixado), sincronizando, em conflito e com erro, no Dolphin, também nas pastas do computador sincronizadas. A pasta do Drive fica fora do indexador do KDE (Baloo), que baixaria tudo para ler. |
-| **Backup e espelho** | ✅ Pastas do computador sincronizadas com "Computadores" no Drive, o Meu Drive em modo Espelho (cópia completa numa pasta comum, com a troca de volta para o Stream) e backup de pendrives e cartões de memória quando são conectados. |
-| **Contas** | ✅ Até 4 contas Google ao mesmo tempo, cada uma com a própria pasta (que pode ser mudada), trocadas pelo menu da conta. |
-| **Drives compartilhados** | ✅ Na pasta de cada conta e numa visão própria da janela principal, com a janela "Gerenciar drives compartilhados" para escolher quais aparecem e criar um novo. |
-| **Proteção e recuperação** | ✅ Arquivos regravados com cara de cifrados por um vírus, ou renomeados em massa para extensões de cifrado, pausam os envios e pedem confirmação; dados locais danificados são refeitos a partir do Drive, com as edições pendentes guardadas no Lost and Found, que pode ser levado inteiro para uma pasta escolhida. |
-| **Avisos** | ✅ Sem permissão, conta bloqueada, armazenamento quase cheio, disco cheio, envios parados há dias, itens recuperados, limites do Drive, login bloqueado pela organização, itens movidos para onde outras pessoas veem, nova versão do app e os demais, cada tipo podendo ser desligado nas preferências de notificação. |
-| **Atualizações** | ✅ Achando uma versão nova, o app oferece **Atualizar agora** ou **Depois** (na notificação, na bandeja e na tela Sobre) e se instala sozinho, conferindo a assinatura do projeto. |
-| **Diagnóstico e feedback** | ✅ Registro detalhado, pacote de informações de diagnóstico sem tokens nem e-mails, Enviar feedback (issue já preenchida) e relatório de falhas, enviado só por você. |
-| **Assistentes de IA** | ✅ Servidor MCP: estado e link de um caminho, pastas acompanhadas, janela Compartilhar com o e-mail já digitado e adicionar pastas à sincronização. |
+| **Carpeta de Drive** | ✅ Todo Mi unidad en `~/Google Drive/Mi unidad` y las unidades compartidas en `~/Google Drive/Unidades compartidas` (cuando la cuenta tiene alguna); los archivos viven en la nube y se descargan solo cuando los abres (y solo los tramos leídos). En el modo Réplica, Mi unidad queda completa en una carpeta de la computadora. |
+| **Sin conexión** | ✅ «Disponible sin conexión» en archivos y carpetas, y «Solo en línea» para liberar espacio al instante; los cambios hechos sin internet se suben cuando vuelve la conexión. |
+| **Sincronización** | ✅ Subida y descarga automáticas, cola que sobrevive reinicios, conflictos guardados en Lost and Found, papelera (restaurar es arrastrar de vuelta), límites de ancho de banda y pausa. |
+| **Documentos de Google** | ✅ Documentos, Hojas de cálculo y Presentaciones aparecen en la carpeta y se abren en el navegador con doble clic. |
+| **Bandeja y ventana** | ✅ Icono en la bandeja, ventana principal, actividad con progreso, búsqueda rápida, errores (avisando cuando son de otra cuenta), archivos sin conexión, Preferencias con las pestañas y el engrane como en la original, notificaciones y menú de la cuenta con foto y uso del espacio. |
+| **Primer uso** | ✅ Guía del ID de cliente dentro de la app, con botones que abren cada página de Google Cloud, Resumen de lo elegido y recorrido por la ventana principal. |
+| **Miniaturas** | ✅ Las imágenes se ven con miniatura en Dolphin y otros administradores de archivos, usando las miniaturas de Google, sin descargar los archivos. |
+| **Menú contextual** | ✅ Abrir en el navegador, copiar vínculo (con el aviso de quién puede abrir), agregar acceso directo a Drive, sincronizar una carpeta de la computadora, sin conexión / solo en línea, nuevo Documento, Hoja de cálculo o Presentación, actualizar y papelera, en Dolphin, Nautilus, Nemo, Caja, Thunar y COSMIC Files. |
+| **Compartir y versiones** | ✅ Desde el menú contextual: ventana Compartir (personas, roles, acceso general y vínculo), Administrar versiones (descargar, restaurar, conservar para siempre) y archivos de Office abiertos en Documentos, Hojas de cálculo o Presentaciones. |
+| **Instalación y desinstalación** | ✅ Paquetes `.deb`, `.rpm`, Arch y `.tar.gz`, y un desinstalador con la opción de borrar también los datos de la computadora. |
+| **Iconos de estado** | ✅ En la nube, descargado (en caché), sin conexión (fijado), sincronizando, en conflicto y con error, en Dolphin, también en las carpetas sincronizadas de la computadora. La carpeta de Drive queda fuera del indexador de KDE (Baloo), que descargaría todo para leerlo. |
+| **Respaldo y réplica** | ✅ Carpetas de la computadora sincronizadas con «Computadoras» en Drive, Mi unidad en modo Réplica (copia completa en una carpeta común, con el cambio de vuelta a Transmisión) y respaldo de memorias USB y tarjetas de memoria cuando se conectan. |
+| **Cuentas** | ✅ Hasta 4 cuentas de Google a la vez, cada una con su carpeta (que se puede cambiar), intercambiadas desde el menú de la cuenta. |
+| **Unidades compartidas** | ✅ En la carpeta de cada cuenta y en una vista propia de la ventana principal, con la ventana «Administrar unidades compartidas» para elegir cuáles aparecen y crear una nueva. |
+| **Protección y recuperación** | ✅ Archivos reescritos con apariencia de cifrado por un virus, o renombrados en masa a extensiones de cifrado, pausan las subidas y piden confirmación; datos locales dañados se rehacen desde Drive, con las ediciones pendientes guardadas en Lost and Found, que se puede llevar completo a una carpeta elegida. |
+| **Avisos** | ✅ Sin permiso, cuenta bloqueada, almacenamiento casi lleno, disco lleno, subidas detenidas por días, elementos recuperados, límites de Drive, inicio de sesión bloqueado por la organización, elementos movidos a donde otras personas los ven, nueva versión de la app y los demás, cada tipo se puede desactivar en las preferencias de notificaciones. |
+| **Actualizaciones** | ✅ Al encontrar una versión nueva, la app ofrece **Actualizar ahora** o **Después** (en la notificación, la bandeja y la pantalla Acerca de) y se instala sola, verificando la firma del proyecto. |
+| **Diagnóstico y comentarios** | ✅ Registro detallado, paquete de información de diagnóstico sin tokens ni correos, Enviar comentarios (issue ya rellenada) e informe de fallos, enviado solo por ti. |
+| **Asistentes de IA** | ✅ Servidor MCP: estado y vínculo de una ruta, carpetas supervisadas, ventana Compartir con el correo ya escrito y agregar carpetas a la sincronización. |
 
-A lista completa e detalhada fica na especificação em [`docs/`](docs/).
+La lista completa y detallada está en la especificación en [`docs/`](docs/).
 
-### Telas
+### Pantallas
 
-| Primeiro uso | Atividade de sincronização |
+| Primer uso | Actividad de sincronización |
 |---|---|
-| ![Guia do Client ID no primeiro uso](docs/imagens/primeiro-uso.png) | ![Lista de envios e downloads com o status de cada um](docs/imagens/atividade.png) |
-| **Menu da conta** | **Pesquisa rápida** |
-| ![Menu da conta com a foto, o uso do espaço e "Adicionar outra conta"](docs/imagens/menu-da-conta.png) | ![Pesquisa rápida com três resultados](docs/imagens/pesquisa.png) |
-| **Arquivos off-line** | **Preferências** |
-| ![Uso do disco e itens off-line](docs/imagens/arquivos-off-line.png) | ![Aba Google Drive das preferências](docs/imagens/preferencias.png) |
-| **Sobre** | **Desinstalar** |
-| ![Tela Sobre com a versão e a licença](docs/imagens/sobre.png) | ![Janela que pergunta se apaga também os dados do computador](docs/imagens/desinstalar.png) |
-| **Compartilhar** | **Gerenciar versões** |
-| ![Janela Compartilhar com as pessoas, os papéis e o acesso geral](docs/imagens/compartilhar.png) | ![Versões guardadas de um arquivo, da atual para a mais antiga](docs/imagens/versoes.png) |
-| **Gerenciar drives compartilhados** | **Adicionar atalho ao Drive** |
-| ![Lista de Drives compartilhados com uma chave para cada um](docs/imagens/drives-compartilhados.png) | ![Escolha da pasta do atalho: o Meu Drive e os Drives compartilhados](docs/imagens/adicionar-atalho.png) |
-| **Meu computador** | **Espelhar o Meu Drive** |
-| ![Pastas do computador e dispositivos USB nas preferências](docs/imagens/meu-computador.png) | ![Escolha da pasta do Espelho, com o tamanho a baixar e o espaço livre](docs/imagens/espelhar.png) |
-| **Drives compartilhados** | **Configurações (engrenagem)** |
-| ![Visão Drives compartilhados da janela principal, com abrir na pasta ou na web](docs/imagens/visao-drives.png) | ![Configurações atrás da engrenagem das Preferências](docs/imagens/configuracoes.png) |
-| **Resumo do primeiro uso** | **Tour da janela principal** |
-| ![Resumo com a conta, o modo do Meu Drive e as pastas escolhidas](docs/imagens/resumo.png) | ![Balão do tour sobre o estado da sincronização](docs/imagens/tour.png) |
-| **Enviar feedback** | |
-| ![Enviar feedback: o tipo, a descrição e o pacote de diagnóstico opcional](docs/imagens/feedback.png) | |
+| ![Guía del ID de cliente en el primer uso](docs/imagens/primeiro-uso.png) | ![Lista de subidas y descargas con el estado de cada una](docs/imagens/atividade.png) |
+| **Menú de la cuenta** | **Búsqueda rápida** |
+| ![Menú de la cuenta con la foto, el uso del espacio y «Agregar otra cuenta»](docs/imagens/menu-da-conta.png) | ![Búsqueda rápida con tres resultados](docs/imagens/pesquisa.png) |
+| **Archivos sin conexión** | **Preferencias** |
+| ![Uso del disco y elementos sin conexión](docs/imagens/arquivos-off-line.png) | ![Pestaña Google Drive de las preferencias](docs/imagens/preferencias.png) |
+| **Acerca de** | **Desinstalar** |
+| ![Pantalla Acerca de con la versión y la licencia](docs/imagens/sobre.png) | ![Ventana que pregunta si también se borran los datos de la computadora](docs/imagens/desinstalar.png) |
+| **Compartir** | **Administrar versiones** |
+| ![Ventana Compartir con las personas, los roles y el acceso general](docs/imagens/compartilhar.png) | ![Versiones guardadas de un archivo, de la actual a la más antigua](docs/imagens/versoes.png) |
+| **Administrar unidades compartidas** | **Agregar acceso directo a Drive** |
+| ![Lista de unidades compartidas con una llave para cada una](docs/imagens/drives-compartilhados.png) | ![Elección de la carpeta del acceso directo: Mi unidad y las unidades compartidas](docs/imagens/adicionar-atalho.png) |
+| **Mi computadora** | **Replicar Mi unidad** |
+| ![Carpetas de la computadora y dispositivos USB en las preferencias](docs/imagens/meu-computador.png) | ![Elección de la carpeta de la Réplica, con el tamaño a descargar y el espacio libre](docs/imagens/espelhar.png) |
+| **Unidades compartidas** | **Configuración (engrane)** |
+| ![Vista Unidades compartidas de la ventana principal, con abrir en la carpeta o en la web](docs/imagens/visao-drives.png) | ![Configuración detrás del engrane de Preferencias](docs/imagens/configuracoes.png) |
+| **Resumen del primer uso** | **Recorrido de la ventana principal** |
+| ![Resumen con la cuenta, el modo de Mi unidad y las carpetas elegidas](docs/imagens/resumo.png) | ![Globo del recorrido sobre el estado de la sincronización](docs/imagens/tour.png) |
+| **Enviar comentarios** | |
+| ![Enviar comentarios: el tipo, la descripción y el paquete de diagnóstico opcional](docs/imagens/feedback.png) | |
 
-## Como funciona
+## Cómo funciona
 
 ```
 ┌──────────────────────────┐      ┌───────────────────────────────┐
-│ Interface (Tauri)        │      │ Gerenciadores de arquivos     │
-│ bandeja, login,          │      │ (plugin do Dolphin, extensão  │
-│ preferências, atividade  │      │  GTK: menu do botão direito)  │
+│ Interfaz (Tauri)         │      │ Administradores de archivos   │
+│ bandeja, inicio de       │      │ (complemento de Dolphin,      │
+│ sesión, preferencias,    │      │  extensión GTK: menú          │
+│ actividad                │      │  contextual)                  │
 └────────────┬─────────────┘      └───────────────┬───────────────┘
              │              D-Bus                 │
 ┌────────────┴────────────────────────────────────┴───────────────┐
-│ Motor (serviço em Rust)                                          │
-│  • pasta virtual via FUSE (arquivos sob demanda)                 │
-│  • banco SQLite com os metadados de todo o Drive                 │
-│  • cache em blocos (só os trechos lidos são baixados)            │
-│  • fila de envios que sobrevive a reinícios e quedas de rede     │
-│  • sincronização de mudanças e resolução de conflitos            │
+│ Motor (servicio en Rust)                                         │
+│  • carpeta virtual vía FUSE (archivos bajo demanda)              │
+│  • base SQLite con los metadatos de todo el Drive                │
+│  • caché en bloques (solo se descargan los tramos leídos)        │
+│  • cola de subidas que sobrevive reinicios y caídas de red       │
+│  • sincronización de cambios y resolución de conflictos          │
 └────────────────────────────────┬─────────────────────────────────┘
                                  │ HTTPS + OAuth 2.0
-                        Google Drive API (pública)
+                        API de Google Drive (pública)
 ```
 
-### Diferenças inevitáveis em relação ao app oficial
+### Diferencias inevitables respecto a la app oficial
 
-- **Atualizações vindas da nuvem:** chegam em segundos, mas não na hora. O app oficial usa um canal
-  de notificação interno do Google que não está disponível para terceiros.
-- **Login:** nunca usa a identidade do app oficial. Na variante gdrive-desktop-linux, cada usuário
-  cria o próprio Client ID no Google Cloud, com o guia dentro do app ou o
-  [guia passo a passo](docs/guia-client-id.md); o GeraSync usa o Client ID do projeto, embutido no
-  build.
-- **Avisos ao mover para pastas compartilhadas:** o app oficial pergunta antes de mover; uma pasta
-  montada não tem como perguntar no meio de um `mv`, então o aviso vem logo depois, dizendo quem
-  passou a ver o item (e pode ser desligado).
-- **Versões de um arquivo:** em vez de uma pasta oculta com as versões, o menu do botão direito
-  abre a janela "Gerenciar versões" (baixar, restaurar, manter para sempre).
-- **Lixeira:** a `.Lixeira do Drive` da pasta é só leitura; para restaurar, arraste o item para uma
-  pasta do Drive (ou use a lixeira do gerenciador de arquivos, que manda para a do Drive).
-- **Relatório de falhas:** nunca sai sozinho. Com o relatório automático ligado, o app oferece o
-  envio depois de uma falha e você confere antes.
-- **Backups de pastas:** a API pública não cria a seção "Computadores" do Drive. Os backups ficam em
-  `Meu Drive/Computadores/<nome-do-computador>/`, e a pasta do app mostra "Computadores" como no
-  original.
-- **Pastas de rede (NAS):** não podem ser sincronizadas; o app recusa volumes de rede e FUSE.
-- **"Adicionar ao espelho" no menu do Dolphin:** não existe, porque no Linux o Espelho é sempre do
-  Meu Drive inteiro (não de pastas escolhidas).
-- **Atalho global:** usa só o portal XDG GlobalShortcuts, que o Plasma 6 e o GNOME 48 já
-  implementam; sem o portal, o atalho fica desligado e as Preferências dizem isso.
-- **"Perguntar ao Gemini" no menu do Dolphin:** não há endereço público para abrir um arquivo no
-  Gemini; o cartão da janela principal leva à página do Gemini.
-- **Sem o limite de 4 GB por arquivo** da unidade virtual do Windows: aqui o limite é o da nuvem.
-- **Ficam fora:** presença em tempo real do Office, plugins do Outlook/Meet e backup para o Google
-  Fotos (descontinuado pelo próprio Google).
+- **Actualizaciones desde la nube:** llegan en segundos, pero no al instante. La app oficial usa un
+  canal de notificación interno de Google que no está disponible para terceros.
+- **Inicio de sesión:** nunca usa la identidad de la app oficial. En la variante gdrive-desktop-linux,
+  cada persona crea su propio ID de cliente en Google Cloud, con la guía dentro de la app o la
+  [guía paso a paso](docs/guia-client-id.md); GeraSync usa el ID de cliente del proyecto, incluido en
+  la compilación.
+- **Avisos al mover a carpetas compartidas:** la app oficial pregunta antes de mover; una carpeta
+  montada no puede preguntar en medio de un `mv`, así que el aviso llega justo después, diciendo
+  quién pasó a ver el elemento (y se puede desactivar).
+- **Versiones de un archivo:** en lugar de una carpeta oculta con las versiones, el menú contextual
+  abre la ventana «Administrar versiones» (descargar, restaurar, conservar para siempre).
+- **Papelera:** la `.Papelera de Drive` de la carpeta es solo lectura; para restaurar, arrastra el
+  elemento a una carpeta de Drive (o usa la papelera del administrador de archivos, que envía a la
+  de Drive).
+- **Informe de fallos:** nunca sale solo. Con el informe automático activado, la app ofrece
+  enviarlo después de un fallo y tú lo revisas antes.
+- **Respaldos de carpetas:** la API pública no crea la sección «Computadoras» de Drive. Los respaldos
+  quedan en `Mi unidad/Computadoras/<nombre-de-la-computadora>/`, y la carpeta de la app muestra
+  «Computadoras» como en la original.
+- **Carpetas de red (NAS):** no se pueden sincronizar; la app rechaza volúmenes de red y FUSE.
+- **«Agregar a la réplica» en el menú de Dolphin:** no existe, porque en Linux la Réplica es siempre
+  de Mi unidad completa (no de carpetas elegidas).
+- **Atajo global:** usa solo el portal XDG GlobalShortcuts, que Plasma 6 y GNOME 48 ya implementan;
+  sin el portal, el atajo queda desactivado y las Preferencias lo dicen.
+- **«Preguntar a Gemini» en el menú de Dolphin:** no hay dirección pública para abrir un archivo en
+  Gemini; la tarjeta de la ventana principal lleva a la página de Gemini.
+- **Sin el límite de 4 GB por archivo** de la unidad virtual de Windows: aquí el límite es el de la
+  nube.
+- **Quedan fuera:** presencia en tiempo real de Office, complementos de Outlook/Meet y respaldo a
+  Google Fotos (descontinuado por Google).
 
-A especificação completa está em
+La especificación completa está en
 [`docs/superpowers/specs/2026-10-25-gdrive-desktop-linux-design.md`](docs/superpowers/specs/2026-10-25-gdrive-desktop-linux-design.md).
 
-## Duas variantes: gdrive-desktop-linux e GeraSync
+## Dos variantes: gdrive-desktop-linux y GeraSync
 
-Cada release traz os instaladores de duas variantes do mesmo código. Escolha uma (ou as duas: elas
-convivem no mesmo computador, cada uma com a própria pasta, dados, serviço e ícone).
+Cada release trae los instaladores de dos variantes del mismo código. Elige una (o las dos: conviven
+en la misma computadora, cada una con su propia carpeta, datos, servicio e icono).
 
 | | **gdrive-desktop-linux** | **GeraSync** |
 |---|---|---|
-| Login | você cria o próprio Client ID no Google Cloud ([guia](docs/guia-client-id.md)) | instale e entre: o Client ID oficial vem embutido |
-| Arquivos do release | `gdrive-desktop-linux*` | `gerasync*` |
-| Pasta | `~/Google Drive` | `~/GeraSync` |
-| Site | esta página | [gerasync.solusapp.net](https://gerasync.solusapp.net/) |
+| Inicio de sesión | creas tu propio ID de cliente en Google Cloud ([guía](docs/guia-client-id.md)) | instala e inicia sesión: el ID de cliente oficial viene incluido |
+| Archivos del release | `gdrive-desktop-linux*` | `gerasync*` |
+| Carpeta | `~/Google Drive` | `~/GeraSync` |
+| Sitio | esta página | [gerasync.solusapp.net](https://gerasync.solusapp.net/) |
 
-O GeraSync está em verificação pelo Google. Até ela terminar, a tela de login mostra o aviso de
-app não verificado (clique em Avançado e depois em Acessar o GeraSync) e vale o limite de 100 contas
-do Google para apps em verificação. O material do pedido fica em
+GeraSync está en verificación por Google. Hasta que termine, la pantalla de inicio de sesión muestra
+el aviso de app no verificada (haz clic en Avanzado y luego en Acceder a GeraSync) y aplica el
+límite de 100 cuentas de Google para apps en verificación. El material de la solicitud está en
 [`docs/verificacao-google/`](docs/verificacao-google/checklist.md).
 
-## Como instalar
+## Cómo instalar
 
-**1. Instalar.** Baixe da [página de releases](https://github.com/junior9283/gdrive-desktop-linux/releases/latest)
-o arquivo da sua distribuição (64 bits, x86_64). Os comandos abaixo são da variante de sempre; para
-o GeraSync, troque `gdrive-desktop-linux` por `gerasync` no nome do arquivo:
+**1. Instalar.** Descarga de la [página de releases](https://github.com/junior9283/gdrive-desktop-linux/releases/latest)
+el archivo de tu distribución (64 bits, x86_64). Los comandos de abajo son de la variante de
+siempre; para GeraSync, cambia `gdrive-desktop-linux` por `gerasync` en el nombre del archivo:
 
-| Distribuição | Arquivo | Como instalar |
+| Distribución | Archivo | Cómo instalar |
 |---|---|---|
 | Ubuntu 22.04+, Debian 12+, Mint, Pop!_OS | `.deb` | `sudo apt install ./gdrive-desktop-linux_*.deb` |
 | Fedora, Nobara, openSUSE | `.rpm` | `sudo dnf install ./gdrive-desktop-linux-*.rpm` (openSUSE: `sudo zypper install --allow-unsigned-rpm ./…rpm`) |
 | Arch, Manjaro, EndeavourOS, CachyOS | `.pkg.tar.zst` | `sudo pacman -U ./gdrive-desktop-linux-*.pkg.tar.zst` |
-| Qualquer outra | `.tar.gz` | instale o FUSE 3 e o WebKitGTK 4.1 da distribuição; depois `tar -xzf gdrive-desktop-linux-*.tar.gz` e `./gdrive-desktop-linux-*/install.sh` (instala em `~/.local`, sem root) |
+| Cualquier otra | `.tar.gz` | instala FUSE 3 y WebKitGTK 4.1 de la distribución; luego `tar -xzf gdrive-desktop-linux-*.tar.gz` y `./gdrive-desktop-linux-*/install.sh` (instala en `~/.local`, sin root) |
 
-O `SHA256SUMS` do release confere os arquivos baixados (`sha256sum -c --ignore-missing SHA256SUMS`),
-e o `SHA256SUMS.minisig` confere o próprio `SHA256SUMS` com a chave do projeto (a mesma que o app
-usa antes de se atualizar sozinho):
+El `SHA256SUMS` del release verifica los archivos descargados
+(`sha256sum -c --ignore-missing SHA256SUMS`), y el `SHA256SUMS.minisig` verifica el propio
+`SHA256SUMS` con la clave del proyecto (la misma que la app usa antes de actualizarse sola):
 
 ```bash
 minisign -Vm SHA256SUMS -P RWRno1ThiriVL29Enbhi5Bip6NzWREAS8tnXWHAd9jx7bS1JF1V5okTK
 ```
 
-**Atualizações.** Uma vez por dia (e ao abrir a tela Sobre) o app procura uma versão nova no GitHub. Achando, oferece
-**Atualizar agora** ou **Depois** (na notificação, no menu da bandeja e na tela Sobre): ele baixa o
-pacote do seu formato, confere a assinatura e instala (os pacotes do sistema pedem a senha de
-administrador; o `.tar.gz` não). Quem compilou o código recebe só o aviso e o link da versão.
+**Actualizaciones.** Una vez al día (y al abrir la pantalla Acerca de) la app busca una versión nueva
+en GitHub. Si la encuentra, ofrece **Actualizar ahora** o **Después** (en la notificación, el menú de
+la bandeja y la pantalla Acerca de): descarga el paquete de tu formato, verifica la firma e instala
+(los paquetes del sistema piden la contraseña de administrador; el `.tar.gz` no). Quien compiló el
+código solo recibe el aviso y el enlace de la versión.
 
 <details>
-<summary>Ou compilar o código</summary>
+<summary>O compilar el código</summary>
 
-Dependências (Rust 1.99 ou mais novo, FUSE 3 e as bibliotecas da janela):
+Dependencias (Rust 1.99 o posterior, FUSE 3 y las bibliotecas de la ventana):
 
 ```bash
 # Fedora/Nobara
@@ -191,84 +196,86 @@ sudo dnf install fuse3 webkit2gtk4.1-devel libsoup3-devel librsvg2-devel dbus-de
 sudo apt install fuse3 libwebkit2gtk-4.1-dev librsvg2-dev libdbus-1-dev build-essential
 ```
 
-Compilar e instalar para o seu usuário, sem root (em `~/.local`):
+Compilar e instalar para tu usuario, sin root (en `~/.local`):
 
 ```bash
-scripts/install-dev.sh                 # compila em release e instala
-scripts/install-dev.sh --dry-run       # só mostra o que instalaria
-scripts/install-dev.sh --prefix /outro/lugar
+scripts/install-dev.sh                 # compila en release e instala
+scripts/install-dev.sh --dry-run       # solo muestra lo que instalaría
+scripts/install-dev.sh --prefix /otro/lugar
 ```
 
-Ele instala os quatro programas (serviço, CLI, bandeja e janela), o serviço do usuário (systemd),
-a ativação do serviço e da janela pelo D-Bus, o atalho no menu de aplicativos, a abertura dos
-ponteiros `.gdoc`, os ícones e a extensão do menu do botão direito para Nautilus, Nemo, Caja e
-Thunar. Os plugins do Dolphin (menu e emblemas de estado) compilam à parte
-(`integrations/dolphin/build.sh`, com CMake e KF6) e vão na pasta de plugins do Qt do sistema.
+Instala los cuatro programas (servicio, CLI, bandeja y ventana), el servicio de usuario (systemd),
+la activación del servicio y de la ventana por D-Bus, el acceso directo en el menú de aplicaciones,
+la apertura de los punteros `.gdoc`, los iconos y la extensión del menú contextual para Nautilus,
+Nemo, Caja y Thunar. Los complementos de Dolphin (menú e insignias de estado) se compilan aparte
+(`integrations/dolphin/build.sh`, con CMake y KF6) y van a la carpeta de complementos de Qt del
+sistema.
 
-`scripts/package.sh dist` gera os mesmos instaladores do release (precisa do
+`scripts/package.sh dist` genera los mismos instaladores del release (requiere
 [nfpm](https://nfpm.goreleaser.com)).
 
-O GeraSync compila com `--flavor gerasync` nos dois scripts (`scripts/install-dev.sh --flavor
-gerasync`, `scripts/package.sh --flavor gerasync dist`) e precisa do Client ID nas variáveis
-`GERASYNC_CLIENT_ID` e `GERASYNC_CLIENT_SECRET`; para testar sem ele, `GERASYNC_ALLOW_FAKE_CREDS=1`
-usa um de mentira (que não loga). O `scripts/cargo-gerasync.sh` roda qualquer comando do cargo
-nessa variante (ex.: `scripts/cargo-gerasync.sh test --workspace`).
+GeraSync se compila con `--flavor gerasync` en los dos scripts (`scripts/install-dev.sh --flavor
+gerasync`, `scripts/package.sh --flavor gerasync dist`) y necesita el ID de cliente en las variables
+`GERASYNC_CLIENT_ID` y `GERASYNC_CLIENT_SECRET`; para probar sin él, `GERASYNC_ALLOW_FAKE_CREDS=1`
+usa uno falso (que no inicia sesión). `scripts/cargo-gerasync.sh` ejecuta cualquier comando de cargo
+en esa variante (p. ej. `scripts/cargo-gerasync.sh test --workspace`).
 
 </details>
 
-**Desinstalar:** pelo item **Desinstalar Google Drive** do menu de aplicativos ou pelo botão
-**Desinstalar…** em Mais opções › Sobre. A janela pergunta se apaga também os dados deste
-computador (conta conectada, cache, arquivos off-line, miniaturas e preferências; as cópias do Lost
-and Found ficam) e, se o app veio de um pacote, o sistema pede a senha de administrador. Pela loja
-ou pelo terminal (`apt remove`, `dnf remove`, `pacman -R`) só os programas saem e os dados ficam,
-como é o padrão no Linux; quem instalou pelo `.tar.gz` também pode rodar `./uninstall.sh`.
+**Desinstalar:** desde el elemento **Desinstalar Google Drive** del menú de aplicaciones o desde el
+botón **Desinstalar…** en Más opciones › Acerca de. La ventana pregunta si también borra los datos de
+esta computadora (cuenta conectada, caché, archivos sin conexión, miniaturas y preferencias; las
+copias de Lost and Found se quedan) y, si la app vino de un paquete, el sistema pide la contraseña de
+administrador. Desde la tienda o la terminal (`apt remove`, `dnf remove`, `pacman -R`) solo salen los
+programas y los datos se quedan, como es el estándar en Linux; quien instaló por `.tar.gz` también
+puede ejecutar `./uninstall.sh`.
 
-**2. Abrir:** procure **Google Drive** no menu de aplicativos (ou rode
-`gdrive-desktop-linux-tray`). A bandeja liga o serviço e, sem conta, abre o primeiro uso, que
-guia a criação do seu Client ID parte por parte, com botões que abrem cada página do Google Cloud
-e copiam os valores (o mesmo passo a passo do [guia](docs/guia-client-id.md)). Depois, cole o
-Client ID e o segredo e entre pelo navegador. A pasta aparece em `~/Google Drive/Meu Drive`.
-Outras contas entram pelo menu da conta ("Adicionar outra conta") e ganham a própria pasta,
-`~/Google Drive (<e-mail>)`.
+**2. Abrir:** busca **Google Drive** en el menú de aplicaciones (o ejecuta
+`gdrive-desktop-linux-tray`). La bandeja enciende el servicio y, sin cuenta, abre el primer uso, que
+guía la creación de tu ID de cliente parte por parte, con botones que abren cada página de Google
+Cloud y copian los valores (el mismo paso a paso de la [guía](docs/guia-client-id.md)). Después,
+pega el ID de cliente y el secreto e inicia sesión en el navegador. La carpeta aparece en
+`~/Google Drive/Mi unidad`. Otras cuentas entran desde el menú de la cuenta («Agregar otra cuenta») y
+reciben su propia carpeta, `~/Google Drive (<correo>)`.
 
-Na bandeja: estado da sincronização, pausar/retomar, pesquisa (também pelo atalho global, se o
-portal do KDE aceitar), lista de erros, arquivos off-line, preferências e sair. A janela
-principal tem o Início, a atividade com progresso e "Cancelar envio", os compartilhados comigo e
-o histórico de notificações.
+En la bandeja: estado de la sincronización, pausar/reanudar, búsqueda (también por el atajo global,
+si el portal de KDE lo acepta), lista de errores, archivos sin conexión, preferencias y salir. La
+ventana principal tiene Inicio, la actividad con progreso y «Cancelar subida», los compartidos
+conmigo y el historial de notificaciones.
 
-**Menu do botão direito:** nos arquivos e pastas do Meu Drive e dos Drives compartilhados aparece
-o submenu **Google Drive**, com abrir no navegador, compartilhar, copiar link, gerenciar versões,
-adicionar atalho ao Drive, Disponível off-line / Somente on-line (marcado conforme o estado
-atual), novo Documento, Planilha ou Apresentação Google na pasta, atualizar a pasta e ver a
-lixeira. Na pasta "Drives compartilhados" ele cria um drive novo e abre "Gerenciar drives
-compartilhados". Fora da pasta do Drive ele não aparece.
+**Menú contextual:** en los archivos y carpetas de Mi unidad y de las unidades compartidas aparece
+el submenú **Google Drive**, con abrir en el navegador, compartir, copiar vínculo, administrar
+versiones, agregar acceso directo a Drive, Disponible sin conexión / Solo en línea (marcado según el
+estado actual), nuevo Documento, Hoja de cálculo o Presentación de Google en la carpeta, actualizar
+la carpeta y ver la papelera. En la carpeta «Unidades compartidas» crea una unidad nueva y abre
+«Administrar unidades compartidas». Fuera de la carpeta de Drive no aparece.
 
-| Gerenciador | Como funciona |
+| Administrador | Cómo funciona |
 |---|---|
-| Dolphin (KDE Plasma 6) | plugin que vem nos pacotes `.deb`, `.rpm` e Arch. O `scripts/install-dev.sh` (instalação em `~/.local`, do código-fonte) também o compila e instala, e grava o `QT_PLUGIN_PATH` em `~/.config/environment.d` (vale na próxima sessão; `--no-dolphin` pula). No `.tar.gz` não vem: o Qt só procura plugins nas pastas do sistema |
-| Nautilus (GNOME, Ubuntu, Pop!_OS 22.04, Zorin), Nemo (Cinnamon, Mint), Caja (MATE), Thunar (Xfce) | extensão que vem em todos os formatos; precisa do pacote de Python do gerenciador: `nautilus-python`/`python3-nautilus`, `nemo-python`/`python3-nemo`, `python3-caja`/`python-caja` ou `thunarx-python` |
-| COSMIC Files (Pop!_OS 24.04) | não aceita extensões nem submenus: o serviço põe as ações soltas, com "Google Drive:" no nome, e elas avisam quando o item não é do Meu Drive |
+| Dolphin (KDE Plasma 6) | complemento que viene en los paquetes `.deb`, `.rpm` y Arch. `scripts/install-dev.sh` (instalación en `~/.local`, desde el código fuente) también lo compila e instala, y guarda `QT_PLUGIN_PATH` en `~/.config/environment.d` (vale en la próxima sesión; `--no-dolphin` lo omite). En el `.tar.gz` no viene: Qt solo busca complementos en las carpetas del sistema |
+| Nautilus (GNOME, Ubuntu, Pop!_OS 22.04, Zorin), Nemo (Cinnamon, Mint), Caja (MATE), Thunar (Xfce) | extensión que viene en todos los formatos; necesita el paquete de Python del administrador: `nautilus-python`/`python3-nautilus`, `nemo-python`/`python3-nemo`, `python3-caja`/`python-caja` o `thunarx-python` |
+| COSMIC Files (Pop!_OS 24.04) | no acepta extensiones ni submenús: el servicio pone las acciones sueltas, con «Google Drive:» en el nombre, y avisan cuando el elemento no es de Drive |
 
-Também há uma CLI:
+También hay una CLI:
 
-| Comando | O que faz |
+| Comando | Qué hace |
 |---|---|
-| `login` / `status [--account <e-mail>]` | entra numa conta / conta, pasta, envios pendentes |
-| `pin <caminho>` / `unpin <caminho>` | deixa disponível off-line / só on-line |
-| `pause` / `resume` | pausa e retoma a sincronização |
-| `lost-and-found` | lista as edições guardadas por conflito |
-| `logout [--account <e-mail> \| --all] [--finish \| --move <pasta> \| --discard]` | sai de uma conta ou de todas, decidindo o que fazer com envios pendentes (o Lost and Found nunca é apagado) |
-| `open-pointer <arquivo>` | abre um `.gdoc`, `.gsheet`… no navegador (usado pelo duplo clique) |
-| `menu-action <ação> <caminho>…` | faz uma ação do menu do botão direito (usado pelo COSMIC Files) |
-| `uninstall [--purge] [--yes]` | desinstala o app; `--purge` apaga também os dados deste computador (desconecte a conta antes) |
+| `login` / `status [--account <correo>]` | inicia sesión en una cuenta / muestra cuenta, carpeta y subidas pendientes |
+| `pin <ruta>` / `unpin <ruta>` | deja disponible sin conexión / solo en línea |
+| `pause` / `resume` | pausa y reanuda la sincronización |
+| `lost-and-found` | lista las ediciones guardadas por conflicto |
+| `logout [--account <correo> \| --all] [--finish \| --move <carpeta> \| --discard]` | cierra una cuenta o todas, decidiendo qué hacer con las subidas pendientes (Lost and Found nunca se borra) |
+| `open-pointer <archivo>` | abre un `.gdoc`, `.gsheet`… en el navegador (usado por el doble clic) |
+| `menu-action <acción> <ruta>…` | ejecuta una acción del menú contextual (usado por COSMIC Files) |
+| `uninstall [--purge] [--yes]` | desinstala la app; `--purge` borra también los datos de esta computadora (desconecta la cuenta antes) |
 
-**Servidor MCP:** o programa `gdrive-desktop-linux-mcp` deixa um assistente de IA compatível com
-o Model Context Protocol (Claude Desktop, Claude Code e outros) consultar e organizar o Drive pelo
-serviço do app, sem credencial própria: estado de sincronização de um caminho, link da web,
-pastas acompanhadas, abrir a janela Compartilhar com um e-mail já digitado (nada é compartilhado
-sem você confirmar) e adicionar uma pasta à sincronização — `backup` (cópia em "Computadores",
-a pasta fica onde está) ou `stream` (a pasta vai para o Meu Drive e um link fica no lugar; a
-original vai para a lixeira do sistema). Para registrar num cliente MCP:
+**Servidor MCP:** el programa `gdrive-desktop-linux-mcp` permite que un asistente de IA compatible
+con Model Context Protocol (Claude Desktop, Claude Code y otros) consulte y organice Drive a través
+del servicio de la app, sin credenciales propias: estado de sincronización de una ruta, vínculo web,
+carpetas supervisadas, abrir la ventana Compartir con un correo ya escrito (no se comparte nada sin
+que lo confirmes) y agregar una carpeta a la sincronización — `backup` (copia en «Computadoras», la
+carpeta se queda donde está) o `stream` (la carpeta va a Mi unidad y un vínculo queda en su lugar; la
+original va a la papelera del sistema). Para registrar un cliente MCP:
 
 ```json
 {
@@ -278,76 +285,80 @@ original vai para a lixeira do sistema). Para registrar num cliente MCP:
 }
 ```
 
-No Claude Code: `claude mcp add google-drive -- gdrive-desktop-linux-mcp`.
+En Claude Code: `claude mcp add google-drive -- gdrive-desktop-linux-mcp`.
 
-Limitações conhecidas:
+Limitaciones conocidas:
 
-- **Vim e Neovim** (com o padrão `backupcopy=auto`) salvam renomeando o original e criando outro:
-  o conteúdo não se perde, mas no Drive o arquivo ganha um ID novo e o antigo vai para a lixeira
-  (links compartilhados do antigo deixam de valer). Com `set backupcopy=yes` o ID se mantém.
-- Uma pasta criada aqui que ainda não subiu, mandada para a lixeira, some só deste computador.
-- Uma conta que ainda não terminou a primeira leitura do Drive e não consegue subir na partida
-  (sem internet ou com o login expirado) fica fora da lista até a próxima partida.
-- No modo Espelho, os Drives compartilhados continuam na pasta do Google Drive (em Stream), como
-  no original.
+- **Vim y Neovim** (con el valor predeterminado `backupcopy=auto`) guardan renombrando el original y
+  creando otro: el contenido no se pierde, pero en Drive el archivo obtiene un ID nuevo y el antiguo
+  va a la papelera (los vínculos compartidos del antiguo dejan de servir). Con `set backupcopy=yes`
+  el ID se conserva.
+- Una carpeta creada aquí que aún no se ha subido y se manda a la papelera desaparece solo de esta
+  computadora.
+- Una cuenta que aún no terminó la primera lectura de Drive y no logra subir al arrancar (sin
+  internet o con el inicio de sesión vencido) queda fuera de la lista hasta el siguiente arranque.
+- En el modo Réplica, las unidades compartidas siguen en la carpeta de Google Drive (en
+  Transmisión), como en la original.
 
-Roteiro de teste manual (e o que já foi conferido): [docs/testes](docs/testes/README.md).
+Guion de prueba manual (y lo que ya se comprobó): [docs/testes](docs/testes/README.md).
 
-## Roteiro
+## Hoja de ruta
 
-Cada etapa sai funcionando antes da próxima.
+Cada etapa sale funcionando antes de la siguiente.
 
-| Versão | Etapa |
+| Versión | Etapa |
 |---|---|
-| 0.0.x | Design e especificação |
-| 0.1 | Motor: pasta virtual, cache, sincronização e modo off-line |
-| 0.2 | Bandeja, janela, primeiro uso com login e preferências |
-| 0.3 | Miniaturas do Google no gerenciador de arquivos |
-| 0.4 | Instaladores para as distribuições e desinstalador |
-| 0.5 | Menu do botão direito em todos os gerenciadores |
-| 0.6 | Desempenho: CPU parada, pastas grandes, download e envios em paralelo |
-| 0.7 | Dolphin completo: ícones de status, janelas de compartilhar e de versões |
-| 0.8 | Várias contas e Drives compartilhados |
-| 0.9 | Backup de pastas, pastas conectadas, modo espelho e dispositivos |
-| 0.10 | Diagnóstico e feedback, notificações restantes, servidor MCP, políticas restantes, ransomware e recuperação do banco |
-| 0.11 | Últimos itens da janela, da bandeja e das Preferências; tour de boas-vindas; limites do Drive com mensagem própria |
-| 1.0 | Paridade com a versão Windows, item a item na [matriz de paridade](docs/paridade.md) |
-| 1.1 | Pendências da 1.0: corridas raras corrigidas e emblema de erro nas pastas do computador |
-| 1.2 | Robustez: a desmontagem, a troca de pasta e os avisos não esperam sem fim; erros de permissão nas pastas do computador com texto próprio |
-| 1.3 | GeraSync, a segunda variante, que entra sem criar Client ID |
-| 1.4 | Atualização automática: **Atualizar agora** ou **Depois**, com releases assinados ← **estamos aqui** |
+| 0.0.x | Diseño y especificación |
+| 0.1 | Motor: carpeta virtual, caché, sincronización y modo sin conexión |
+| 0.2 | Bandeja, ventana, primer uso con inicio de sesión y preferencias |
+| 0.3 | Miniaturas de Google en el administrador de archivos |
+| 0.4 | Instaladores para las distribuciones y desinstalador |
+| 0.5 | Menú contextual en todos los administradores |
+| 0.6 | Rendimiento: CPU en reposo, carpetas grandes, descargas y subidas en paralelo |
+| 0.7 | Dolphin completo: iconos de estado, ventanas de compartir y de versiones |
+| 0.8 | Varias cuentas y unidades compartidas |
+| 0.9 | Respaldo de carpetas, carpetas conectadas, modo réplica y dispositivos |
+| 0.10 | Diagnóstico y comentarios, notificaciones restantes, servidor MCP, políticas restantes, ransomware y recuperación de la base de datos |
+| 0.11 | Últimos elementos de la ventana, la bandeja y las Preferencias; recorrido de bienvenida; límites de Drive con mensaje propio |
+| 1.0 | Paridad con la versión Windows, elemento por elemento en la [matriz de paridad](docs/paridade.md) |
+| 1.1 | Pendientes de la 1.0: carreras raras corregidas e insignia de error en las carpetas de la computadora |
+| 1.2 | Robustez: el desmontaje, el cambio de carpeta y los avisos no esperan sin fin; errores de permiso en las carpetas de la computadora con texto propio |
+| 1.3 | GeraSync, la segunda variante, que entra sin crear ID de cliente |
+| 1.4 | Actualización automática: **Actualizar ahora** o **Después**, con releases firmados ← **estamos aquí** |
 
-## Versionamento
+## Versionado
 
-O projeto segue o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (`MAIOR.MENOR.CORREÇÃO`).
-Toda mudança é registrada no [CHANGELOG](CHANGELOG.md), e cada versão publicada ganha uma tag
+El proyecto sigue el [Versionado Semántico](https://semver.org/lang/es/) (`MAYOR.MENOR.CORRECCIÓN`).
+Todo cambio se registra en el [CHANGELOG](CHANGELOG.md), y cada versión publicada recibe una etiqueta
 `vX.Y.Z`.
 
-## Como contribuir
+## Cómo contribuir
 
-Contribuições são bem-vindas, seja em código, testes, tradução, documentação ou relatos de uso.
-A melhor forma de ajudar é usar o app e abrir uma *issue* com o que deu errado ou com sugestões. Antes de mandar código, veja como rodar os testes em [docs/testes](docs/testes/README.md).
+Las contribuciones son bienvenidas, ya sea en código, pruebas, traducción, documentación o relatos
+de uso. La mejor forma de ayudar es usar la app y abrir un *issue* con lo que salió mal o con
+sugerencias. Antes de mandar código, mira cómo ejecutar las pruebas en
+[docs/testes](docs/testes/README.md).
 
-Uma regra vale para todos: **nenhum código, texto, ícone, fonte ou outro arquivo do Google** pode
-entrar no repositório. O comportamento do app oficial pode ser estudado e descrito, mas a
-implementação tem que ser própria.
+Una regla vale para todos: **ningún código, texto, icono, fuente u otro archivo de Google** puede
+entrar en el repositorio. El comportamiento de la app oficial se puede estudiar y describir, pero la
+implementación tiene que ser propia.
 
-## Perguntas frequentes
+## Preguntas frecuentes
 
-**É oficial?** Não. O projeto não tem vínculo com o Google.
+**¿Es oficial?** No. El proyecto no tiene vínculo con Google.
 
-**É seguro?** O app só acessa a sua conta pela API pública do Google, com a sua autorização
-(OAuth), e o código é aberto para qualquer um conferir.
+**¿Es seguro?** La app solo accede a tu cuenta mediante la API pública de Google, con tu
+autorización (OAuth), y el código es abierto para que cualquiera lo revise.
 
-**Por que Rust?** Pela segurança de memória e pelo desempenho num serviço que fica rodando o tempo
-todo e lida com os seus arquivos.
+**¿Por qué Rust?** Por la seguridad de memoria y el rendimiento en un servicio que está corriendo
+todo el tiempo y manipula tus archivos.
 
 ## Aviso legal
 
-Este projeto não tem vínculo com o Google LLC nem é endossado por ele. "Google Drive" e "Google
-Fotos" são marcas registradas do Google LLC e são citadas aqui apenas para indicar compatibilidade.
+Este proyecto no tiene vínculo con Google LLC ni cuenta con su respaldo. «Google Drive» y «Google
+Fotos» son marcas registradas de Google LLC y se mencionan aquí solo para indicar compatibilidad.
 
-## Licença
+## Licencia
 
-[GNU GPL v3.0](LICENSE): você pode usar, estudar, modificar e redistribuir o app. Versões
-modificadas distribuídas também precisam ter o código aberto.
+[GNU GPL v3.0](LICENSE): puedes usar, estudiar, modificar y redistribuir la app. Las versiones
+modificadas distribuidas también deben tener el código abierto.

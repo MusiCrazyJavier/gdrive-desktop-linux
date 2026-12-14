@@ -3,55 +3,53 @@ title: gdrive-desktop-linux
 ---
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/junior9283/gdrive-desktop-linux/main/assets/icons/hicolor/128x128/apps/io.github.junior9283.GDriveDesktopLinux.png" alt="Ícone do gdrive-desktop-linux" width="128">
+  <img src="https://raw.githubusercontent.com/junior9283/gdrive-desktop-linux/main/assets/icons/hicolor/128x128/apps/io.github.junior9283.GDriveDesktopLinux.png" alt="Icono de gdrive-desktop-linux" width="128">
 </p>
 
 # gdrive-desktop-linux
 
-Cliente **não oficial** do Google Drive para Linux, de código aberto (GPL-3.0), escrito em Rust.
-Ele mostra o seu Drive como uma pasta no computador, em que os arquivos ficam na nuvem até você
-abrir, com ícone na bandeja, pesquisa, arquivos disponíveis off-line, sincronização automática,
-até 4 contas ao mesmo tempo, Drives compartilhados, o modo Espelho (o Meu Drive inteiro numa pasta
-do computador), pastas do computador sincronizadas, backup de pendrives, um tour de boas-vindas e, no gerenciador de
-arquivos, emblemas de estado (inclusive de erro), compartilhamento, versões e atalhos pelo botão direito. Desde a 1.0
-tem paridade com o app oficial para Windows, item a item na [matriz de paridade](paridade.md); a 1.1
-fecha as pendências dela e a 1.2 tira as esperas sem fim da desmontagem, da troca de pasta e dos avisos. Ele também
-pausa os envios diante de arquivos que parecem cifrados por um vírus, recupera as edições se os
-dados locais se danificarem e tem um servidor MCP para assistentes de IA. Desde a 1.4, ele se
-atualiza sozinho, com um clique ([como funciona](ajuda.md#atualizações)).
+Cliente **no oficial** de Google Drive para Linux, de código abierto (GPL-3.0), escrito en Rust.
+Muestra tu Drive como una carpeta en la computadora, en la que los archivos viven en la nube hasta
+que los abres, con icono en la bandeja, búsqueda, archivos disponibles sin conexión, sincronización
+automática, hasta 4 cuentas a la vez, unidades compartidas, el modo Réplica (Mi unidad completa en
+una carpeta de la computadora), carpetas de la computadora sincronizadas, respaldo de memorias USB,
+un recorrido de bienvenida y, en el administrador de archivos, insignias de estado (incluso de
+error), compartir, versiones y accesos directos desde el menú contextual. Desde la 1.0 tiene
+paridad con la app oficial para Windows, elemento por elemento en la
+[matriz de paridad](paridade.md); la 1.1 cierra sus pendientes y la 1.2 quita las esperas sin fin
+del desmontaje, del cambio de carpeta y de los avisos. También pausa las subidas ante archivos que
+parecen cifrados por un virus, recupera las ediciones si los datos locales se dañan y tiene un
+servidor MCP para asistentes de IA. Desde la 1.4 se actualiza sola, con un clic
+([cómo funciona](ajuda.md#actualizaciones)).
 
-No Dolphin, o menu do botão direito e as nuvens de estado vêm de plugins que agora também são
-instalados pelo `scripts/install-dev.sh` (instalação em `~/.local`), e não só pelos pacotes: o menu
-não some mais se você trocar o pacote pela instalação do código-fonte.
+En Dolphin, el menú contextual y las nubes de estado vienen de complementos que ahora también instala
+`scripts/install-dev.sh` (instalación en `~/.local`), y no solo los paquetes: el menú ya no
+desaparece si cambias el paquete por la instalación desde el código fuente.
 
-O app roda inteiro no seu computador e conversa com as APIs do Google, usando um Client ID que
-você mesmo cria no seu projeto do Google Cloud (e, uma vez por dia, pergunta ao GitHub qual é a
-última versão do app; se você pedir para atualizar, baixa de lá o pacote novo). O projeto não
-tem servidores e não recebe nenhum dado seu. Ele não tem ligação com o Google nem é aprovado por ele.
+La app corre completa en tu computadora y habla con las API de Google usando un ID de cliente que tú
+mismo creas en tu proyecto de Google Cloud (y, una vez al día, pregunta a GitHub cuál es la última
+versión de la app; si pides actualizar, descarga de ahí el paquete nuevo). El proyecto no tiene
+servidores y no recibe ningún dato tuyo. No tiene relación con Google ni cuenta con su aprobación.
 
-## Duas variantes para baixar
+## Dos variantes para descargar
 
-Cada [release](https://github.com/junior9283/gdrive-desktop-linux/releases/latest) traz duas
-variantes do mesmo app; escolha a sua (elas também convivem no mesmo computador):
+Cada [release](https://github.com/junior9283/gdrive-desktop-linux/releases/latest) trae dos
+variantes de la misma app; elige la tuya (también conviven en la misma computadora):
 
-- **gdrive-desktop-linux** (arquivos `gdrive-desktop-linux*`): você usa um Client ID criado no seu
-  próprio projeto do Google Cloud, como sempre.
-- **GeraSync** (arquivos `gerasync*`): instale e entre, com o Client ID oficial do projeto embutido.
-  Tem pasta (`~/GeraSync`), ícone e [site próprios](https://gerasync.solusapp.net/). Está em
-  verificação pelo Google; até ela terminar, o login mostra o aviso de app não verificado.
+- **gdrive-desktop-linux** (archivos `gdrive-desktop-linux*`): usas un ID de cliente creado en tu
+  propio proyecto de Google Cloud, como siempre.
+- **GeraSync** (archivos `gerasync*`): instala e inicia sesión, con el ID de cliente oficial del
+  proyecto incluido. Tiene carpeta (`~/GeraSync`), icono y [sitio propios](https://gerasync.solusapp.net/).
+  Está en verificación por Google; hasta que termine, el inicio de sesión muestra el aviso de app no
+  verificada.
 
-- [Código-fonte e instalação](https://github.com/junior9283/gdrive-desktop-linux)
-- [Política de Privacidade](politica-de-privacidade.md)
-- [Termos de uso](termos-de-uso.md)
-- [Guia do Client ID](guia-client-id.md)
-- [Ajuda](ajuda.md) · [Perguntas frequentes](perguntas-frequentes.md)
+- [Código fuente e instalación](https://github.com/junior9283/gdrive-desktop-linux)
+- [Política de Privacidad](politica-de-privacidade.md)
+- [Términos de uso](termos-de-uso.md)
+- [Guía del ID de cliente](guia-client-id.md)
+- [Ayuda](ajuda.md) · [Preguntas frecuentes](perguntas-frequentes.md)
 
-> **English:** gdrive-desktop-linux is an unofficial, open-source (GPL-3.0) Google Drive desktop
-> client for Linux. It runs entirely on your computer and talks to Google's APIs, with an OAuth
-> client you create in your own Google Cloud project (and, once a day, asks GitHub for the latest
-> app version; when you choose to update, it downloads the new package from there). The project
-> has no servers and receives none of your data. See the [Privacy Policy](politica-de-privacidade.md) and the
-> [Terms of use](termos-de-uso.md).
-> Each release also ships **GeraSync**, a variant with the project's own OAuth client built in
-> (install and sign in, no Google Cloud project needed): see
-> [gerasync.solusapp.net](https://gerasync.solusapp.net/).
+> **Fork:** esta documentación está traducida al español en
+> [`MusiCrazyJavier/gdrive-desktop-linux`](https://github.com/MusiCrazyJavier/gdrive-desktop-linux).
+> El proyecto original en portugués está en
+> [`junior9283/gdrive-desktop-linux`](https://github.com/junior9283/gdrive-desktop-linux).

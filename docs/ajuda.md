@@ -1,153 +1,158 @@
-# Ajuda
+# Ayuda
 
-## Primeiros passos
+## Primeros pasos
 
-1. Crie o seu Client ID seguindo o [guia do Client ID](guia-client-id.md).
-2. Clique no ícone do Google Drive na bandeja e escolha **Fazer login**.
-3. Depois do login, a pasta `~/Google Drive` aparece com o `Meu Drive` dentro, e também no painel
-   "Locais" do Dolphin. Os Drives compartilhados, se a conta tiver algum, ficam em
-   `~/Google Drive/Drives compartilhados`.
-4. O primeiro uso termina com um **Resumo** do que foi escolhido e oferece o **tour** da janela
-   principal, que também fica nas Preferências.
+1. Crea tu ID de cliente siguiendo la [guía del ID de cliente](guia-client-id.md).
+2. Haz clic en el icono de Google Drive en la bandeja y elige **Iniciar sesión**.
+3. Después del inicio de sesión, la carpeta `~/Google Drive` aparece con `Mi unidad` dentro, y también
+   en el panel «Lugares» de Dolphin. Las unidades compartidas, si la cuenta tiene alguna, quedan en
+   `~/Google Drive/Unidades compartidas`.
+4. El primer uso termina con un **Resumen** de lo elegido y ofrece el **recorrido** de la ventana
+   principal, que también está en Preferencias.
 
-## Várias contas
+## Varias cuentas
 
-Pelo menu da conta (a foto no alto da janela), **Adicionar outra conta** entra com mais uma conta
-Google, até 4. Cada conta ganha a própria pasta, `~/Google Drive (<e-mail>)`, e todas sincronizam
-ao mesmo tempo; em **Preferências › Google Drive**, **Alterar** muda a pasta da conta mostrada
-(vale depois de reiniciar o app). Clicar numa conta da lista troca a conta mostrada na janela. Quando o acesso de uma
-conta expira, ela aparece com **Entrar de novo**; as outras continuam sincronizando. Em **Mais
-opções** há **Desconectar todas as contas**.
+Desde el menú de la cuenta (la foto en la parte superior de la ventana), **Agregar otra cuenta** inicia
+sesión con una cuenta de Google más, hasta 4. Cada cuenta recibe su propia carpeta,
+`~/Google Drive (<correo>)`, y todas se sincronizan al mismo tiempo; en **Preferencias › Google
+Drive**, **Cambiar** cambia la carpeta de la cuenta mostrada (vale después de reiniciar la app). Al
+hacer clic en una cuenta de la lista se cambia la cuenta mostrada en la ventana. Cuando el acceso de
+una cuenta vence, aparece con **Volver a iniciar sesión**; las demás siguen sincronizando. En **Más
+opciones** está **Desconectar todas las cuentas**.
 
-## Drives compartilhados
+## Unidades compartidas
 
-Em **Preferências › Google Drive › Gerenciar drives compartilhados** (ou pelo botão direito na
-pasta "Drives compartilhados", ou na visão **Drives compartilhados** da janela principal), escolha quais drives aparecem na pasta e crie um novo. Mover um
-arquivo para um Drive compartilhado muda quem pode vê-lo; mover uma pasta do Meu Drive para um
-drive não é possível pelo app e precisa ser feito no Drive pela web. O app avisa quando um item
-vai para um Drive compartilhado ou para a pasta de outra pessoa, e quando um Drive compartilhado
-tem muita atividade.
+En **Preferencias › Google Drive › Administrar unidades compartidas** (o con el botón derecho en la
+carpeta «Unidades compartidas», o en la vista **Unidades compartidas** de la ventana principal), elige
+cuáles unidades aparecen en la carpeta y crea una nueva. Mover un archivo a una unidad compartida
+cambia quién puede verlo; mover una carpeta de Mi unidad a una unidad no es posible desde la app y
+hay que hacerlo en Drive desde la web. La app avisa cuando un elemento va a una unidad compartida o a
+la carpeta de otra persona, y cuando una unidad compartida tiene mucha actividad.
 
-## Espelho do Meu Drive
+## Réplica de Mi unidad
 
-Em **Preferências › Google Drive**, **Espelhar arquivos** leva o Meu Drive inteiro para uma pasta
-comum do computador (sugerida ao lado da pasta do Google Drive; dá para escolher outra), disponível
-mesmo sem internet. Antes de confirmar, a janela mostra quanto será baixado e o espaço livre. Os
-Drives compartilhados continuam na pasta do Google Drive. **Fazer streaming dos arquivos** volta ao
-modo anterior depois que tudo o que foi alterado subir, e pode mandar a pasta do Espelho para a
-lixeira do sistema.
+En **Preferencias › Google Drive**, **Replicar archivos** lleva Mi unidad completa a una carpeta común
+de la computadora (sugerida junto a la carpeta de Google Drive; puedes elegir otra), disponible
+incluso sin internet. Antes de confirmar, la ventana muestra cuánto se descargará y el espacio libre.
+Las unidades compartidas siguen en la carpeta de Google Drive. **Transmitir archivos** vuelve al modo
+anterior después de que todo lo modificado se sube, y puede mandar la carpeta de la Réplica a la
+papelera del sistema.
 
-## Pastas do computador
+## Carpetas de la computadora
 
-Em **Preferências › Meu computador**, **Adicionar pasta** sincroniza uma pasta do computador com
-"Computadores/<este computador>" no Drive, nos dois sentidos. No Dolphin, o botão direito numa pasta
-fora do Drive oferece **Sincronizar esta pasta com o Google Drive**. Nada é apagado de vez: o que
-você exclui no computador vai para a lixeira do Drive, e o que sai do Drive vai para a lixeira do
-sistema. Se muitos arquivos somem de uma vez, a pasta para e pergunta antes. Pastas de rede não
-podem ser sincronizadas. A aba sugere pastas comuns (Documentos, Imagens…) para adicionar com um
-clique.
+En **Preferencias › Mi computadora**, **Agregar carpeta** sincroniza una carpeta de la computadora
+con «Computadoras/<esta computadora>» en Drive, en ambos sentidos. En Dolphin, el botón derecho en
+una carpeta fuera de Drive ofrece **Sincronizar esta carpeta con Google Drive**. Nada se borra
+definitivamente: lo que borras en la computadora va a la papelera de Drive, y lo que sale de Drive va
+a la papelera del sistema. Si muchos archivos desaparecen de golpe, la carpeta se detiene y pregunta
+antes. Las carpetas de red no se pueden sincronizar. La pestaña sugiere carpetas comunes (Documentos,
+Imágenes…) para agregar con un clic.
 
-## Lixeira
+## Papelera
 
-Excluir um arquivo da pasta do Drive o manda para a lixeira do Drive, que o guarda por 30 dias. A
-pasta `.Lixeira do Drive` mostra o que está lá, só para ler; para restaurar, arraste o item para
-uma pasta do Drive (se já existir um com o mesmo nome, os dois ficam). A lixeira do Dolphin também
-restaura o que foi mandado por ela.
+Borrar un archivo de la carpeta de Drive lo manda a la papelera de Drive, que lo guarda por 30 días.
+La carpeta `.Papelera de Drive` muestra lo que hay ahí, solo lectura; para restaurar, arrastra el
+elemento a una carpeta de Drive (si ya existe uno con el mismo nombre, se quedan los dos). La
+papelera de Dolphin también restaura lo que se mandó por ella.
 
-## Pendrives e cartões de memória
+## Memorias USB y tarjetas de memoria
 
-Quando um pendrive, cartão ou câmera é conectado, o app pergunta se quer fazer backup. O backup só
-envia (nada é apagado do dispositivo nem do Drive) e vai para "Computadores/<este computador>/<nome
-do dispositivo>"; no fim, o aviso diz que dá para remover o dispositivo com segurança. Em
-**Preferências › Meu computador** dá para fazer backup sempre que o dispositivo for conectado,
-ignorá-lo ou desligar a pergunta.
+Cuando se conecta una memoria USB, tarjeta o cámara, la app pregunta si quieres respaldarla. El
+respaldo solo sube (no se borra nada del dispositivo ni de Drive) y va a
+«Computadoras/<esta computadora>/<nombre del dispositivo>»; al final, el aviso dice que se puede
+quitar el dispositivo con seguridad. En **Preferencias › Mi computadora** se puede respaldar cada vez
+que el dispositivo se conecte, ignorarlo o desactivar la pregunta.
 
-## A janela principal
+## La ventana principal
 
-- **Cabeçalho:** o estado da sincronização, a última sincronização e o botão Pausar/Retomar.
-- **Início:** o que precisa de atenção, os arquivos off-line, os compartilhados com você e o
-  estado da sincronização.
-- **Atividade de sincronização:** o que subiu, desceu ou foi para a lixeira, com o menu de cada
-  linha (abrir, copiar link, compartilhar, cancelar um envio). Com os envios pausados, a fila
-  aparece como "Pausado".
-- **Drives compartilhados:** abrir cada drive na pasta ou na web.
-- **Notificações:** o histórico dos avisos.
-- **Mais opções:** arquivos off-line, lista de erros, preferências, Drives compartilhados,
-  desconectar todas as contas e sair.
-- **Preferências:** as abas **Meu computador** e **Google Drive**; as demais configurações ficam
-  atrás da engrenagem.
+- **Encabezado:** el estado de la sincronización, la última sincronización y el botón
+  Pausar/Reanudar.
+- **Inicio:** lo que requiere atención, los archivos sin conexión, los compartidos contigo y el
+  estado de la sincronización.
+- **Actividad de sincronización:** lo que se subió, se descargó o fue a la papelera, con el menú de
+  cada fila (abrir, copiar vínculo, compartir, cancelar una subida). Con las subidas en pausa, la
+  cola aparece como «En pausa».
+- **Unidades compartidas:** abrir cada unidad en la carpeta o en la web.
+- **Notificaciones:** el historial de avisos.
+- **Más opciones:** archivos sin conexión, lista de errores, preferencias, unidades compartidas,
+  desconectar todas las cuentas y salir.
+- **Preferencias:** las pestañas **Mi computadora** y **Google Drive**; las demás configuraciones
+  están detrás del engrane.
 
-## Arquivos off-line
+## Archivos sin conexión
 
-Use `gdrive-desktop-linux pin <caminho>` no terminal para deixar um arquivo ou pasta disponível
-off-line, e `gdrive-desktop-linux unpin <caminho>` para voltar a deixá-lo só na nuvem (o mesmo
-que **Somente on-line** no botão direito, que libera o espaço na hora). A tela **Arquivos
-off-line** mostra o que está no computador e o espaço usado. Mudar a pasta do cache nas
-configurações leva os arquivos baixados para o lugar novo sem reiniciar o app, com um aviso que
-mostra a porcentagem.
+Usa `gdrive-desktop-linux pin <ruta>` en la terminal para dejar un archivo o carpeta disponible sin
+conexión, y `gdrive-desktop-linux unpin <ruta>` para volver a dejarlo solo en la nube (lo mismo que
+**Solo en línea** en el botón derecho, que libera espacio al instante). La pantalla **Archivos sin
+conexión** muestra lo que está en la computadora y el espacio usado. Cambiar la carpeta de la caché en
+la configuración lleva los archivos descargados al lugar nuevo sin reiniciar la app, con un aviso que
+muestra el porcentaje.
 
-## Menu do botão direito
+## Menú contextual
 
-Nos arquivos e pastas do Drive, o gerenciador de arquivos ganha o submenu **Google Drive**: abrir no
-navegador, copiar o link (o aviso diz quem pode abrir), disponível off-line ou só on-line,
-**Compartilhar** (pessoas, papéis e acesso geral), **Gerenciar versões** (baixar, restaurar ou
-manter para sempre), **Adicionar atalho ao Drive** (escolhendo a pasta) e, nos arquivos do Office,
-abrir no Documentos, Planilhas ou Apresentações. No
-Dolphin, cada arquivo mostra também um emblema: na nuvem, baixado (no cache, por ter sido aberto), off-line (fixado), sincronizando, em conflito ou
-com erro (o "!" some quando o envio dá certo).
+En los archivos y carpetas de Drive, el administrador de archivos gana el submenú **Google Drive**:
+abrir en el navegador, copiar el vínculo (el aviso dice quién puede abrir), disponible sin conexión o
+solo en línea, **Compartir** (personas, roles y acceso general), **Administrar versiones** (descargar,
+restaurar o conservar para siempre), **Agregar acceso directo a Drive** (eligiendo la carpeta) y, en
+los archivos de Office, abrir en Documentos, Hojas de cálculo o Presentaciones. En Dolphin, cada
+archivo muestra también una insignia: en la nube, descargado (en caché, por haber sido abierto), sin
+conexión (fijado), sincronizando, en conflicto o con error (el «!» desaparece cuando la subida sale
+bien).
 
-No KDE, o app tira a pasta do Drive do indexador de arquivos (Baloo), que baixaria tudo para ler o
-conteúdo; as outras pastas excluídas continuam como estavam. Desinstalar desfaz a mudança.
+En KDE, la app saca la carpeta de Drive del indexador de archivos (Baloo), que descargaría todo para
+leer el contenido; las demás carpetas excluidas siguen como estaban. Desinstalar deshace el cambio.
 
-## Atividade suspeita nos arquivos
+## Actividad sospechosa en los archivos
 
-Se muitos arquivos forem regravados de um jeito que lembra um vírus que cifra arquivos (vinte em um
-minuto), ou renomeados para extensões de arquivo cifrado como `.locked`, o app pausa os envios da
-conta e avisa. As versões anteriores continuam no Drive. No
-aviso: **Verificar** abre a janela principal, **Eu reconheço esta atividade** retoma e não avisa de
-novo por uma hora (por exemplo, quando você mesmo está cifrando arquivos) e **Permitir
-sincronização** retoma. Fotos, vídeos, `.zip` e outros formatos já comprimidos não contam.
+Si muchos archivos se reescriben de un modo que recuerda a un virus que cifra archivos (veinte en un
+minuto), o se renombran a extensiones de archivo cifrado como `.locked`, la app pausa las subidas de
+la cuenta y avisa. Las versiones anteriores siguen en Drive. En el aviso: **Revisar** abre la ventana
+principal, **Reconozco esta actividad** reanuda y no vuelve a avisar en una hora (por ejemplo, cuando
+tú mismo estás cifrando archivos) y **Permitir sincronización** reanuda. Las fotos, videos, `.zip` y
+otros formatos ya comprimidos no cuentan.
 
-## Itens recuperados
+## Elementos recuperados
 
-Se os dados do app de uma conta se danificarem (queda de energia, disco com defeito), o app os
-guarda numa pasta `recuperacao` e lê a conta de novo do Drive. As edições que ainda não tinham
-subido vão para o Lost and Found, na pasta "Recuperados <data>"; o aviso "Itens recuperados" leva
-até elas. Nada é reenviado sozinho: mova de volta para a pasta do Drive o que quiser manter. No
-aviso do Lost and Found, **Mover tudo para…** leva tudo para uma pasta escolhida, sem sobrescrever
-nada.
+Si los datos de la app de una cuenta se dañan (corte de luz, disco defectuoso), la app los guarda en
+una carpeta `recuperacion` y lee la cuenta de nuevo desde Drive. Las ediciones que aún no se habían
+subido van a Lost and Found, en la carpeta «Recuperados <fecha>»; el aviso «Elementos recuperados»
+lleva hasta ellas. Nada se reenvía solo: mueve de vuelta a la carpeta de Drive lo que quieras
+conservar. En el aviso de Lost and Found, **Mover todo a…** lleva todo a una carpeta elegida, sin
+sobrescribir nada.
 
-## Assistentes de IA (MCP)
+## Asistentes de IA (MCP)
 
-O programa `gdrive-desktop-linux-mcp` deixa um assistente compatível com o Model Context Protocol
-consultar o estado e o link de um caminho, ver as pastas acompanhadas, abrir a janela Compartilhar
-com um e-mail já digitado e adicionar uma pasta à sincronização. Ele só aceita pastas visíveis
-dentro da sua pasta pessoal e nunca compartilha nada sem você confirmar. O README mostra como
-registrar o servidor no seu cliente.
+El programa `gdrive-desktop-linux-mcp` permite que un asistente compatible con Model Context Protocol
+consulte el estado y el vínculo de una ruta, vea las carpetas supervisadas, abra la ventana Compartir
+con un correo ya escrito y agregue una carpeta a la sincronización. Solo acepta carpetas visibles
+dentro de tu carpeta personal y nunca comparte nada sin que lo confirmes. El README muestra cómo
+registrar el servidor en tu cliente.
 
-## Atualizações
+## Actualizaciones
 
-Uma vez por dia o app procura uma versão nova, e também ao abrir a tela **Sobre**. Achando, a notificação, o menu da bandeja e a tela
-**Sobre** oferecem **Atualizar agora** ou **Depois** (que volta a oferecer no dia seguinte). O
-Atualizar agora baixa o pacote do formato que você instalou, confere a assinatura do projeto e
-instala; nos pacotes `.deb`, `.rpm` e do Arch, o sistema pede a senha de administrador (cancelar
-não muda nada). No fim, o serviço, a bandeja e a janela voltam já na versão nova, com o aviso
-"Atualizado". Instalações compiladas do código só recebem o aviso e o link da versão.
+Una vez al día la app busca una versión nueva, y también al abrir la pantalla **Acerca de**. Si la
+encuentra, la notificación, el menú de la bandeja y la pantalla **Acerca de** ofrecen **Actualizar
+ahora** o **Después** (que vuelve a ofrecer al día siguiente). Actualizar ahora descarga el paquete
+del formato que instalaste, verifica la firma del proyecto e instala; en los paquetes `.deb`, `.rpm`
+y de Arch, el sistema pide la contraseña de administrador (cancelar no cambia nada). Al final, el
+servicio, la bandeja y la ventana vuelven ya en la versión nueva, con el aviso «Actualizado». Las
+instalaciones compiladas desde el código solo reciben el aviso y el enlace de la versión.
 
-## Algo deu errado
+## Algo salió mal
 
-Em **Mais opções**:
+En **Más opciones**:
 
-- **Enviar feedback** abre no navegador uma issue do projeto já preenchida com a versão e o
-  sistema; marque "Incluir informações de diagnóstico" para gerar o pacote e anexá-lo.
-- **Gerar informações de diagnóstico** grava na Área de trabalho um `.tar.gz` com os registros, o
-  sistema e as preferências, sem tokens, senhas nem e-mails inteiros.
-- **Ativar o registro detalhado** grava mais detalhes nos registros por um dia (ou até desativar).
-- **Redefinir os dados locais** apaga os dados do app da conta neste computador e a lê de novo do
-  Drive, com o mesmo login (só sem envios pendentes).
+- **Enviar comentarios** abre en el navegador un issue del proyecto ya rellenado con la versión y el
+  sistema; marca «Incluir información de diagnóstico» para generar el paquete y adjuntarlo.
+- **Generar información de diagnóstico** guarda en el Escritorio un `.tar.gz` con los registros, el
+  sistema y las preferencias, sin tokens, contraseñas ni correos completos.
+- **Activar el registro detallado** guarda más detalles en los registros por un día (o hasta
+  desactivarlo).
+- **Restablecer los datos locales** borra los datos de la app de la cuenta en esta computadora y la
+  lee de nuevo desde Drive, con el mismo inicio de sesión (solo sin subidas pendientes).
 
-Com "Enviar relatórios de erro automaticamente" ligado nas Preferências, depois de uma falha o app oferece abrir a
-issue com o relatório; quem envia é você.
+Con «Enviar informes de error automáticamente» activado en Preferencias, después de un fallo la app
+ofrece abrir el issue con el informe; quien envía eres tú.
 
-Veja também as [perguntas frequentes](perguntas-frequentes.md) e as issues em
+Mira también las [preguntas frecuentes](perguntas-frequentes.md) y los issues en
 <https://github.com/junior9283/gdrive-desktop-linux/issues>.

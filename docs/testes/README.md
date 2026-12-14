@@ -1,299 +1,299 @@
-# Testes
+# Pruebas
 
-Como a suíte é organizada, como rodar, as armadilhas conhecidas e o registro dos bugs que ela já
-pegou.
+Cómo está organizada la suite, cómo ejecutarla, las trampas conocidas y el registro de los errores que ya
+ha detectado.
 
-## Como rodar
+## Cómo ejecutar
 
 ```bash
-cargo test --workspace                       # tudo (é o que a CI roda)
-cargo test -p gdl-engine                     # um crate
-cargo test -p gdl-daemon no_data_loss        # a suíte "nunca perder dados"
+cargo test --workspace                       # todo (es lo que ejecuta la CI)
+cargo test -p gdl-engine                     # un crate
+cargo test -p gdl-daemon no_data_loss        # la suite "nunca perder datos"
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all --check
-node --test 'crates/gdl-ui/ui/tests/*.test.js'   # a lógica das telas (sem janela)
-scripts/e2e.sh                               # a janela e a bandeja de verdade (ponta a ponta)
-scripts/e2e.sh search                        # só os de ponta a ponta com "search" no nome
-integrations/dolphin/build.sh /tmp/dolphin   # o plugin do Dolphin (C++/KF6) e os testes dele
-integrations/gtk/tests/run.sh                # a extensão do Nautilus, Nemo, Caja e Thunar
-# as imagens do README, geradas no Xvfb com o Drive simulado
+node --test 'crates/gdl-ui/ui/tests/*.test.js'   # la lógica de las pantallas (sin ventana)
+scripts/e2e.sh                               # la ventana y la bandeja de verdad (de extremo a extremo)
+scripts/e2e.sh search                        # solo las de extremo a extremo con "search" en el nombre
+integrations/dolphin/build.sh /tmp/dolphin   # el plugin de Dolphin (C++/KF6) y sus pruebas
+integrations/gtk/tests/run.sh                # la extensión de Nautilus, Nemo, Caja y Thunar
+# las imágenes del README, generadas en Xvfb con el Drive simulado
 GDL_SCREENSHOTS=docs/imagens scripts/e2e.sh screenshots
 ```
 
-Os testes de montagem precisam do FUSE 3 (`fusermount3`) e de acesso a `/dev/fuse`; os da bandeja e
-da instância única, do `dbus-daemon` (cada um sobe um barramento privado). O teste de instalação
-usa o `desktop-file-validate`, se houver. Nenhum teste usa a rede, uma conta Google, o barramento
-D-Bus da sessão, a tela de quem roda ou o navegador.
+Las pruebas de montaje necesitan FUSE 3 (`fusermount3`) y acceso a `/dev/fuse`; las de la bandeja y
+la instancia única, del `dbus-daemon` (cada una levanta un bus privado). La prueba de instalación
+usa `desktop-file-validate`, si está disponible. Ninguna prueba usa la red, una cuenta de Google, el bus
+D-Bus de la sesión, la pantalla de quien la ejecuta ni el navegador.
 
-O `scripts/e2e.sh` precisa do `WebKitWebDriver` (pacote `webkitgtk6.0` no Fedora,
-`webkit2gtk-driver` no Ubuntu), do `tauri-driver` (`cargo install tauri-driver --locked`), do
-`openbox`, do `xvfb-run` e do `dbus-run-session`; sem um deles, sai com 77 (pulado). Ele sobe o
-serviço de teste (`crates/gdl-daemon/examples/e2e-daemon.rs`, Drive simulado com a conta já
-conectada), um Xvfb e um barramento de sessão próprios e roda `crates/gdl-ui/tests/e2e.rs` em
-ordem alfabética, um por vez. Nada aparece na tela.
+`scripts/e2e.sh` necesita `WebKitWebDriver` (paquete `webkitgtk6.0` en Fedora,
+`webkit2gtk-driver` en Ubuntu), `tauri-driver` (`cargo install tauri-driver --locked`),
+`openbox`, `xvfb-run` y `dbus-run-session`; si falta alguno, sale con 77 (se omite). Levanta el
+servicio de prueba (`crates/gdl-daemon/examples/e2e-daemon.rs`, Drive simulado con la cuenta ya
+conectada), un Xvfb y un bus de sesión propios, y ejecuta `crates/gdl-ui/tests/e2e.rs` en
+orden alfabético, una a la vez. No aparece nada en la pantalla.
 
-O plugin do Dolphin (`integrations/dolphin`) é testado pelo `tests/run.sh`: o `probe` monta o menu do
-botão direito como o Dolphin (`KFileItemActions`, Qt sem tela) contra um serviço falso em Python
-(`fake_service.py`) num barramento próprio. A regra de quais itens aparecem é testada no serviço
-(`menu.rs` e `dbus_tests.rs`); o plugin só desenha a resposta. A extensão GTK usa o mesmo serviço
-falso, com módulos falsos no lugar do Nautilus, Nemo, Caja e Thunar (não precisam estar instalados).
-As ações do COSMIC Files são testadas em `cosmic.rs` (preserva as do usuário, não duplica, sai na
-desinstalação, não mexe em arquivo ilegível).
+El plugin de Dolphin (`integrations/dolphin`) se prueba con `tests/run.sh`: `probe` arma el menú del
+botón derecho como Dolphin (`KFileItemActions`, Qt sin pantalla) contra un servicio falso en Python
+(`fake_service.py`) en un bus propio. La regla de qué elementos aparecen se prueba en el servicio
+(`menu.rs` y `dbus_tests.rs`); el plugin solo dibuja la respuesta. La extensión GTK usa el mismo servicio
+falso, con módulos falsos en lugar de Nautilus, Nemo, Caja y Thunar (no necesitan estar instalados).
+Las acciones de COSMIC Files se prueban en `cosmic.rs` (conserva las del usuario, no las duplica, se elimina al
+desinstalar, no toca archivos ilegibles).
 
-## Onde fica cada coisa
+## Dónde está cada cosa
 
-| Crate | O que os testes cobrem | Base |
+| Crate | Qué cubren las pruebas | Base |
 |---|---|---|
-| `gdl-common` | nomes do Drive para o Linux, preferências e políticas, idiomas, tipos MIME empacotados | funções puras |
-| `gdl-store` | banco SQLite: itens, inodes, intervalos baixados, fila de envios, migrações | banco temporário |
-| `gdl-drive` | cliente da Drive API e OAuth: paginação, upload multipart e retomável, recuo, 401, criação idempotente | `gdl-fake-drive` |
-| `gdl-engine` | motor: indexação, mudanças, cache em blocos, envios, conflitos, Lost and Found, off-line | `testutil::Env` |
-| `gdl-fs` | montagem FUSE real: leitura, escrita, salvar por rename, lixeira do Dolphin, ponteiros | `testutil::Mounted` |
-| `gdl-daemon` | serviço completo pelo D-Bus (inclusive o menu do botão direito) e a suíte "nunca perder dados" | `testutil::Harness` |
-| `integrations/dolphin` | plugin do menu do Dolphin: itens, marcas, área de transferência, erros | `tests/run.sh` |
-| `integrations/gtk` | extensão do Nautilus, Nemo, Caja e Thunar: gerenciador pela pasta, submenu, separadores, ações e erros | módulos falsos de cada gerenciador e `tests/run.sh` |
-| `gdl-cli` | `open-pointer` com um navegador falso no `PATH` | binário compilado |
-| `gdl-ipc` | contrato D-Bus, erros tipados e o nome único (`claim_name`); utilidades de teste (`p2p_pair`, `PrivateBus`) | barramento privado |
-| `gdl-tray` | menu e ícone por estado, lançador da janela, atalho global sem portal, uma bandeja só | funções puras e barramento privado |
-| `gdl-ui` (Rust) | ponte D-Bus da janela, escolha da tela pelos argumentos, idioma, uma instância só, lista de terceiros | barramento privado |
-| `gdl-ui` (JS) | lógica de cada tela (`ui/screens/*/model.js`), formatação, Fluent e chaves dos textos | `node --test` |
-| `gdl-ui` (e2e) | a janela e a bandeja de verdade: Início, pausar, sair, primeiro uso, preferências, Sobre, pesquisa, erros, off-line, menu da bandeja | `scripts/e2e.sh` |
-| `gdl-common/tests/packaging.rs` | `install-dev.sh`: o que instala, os caminhos no `Exec`, prefixos recusados, `.desktop` válidos | prefixo temporário |
+| `gdl-common` | nombres de Drive para Linux, preferencias y políticas, idiomas, tipos MIME empaquetados | funciones puras |
+| `gdl-store` | base de datos SQLite: elementos, inodos, intervalos descargados, cola de subidas, migraciones | base de datos temporal |
+| `gdl-drive` | cliente de Drive API y OAuth: paginación, subida multiparte y reanudable, backoff, 401, creación idempotente | `gdl-fake-drive` |
+| `gdl-engine` | motor: indexación, cambios, caché en bloques, subidas, conflictos, Lost and Found, sin conexión | `testutil::Env` |
+| `gdl-fs` | montaje FUSE real: lectura, escritura, guardar por rename, papelera de Dolphin, punteros | `testutil::Mounted` |
+| `gdl-daemon` | servicio completo por D-Bus (incluido el menú del botón derecho) y la suite "nunca perder datos" | `testutil::Harness` |
+| `integrations/dolphin` | plugin del menú de Dolphin: elementos, marcas, portapapeles, errores | `tests/run.sh` |
+| `integrations/gtk` | extensión de Nautilus, Nemo, Caja y Thunar: gestor por carpeta, submenú, separadores, acciones y errores | módulos falsos de cada gestor y `tests/run.sh` |
+| `gdl-cli` | `open-pointer` con un navegador falso en `PATH` | binario compilado |
+| `gdl-ipc` | contrato D-Bus, errores tipados y el nombre único (`claim_name`); utilidades de prueba (`p2p_pair`, `PrivateBus`) | bus privado |
+| `gdl-tray` | menú e icono por estado, lanzador de la ventana, acceso directo global sin portal, una sola bandeja | funciones puras y bus privado |
+| `gdl-ui` (Rust) | puente D-Bus de la ventana, elección de la pantalla por argumentos, idioma, una sola instancia, lista de terceros | bus privado |
+| `gdl-ui` (JS) | lógica de cada pantalla (`ui/screens/*/model.js`), formateo, Fluent y claves de los textos | `node --test` |
+| `gdl-ui` (e2e) | la ventana y la bandeja de verdad: Inicio, pausar, salir, primer uso, preferencias, Acerca de, búsqueda, errores, sin conexión, menú de la bandeja | `scripts/e2e.sh` |
+| `gdl-common/tests/packaging.rs` | `install-dev.sh`: qué instala, las rutas en `Exec`, prefijos rechazados, `.desktop` válidos | prefijo temporal |
 
 ### Drive simulado (`gdl-fake-drive`)
 
-Servidor HTTP local com a Drive API v3, o OAuth com PKCE e falhas injetáveis
+Servidor HTTP local con Drive API v3, OAuth con PKCE y fallas inyectables
 (`FakeDrive::inject`):
 
-| Falha | O que o cliente vê |
+| Falla | Qué ve el cliente |
 |---|---|
-| `RateLimit403`, `Status`, `QuotaExceeded` | erros da API nas próximas chamadas |
-| `Offline` | conexões caem até `clear_faults` |
-| `DropConnectionAfterBytes(n)` | a conexão cai depois de `n` bytes |
-| `StallConnectionAfterBytes(n)` | a transferência empaca depois de `n` bytes (o serviço "morre" no meio) |
-| `LoseCreateResponses { times }` | a criação é feita, mas a resposta não chega |
-| `DelayThumbs(d)` | cada miniatura (`/thumb`) demora `d` para responder |
-| `DelayUploads(d)` | cada envio de conteúdo (`/upload/…`) demora `d`; `max_concurrent_uploads` conta os simultâneos |
-| `DelayCreates(d)` | cada criação na API (POST fora de `/upload/…`, como a de uma pasta) demora `d` |
-| `ThumbStatus(code)` | cada miniatura (`/thumb`) responde o erro `code` da API |
+| `RateLimit403`, `Status`, `QuotaExceeded` | errores de la API en las siguientes llamadas |
+| `Offline` | las conexiones se caen hasta `clear_faults` |
+| `DropConnectionAfterBytes(n)` | la conexión se cae después de `n` bytes |
+| `StallConnectionAfterBytes(n)` | la transferencia se atasca después de `n` bytes (el servicio "muere" a mitad de camino) |
+| `LoseCreateResponses { times }` | la creación se realiza, pero la respuesta no llega |
+| `DelayThumbs(d)` | cada miniatura (`/thumb`) tarda `d` en responder |
+| `DelayUploads(d)` | cada subida de contenido (`/upload/…`) tarda `d`; `max_concurrent_uploads` cuenta las simultáneas |
+| `DelayCreates(d)` | cada creación en la API (POST fuera de `/upload/…`, como la de una carpeta) tarda `d` |
+| `ThumbStatus(code)` | cada miniatura (`/thumb`) responde el error `code` de la API |
 
-Ele também conta requisições (`requests`, `requests_by_method`) e bytes baixados, que é como os
-testes provam desempenho.
+También cuenta peticiones (`requests`, `requests_by_method`) y bytes descargados, que es como las
+pruebas demuestran el rendimiento.
 
-### Serviço de teste (`gdl-daemon::testutil::Harness`)
+### Servicio de prueba (`gdl-daemon::testutil::Harness`)
 
-O serviço completo, com montagem real, sobre o Drive simulado:
+El servicio completo, con montaje real, sobre el Drive simulado:
 
-- o D-Bus é ponto a ponto (um par de sockets), e o outro lado do socket também faz o papel do
-  servidor de notificações;
-- o "navegador" é o comando `true`, e o teste aprova o login com uma requisição HTTP;
-- `restart(política)` para o serviço (saída normal, que cancela o que está em andamento) e sobe
-  outro sobre os mesmos dados.
+- el D-Bus es punto a punto (un par de sockets), y el otro extremo del socket también hace el papel del
+  servidor de notificaciones;
+- el "navegador" es el comando `true`, y la prueba aprueba el inicio de sesión con una petición HTTP;
+- `restart(política)` detiene el servicio (salida normal, que cancela lo que está en curso) y levanta
+  otro sobre los mismos datos.
 
-### Suíte "nunca perder dados"
+### Suite "nunca perder datos"
 
 `crates/gdl-daemon/src/no_data_loss_tests.rs`:
 
-| Teste | Situação |
+| Prueba | Situación |
 |---|---|
-| `kill_during_upload_then_restart_finishes_upload` | o serviço para com um envio de 20 MiB empacado na metade; ao voltar, continua a mesma sessão |
-| `network_flaps_during_many_writes_all_arrive` | 200 arquivos gravados com a rede caindo e voltando; todos chegam, sem cópias |
-| `disk_full_never_corrupts_existing_cache` | sem espaço, o que já estava no cache continua íntegro e o que faltava dá erro (nunca dado errado) |
-| `conflict_storm_preserves_every_local_version` | 20 arquivos editados aqui e na nuvem; as 20 versões locais vão para o Lost and Found e a nuvem fica intacta |
+| `kill_during_upload_then_restart_finishes_upload` | el servicio se detiene con una subida de 20 MiB atascada a la mitad; al volver, continúa la misma sesión |
+| `network_flaps_during_many_writes_all_arrive` | 200 archivos escritos con la red cayéndose y volviendo; todos llegan, sin copias |
+| `disk_full_never_corrupts_existing_cache` | sin espacio, lo que ya estaba en la caché sigue íntegro y lo que faltaba da error (nunca datos incorrectos) |
+| `conflict_storm_preserves_every_local_version` | 20 archivos editados aquí y en la nube; las 20 versiones locales van a Lost and Found y la nube queda intacta |
 
-### Serviço de ponta a ponta (`examples/e2e-daemon.rs`)
+### Servicio de extremo a extremo (`examples/e2e-daemon.rs`)
 
-O serviço de verdade sobre o Drive simulado, com a conta conectada, `notas.txt` off-line já
-baixado e um "navegador" que anota em `$GDL_E2E_OPENED` o que pediram para abrir. `SIGUSR1` enche
-o armazenamento (`QuotaExceeded`) e `SIGUSR2` desfaz; a confirmação vem em `$GDL_E2E_QUOTA`
-(`full`/`free`), e o teste espera por ela antes de seguir.
+El servicio real sobre el Drive simulado, con la cuenta conectada, `notas.txt` sin conexión ya
+descargado y un "navegador" que anota en `$GDL_E2E_OPENED` lo que le pidieron abrir. `SIGUSR1` llena
+el almacenamiento (`QuotaExceeded`) y `SIGUSR2` lo deshace; la confirmación llega en `$GDL_E2E_QUOTA`
+(`full`/`free`), y la prueba espera por ella antes de continuar.
 
-Para testar a atualização à mão, `GDL_RELEASES_URL` aponta a consulta da última versão para um
-release servido na máquina (o JSON de `/releases/latest` com os pacotes, o `SHA256SUMS` e o
-`.minisig` assinados pela chave do projeto): `systemctl --user set-environment
-GDL_RELEASES_URL=http://127.0.0.1:PORTA/latest` e reinicie o serviço.
+Para probar la actualización manualmente, `GDL_RELEASES_URL` apunta la consulta de la última versión a un
+release servido en la máquina (el JSON de `/releases/latest` con los paquetes, el `SHA256SUMS` y el
+`.minisig` firmados con la clave del proyecto): `systemctl --user set-environment
+GDL_RELEASES_URL=http://127.0.0.1:PORTA/latest` y reinicie el servicio.
 
-## Armadilhas conhecidas
+## Trampas conocidas
 
-- **Clique em botão desabilitado no e2e se perde em silêncio:** espere o estado que habilita o
-  botão (ex.: `.generate-link` só vale depois de o serviço devolver o link de login) antes do
-  `click`. Uma vez só, sem reproduzir em 45 rodadas, o primeiro uso apareceu em "Entrar na conta"
-  antes do clique no guia; se voltar, instrumente os eventos do `dispatch` (`window.__eventos`).
-- **Limite de bytes do teste de saltos depende do kernel:** `seeks_download_little_more_than_what_is_read`
-  conta o que o kernel adianta na leitura (read-ahead), que varia entre máquinas. O limite era 16
-  MiB e o CI da tag `v1.2.2` baixou 19 MiB uma vez (o mesmo código passou na `main` e aqui, 12 de 12);
-  subiu para 24 MiB, que ainda pega a regressão de verdade (32 e 62 MiB), mas deixa passar uma
-  entre 16 e 24 MiB. Se aparecer um teste que precise de menos folga, meça em algumas execuções do
-  CI em vez de apertar o número, ou conte requisições ao Drive, que dependem menos do kernel.
-- **FUSE na CI:** é preciso instalar `fuse3` e liberar `/dev/fuse` (`chmod 666`) antes dos testes.
-- **Montagens órfãs:** um teste que entra em pânico pode deixar uma montagem `gdrive-desktop-*`
-  em pasta temporária. Confira com `mount | grep -c gdrive-desktop`, que deve dar 0. Para limpar
-  as de nome com espaço, leia o caminho de `/proc/self/mounts` (os espaços vêm como `\040`) e
+- **Un clic en un botón deshabilitado en el e2e se pierde en silencio:** espere el estado que habilita el
+  botón (p. ej., `.generate-link` solo vale después de que el servicio devuelva el vínculo de inicio de sesión) antes del
+  `click`. Una sola vez, sin reproducirse en 45 rondas, el primer uso apareció en "Entrar en la cuenta"
+  antes del clic en la guía; si vuelve, instrumente los eventos del `dispatch` (`window.__eventos`).
+- **El límite de bytes de la prueba de saltos depende del kernel:** `seeks_download_little_more_than_what_is_read`
+  cuenta lo que el kernel adelanta en la lectura (read-ahead), que varía entre máquinas. El límite era 16
+  MiB y la CI de la etiqueta `v1.2.2` descargó 19 MiB una vez (el mismo código pasó en `main` y aquí, 12 de 12);
+  subió a 24 MiB, que todavía detecta la regresión real (32 y 62 MiB), pero deja pasar una
+  entre 16 y 24 MiB. Si aparece una prueba que necesite menos margen, mida en varias ejecuciones de la
+  CI en lugar de ajustar el número, o cuente peticiones al Drive, que dependen menos del kernel.
+- **FUSE en la CI:** hay que instalar `fuse3` y liberar `/dev/fuse` (`chmod 666`) antes de las pruebas.
+- **Montajes huérfanos:** una prueba que entra en pánico puede dejar un montaje `gdrive-desktop-*`
+  en una carpeta temporal. Compruébelo con `mount | grep -c gdrive-desktop`, que debe dar 0. Para limpiar
+  los de nombre con espacio, lea la ruta de `/proc/self/mounts` (los espacios vienen como `\040`) y
   use `fusermount3 -u -z`.
-- **O serviço se referencia:** `Daemon`, a conexão D-Bus e o objeto publicado formam um ciclo. Quem
-  termina chama `shutdown()` (o `Harness` faz isso no `Drop`), senão a montagem fica para trás.
-- **RELEASE chega depois do close:** o kernel manda o `RELEASE` sem esperar. O registro da gravação
-  acontece no `FLUSH`, que é síncrono ao `close`.
-- **FLUSH de descritores duplicados:** um `fork` (inclusive o `fusermount3` de outra montagem)
-  copia os descritores abertos. O `FLUSH` dessas cópias chega antes e ao mesmo tempo, por isso o
-  registro é serializado por inode.
-- **ENOSPC vira EIO:** pelo cache de páginas do kernel, o programa que lê recebe EIO mesmo que o
-  FUSE responda ENOSPC. Teste o erro, não o número.
-- **Tempo injetável:** `Intervals` e `Backoff` curtos nos testes. `UPLOAD_DELAY_MS` (2 s depois do
-  fechamento) é fixo: os envios de um teste só começam depois disso.
-- **Desempenho por contagem, não por relógio:** conte listagens, consultas e requisições. A máquina
-  de desenvolvimento roda com carga alta, e um teste por tempo seria instável.
-- **Antes de aumentar um tempo-limite,** rode o teste isolado várias vezes e também junto com o
-  crate inteiro. Os testes intermitentes desta suíte eram bugs, não lentidão.
-- **Xvfb sem gerenciador de janelas tira o foco ao acaso** (medido: entre 0,15 e 2,8 s depois de
-  abrir, mesmo em janelas comuns). A pesquisa fecha ao perder o foco, como no original; por isso o
-  `e2e.sh` sobe o openbox antes de tudo.
-- **`cargo build --example` não recompila os programas:** com `-p gdl-ui -p gdl-tray --example …`
-  o cargo só monta o exemplo, e o e2e rodava a bandeja velha. Programas e exemplo são compilados
-  em comandos separados.
-- **Texto pelo `innerText`:** o texto do elemento pelo WebDriver vem cortado com reticências
-  quando o CSS corta; os testes leem o `innerText` por script.
-- **`fieldset disabled`** bloqueia os controles de dentro (chave gerenciada), mas a propriedade
-  `disabled` de cada um continua `false`: confira com `matches(':disabled')`.
-- **O serviço de ponta a ponta é um só para todos os testes:** quem muda o estado (sair da conta,
-  encher o armazenamento, pausar) desfaz no fim, mesmo em pânico (`Drop`), e cada teste prepara o
-  próprio cenário (a pesquisa lê `notas.txt` para ele entrar nos recentes) em vez de contar com o
-  teste anterior.
-- **Sinal não é confirmação:** depois do `SIGUSR1`/`SIGUSR2`, espere o arquivo de confirmação; o
-  sinal chega, mas a falha só vale quando o serviço a aplicou.
-- **Instância única e ativação pelo D-Bus:** a janela ativada com `--dbus` só reserva o nome e
-  espera o pedido de tela; sem isso, a ativação abriria uma tela sozinha.
-- **Plugins do Dolphin nos testes:** as sondas rodam com Qt `offscreen` num barramento próprio; o
-  serviço falso (`integrations/testing/fake_service.py`) emite sinais pelo PyGObject, porque o
-  `gdbus` não existe no contêiner Debian da CI. A espera da sonda é de 3 s (1 s falhava com a
+- **El servicio se autorreferencia:** `Daemon`, la conexión D-Bus y el objeto publicado forman un ciclo. Quien
+  termina llama a `shutdown()` (el `Harness` lo hace en `Drop`); si no, el montaje queda atrás.
+- **RELEASE llega después del cierre:** el kernel envía `RELEASE` sin esperar. El registro de la grabación
+  ocurre en `FLUSH`, que es síncrono con `close`.
+- **FLUSH de descriptores duplicados:** un `fork` (incluso el `fusermount3` de otro montaje)
+  copia los descriptores abiertos. El `FLUSH` de esas copias llega antes y al mismo tiempo, por eso el
+  registro está serializado por inodo.
+- **ENOSPC se convierte en EIO:** por la caché de páginas del kernel, el programa que lee recibe EIO aunque
+  FUSE responda ENOSPC. Pruebe el error, no el número.
+- **Tiempo inyectable:** `Intervals` y `Backoff` cortos en las pruebas. `UPLOAD_DELAY_MS` (2 s después del
+  cierre) es fijo: las subidas de una prueba solo empiezan después de eso.
+- **Rendimiento por conteo, no por reloj:** cuente listados, consultas y peticiones. La máquina
+  de desarrollo corre con carga alta, y una prueba por tiempo sería inestable.
+- **Antes de aumentar un tiempo límite,** ejecute la prueba aislada varias veces y también junto con el
+  crate completo. Las pruebas intermitentes de esta suite eran errores, no lentitud.
+- **Xvfb sin gestor de ventanas quita el foco al azar** (medido: entre 0,15 y 2,8 s después de
+  abrir, incluso en ventanas comunes). La búsqueda se cierra al perder el foco, como en el original; por eso
+  `e2e.sh` levanta openbox antes que nada.
+- **`cargo build --example` no recompila los programas:** con `-p gdl-ui -p gdl-tray --example …`
+  cargo solo compila el ejemplo, y el e2e ejecutaba la bandeja vieja. Los programas y el ejemplo se compilan
+  en comandos separados.
+- **Texto mediante `innerText`:** el texto del elemento obtenido por WebDriver viene cortado con puntos suspensivos
+  cuando el CSS lo corta; las pruebas leen `innerText` por script.
+- **`fieldset disabled`** bloquea los controles internos (clave gestionada), pero la propiedad
+  `disabled` de cada uno sigue siendo `false`: compruébelo con `matches(':disabled')`.
+- **El servicio de extremo a extremo es uno solo para todas las pruebas:** quien cambia el estado (cerrar sesión,
+  llenar el almacenamiento, pausar) lo revierte al final, incluso en pánico (`Drop`), y cada prueba prepara su
+  propio escenario (la búsqueda lee `notas.txt` para que entre en los recientes) en lugar de depender de la
+  prueba anterior.
+- **Señal no es confirmación:** después de `SIGUSR1`/`SIGUSR2`, espere el archivo de confirmación; la
+  señal llega, pero la falla solo vale cuando el servicio la aplicó.
+- **Instancia única y activación por D-Bus:** la ventana activada con `--dbus` solo reserva el nombre y
+  espera la solicitud de pantalla; sin eso, la activación abriría una pantalla por sí sola.
+- **Plugins de Dolphin en las pruebas:** las sondas corren con Qt `offscreen` en un bus propio; el
+  servicio falso (`integrations/testing/fake_service.py`) emite señales por PyGObject, porque
+  `gdbus` no existe en el contenedor Debian de la CI. La espera de la sonda es de 3 s (1 s fallaba con la
   máquina ocupada).
-- **`purge_during_seeding_leaves_nothing` é probabilístico:** ele corre o apagamento contra uma
-  semeadura em andamento, então um verde não prova a ausência da corrida; falha intermitente nele
-  é bug real, não azar.
+- **`purge_during_seeding_leaves_nothing` es probabilística:** ejecuta el borrado contra una
+  siembra en curso, así que un verde no prueba la ausencia de la condición de carrera; una falla intermitente en ella
+  es un error real, no mala suerte.
 
-## Registro de bugs
+## Registro de errores
 
-| Sintoma | Causa | Correção | Teste | Lição |
+| Síntoma | Causa | Corrección | Prueba | Lección |
 |---|---|---|---|---|
-| Pasta criada aqui aparecia duas vezes no Drive | a consulta de mudanças trazia o item antes do fim do envio; `replace_id` dava UNIQUE e o envio era refeito | `Store::replace_id` descarta a cópia trazida pelas mudanças | `replace_id_drops_the_copy_that_changes_already_brought` | ID temporário e ID real convivem por um instante |
-| Copiar um `.gdoc` criava dois atalhos (às vezes) | `FLUSH` de cópias do descritor, antes e ao mesmo tempo | registro serializado por inode; item já convertido é no-op | `closing_a_duplicated_pointer_descriptor_makes_one_shortcut` | todo `FLUSH` pode vir em dobro |
-| Leitura logo depois do `close` vinha vazia | o `RELEASE` é assíncrono | registro no `FLUSH`; leitura usa o arquivo local enquanto há escritor | testes de escrita do `gdl-fs` | o `close` só espera o `FLUSH` |
-| Com a rede de volta (ou depois de reiniciar), os envios esperavam até 30 s | o adiamento por falta de rede não era desfeito | fila marca `waiting_network`; a volta da rede e a partida liberam | `network_return_wakes_uploads_waiting_for_it`, `restart_wakes_uploads_waiting_for_network` | "tentar depois" precisa de um gatilho, não só de um relógio |
-| Um envio iniciado sem rede ficava 30 s parado mesmo com a rede já de volta | a consulta via a volta antes de o envio falhar | o envio avisa a falta de rede (`report_offline`) e a próxima consulta boa libera a fila | `upload_reporting_offline_is_woken_by_the_next_good_poll`, `network_flaps_during_many_writes_all_arrive` | dois observadores da rede precisam somar o que viram |
-| Arquivo ou pasta duplicado no Drive quando a rede caía na hora da resposta | a criação não era idempotente: o cliente e a fila repetiam o POST | ID reservado (`files.generateIds`) guardado no job; 409 na repetição = já criado | `create_with_reserved_id_is_not_duplicated_when_the_response_is_lost`, `lost_create_response_does_not_duplicate_the_file`, `reserved_id_survives_in_the_queue_between_attempts`, `mkdir_with_lost_response_creates_one_folder` | toda criação que pode ser repetida precisa de identidade |
-| `.crdownload` renomeado para o nome final nunca subia | `move_item` só trocava o nome; o estado `LocalOnly` ficava | o nome novo decide `LocalOnly`/`Dirty` e enfileira | `crdownload_renamed_to_final_name_uploads` | o nome muda o destino do arquivo, não só o rótulo |
-| Logout apagava o Lost and Found | pendente contava só a fila | conta fila, edições sem envio e Lost and Found; o Lost and Found nunca é apagado | `logout_never_deletes_lost_and_found_silently` | "pendente" é tudo o que não está no Drive |
-| Sem internet, abrir ou criar pasta travava 1–2 min | `Offline` repetia pelo recuo inteiro | uma repetição rápida; quem espera a rede é a fila | `offline_gives_up_after_one_quick_retry` | teste com o recuo de produção (relógio pausado), não só com o de teste |
-| Gravação local desfeita pela consulta de mudanças | ler e gravar o item em chamadas separadas | `Store::modify`: ler, decidir e gravar numa transação | `local_write_during_apply_changes_is_not_overwritten` | ler-modificar-gravar precisa ser atômico |
-| Segunda cópia no Drive / envio grande misturado | tipo do envio e sessão fixados ao enfileirar | criar ou atualizar decidido na hora; gravação nova zera a sessão | `rewrite_during_create_upload_makes_one_drive_file`, `rewrite_after_interrupted_resumable_restarts_session` | o job guarda a intenção, o item guarda o estado |
-| Download gravava por cima de edição local | o download não olhava o estado do item | só grava em item `Clean`, com a trava que quem edita também pega | `download_never_writes_over_a_local_edit` | dois escritores no mesmo arquivo precisam da mesma trava |
-| Disco no mínimo: toda leitura nova falhava | sem limite configurado, nada era liberado | libera o acesso mais antigo antes de recusar | `low_disk_frees_the_oldest_cached_item_before_refusing` | — |
-| Lixeira do Dolphin: arquivo não enviado sumia, pasta dava EACCES | lixeira só existia para o que estava no Drive | lixeira local; dentro da lixeira, apagar só esquece | `trashing_a_file_not_yet_uploaded_can_be_restored`, `emptying_kio_trash_with_folder` | o KIO apaga o conteúdo antes da pasta |
-| `kill_during_upload_then_restart_finishes_upload` falhava 4 em 10 | o teste esperava `Uploading`, que vem antes dos bytes, e às vezes limpava a falha antes de o envio empacar; quando empacava, o Drive simulado segurava a trava da sessão para sempre e o envio retomado esperava | o simulado solta a trava ao ler o corpo e a requisição nova substitui a anterior (como no Drive real); o teste espera `byte_limit_reached` | `kill_during_upload_then_restart_finishes_upload` (20 de 20 isolado) | o teste passava justamente quando não exercitava o caso; espere o fato, não um estado que vem antes dele |
-| A pesquisa fechava sozinha no e2e | o Xvfb sem gerenciador de janelas tira o foco ao acaso, e a pesquisa fecha no blur | openbox no `e2e.sh`; o produto continua fechando no blur | `search_finds_by_name_and_opens` | meça antes de pôr guarda no produto: o defeito era do ambiente |
-| Início mostrava "Armazenamento cheio" ou "Sincronizando 1 item" depois de outro teste | o teste da cota não desfazia em pânico, e o arquivo off-line ainda baixava | `QuotaFull` desfaz no `Drop`; o serviço de teste baixa `notas.txt` e espera `syncing == 0` antes de liberar | `home_shows_synced_and_activity` | estado compartilhado entre testes precisa ser devolvido |
-| O e2e da bandeja passava com a bandeja quebrada | `cargo build --example` não recompilava a bandeja | builds separados no `e2e.sh`; mutação (sem "Pesquisar") faz o teste falhar | `tray_publishes_menu` | um teste que nunca falhou não prova nada |
-| Atalho do menu e início automático não achavam a bandeja fora do `PATH`; prefixo com espaço quebrava o `Exec` | `Exec` com o nome solto e caminho sem aspas | caminho completo entre aspas; o instalador recusa aspas, barra invertida, crase, `$`, `%`, `\|` e `&` | `installs_with_the_paths_of_the_prefix`, `refuses_a_prefix_that_no_exec_line_can_hold`, `autostart_file_follows_preference` | o systemd, o D-Bus e o `.desktop` separam o `Exec` nos espaços |
-| Compartilhado comigo aparecia na pesquisa com caminho inexistente | `path_of` montava um caminho com qualquer cadeia de pais; o simulado escondia compartilhados que o Drive real lista | `path_of` só vale se chegar à raiz; a pesquisa filtra o que não está no Meu Drive; simulado lista compartilhados | `path_of_only_reaches_the_my_drive_root`, `search_and_recent_skip_items_outside_my_drive` | o simulado tem de errar como o Drive real, não a favor do app |
-| EIO ao ler um arquivo novo no fim do envio | entre `replace_id` e o rename do cache, o banco já tinha o ID novo e o arquivo só o nome velho | hard link antes do `replace_id`; o nome velho sai depois | `read_between_id_swap_and_rename_still_finds_the_content` | troca de nome em dois lugares precisa de um instante em que os dois valem |
-| Serviço não subia com `preferences.toml` quebrado | a camada do usuário era lida com `?` | camada ilegível vale como vazia, com aviso | `unreadable_user_file_does_not_stop_the_app` | arquivo que o usuário edita nunca é fatal |
-| Aviso "serviço indisponível" preso; queda despercebida | a janela só sabia do serviço por chamadas que falhavam; a bandeja só relia com o estado vazio | `NameOwnerChanged` (`gdl_ipc::service_lost`) na ponte e na bandeja; chamada boa marca o serviço no ar | `service_down_gives_unavailable`, testes de `api.test.js` | o barramento avisa quando um nome some: escute |
-| Conta não subia depois de mudar o cache ou a montagem | preferência de caminho só era checada pelo tipo | caminhos absolutos; cache numa pasta gravável (testado criando um arquivo) | `path_preferences_must_be_usable` | validar ao gravar o que vai ser usado na partida |
-| Cancelar envio com o arquivo aberto quebrava o item | o cancelamento trocava o conteúdo com um descritor de escrita aberto | marca de escrita (`mark_writing`) do primeiro `open` ao último `release`; cancelamento devolve `in-use` | `cancel_while_open_for_writing_is_refused`, `cancel_waits_for_the_file_to_close` | o FUSE e o motor precisam se avisar do que está aberto |
-| Enter abria o resultado errado na pesquisa | o Enter usava a lista da tela, ainda do texto anterior (debounce) | se a lista não é do texto do campo, pesquisa antes de abrir | `shownFor` (JS), e2e `search_enter_right_after_typing_opens_the_new_result` | lista na tela tem dono: o texto que a gerou |
-| Pesquisa sem rede travava por um minuto | a pesquisa da API seguia o recuo do cliente | prazo de 2,5 s para a API (`SEARCH_API_WAIT`) | `search_does_not_wait_long_for_a_stuck_network` | chamada interativa precisa de prazo próprio; teste de prazo com limite fixo, não derivado da constante |
-| "Problemas comuns" do guia mostrava `[object HTMLElement]` | `el()` achata os filhos só um nível; `map` devolvia pares `[dt, dd]` dentro de outra lista | `flatMap` | e2e `onboarding_logs_in_with_client_id` conta os `.troubles dt` | teste de unidade do modelo não vê o DOM: confira a tela (captura no Xvfb) |
-| e2e do primeiro uso falhava 1 em 4 ("sem o link de login") | o clique em "Gerar link" chegava antes do link, com o botão desabilitado | o teste espera o botão habilitar | `onboarding_logs_in_with_client_id` (30 de 30) | clique em elemento desabilitado não dá erro: espere o estado |
-| Janela recém-instalada: "o serviço não está respondendo" | o barramento da sessão (dbus-broker) só lê as pastas de ativação ao iniciar; a do serviço era nova | `install-dev.sh` chama `ReloadConfig` no barramento da sessão | `activation_reloads_systemd_and_the_session_bus` | instalar ativação D-Bus sem root exige reler a configuração do barramento, como o `daemon-reload` do systemd |
-| Janela sem ícone na barra de tarefas e na barra de título (KDE Wayland) | o app_id da janela era o nome do programa (`gdrive-desktop-linux-ui`), sem `.desktop` com esse nome | `glib::set_prgname(APP_ID)` antes do GTK | e2e `window_class_is_the_desktop_file_id` (falha sem a correção) | o ícone vem do `.desktop` cujo nome é o app_id; confira pelo KWin (`resourceClass`/`desktopFileName`) |
-| Janelas do e2e abriam na sessão real de quem roda os testes | `env -u WAYLAND_DISPLAY` não basta: a libwayland usa `wayland-0` por padrão | `GDK_BACKEND=x11` no `e2e.sh` | o mesmo e2e (o `xdotool` só vê janelas no Xvfb) | isolar a tela exige forçar o backend; confira onde a janela abriu, não só que o teste passou |
-| Botão da conta só com a inicial; a foto aparecia só ao abrir o menu | a foto era buscada apenas na abertura do menu | `accountButton` busca `account_info` (cache de 1 min, uma busca em curso compartilhada) e troca a inicial pela foto | e2e `account_button_shows_photo_without_click` (falha sem a correção) | o que o usuário espera ver sempre não pode depender de um clique |
-| Menu da conta fora da tela em tela cheia | `popupMenu` posicionava uma vez, com a largura inicial (só o e-mail); o cartão alargava depois | posição recalculada por `ResizeObserver` no menu | e2e `account_menu_stays_inside_window` (janela 1900 px; falha sem a correção) | conteúdo assíncrono muda o tamanho: posicionar de novo quando ele chega |
-| Instalado por pacote, a janela diria "o serviço não está respondendo" até sair da sessão | o dbus-broker só lê as pastas de ativação ao iniciar, e o pacote (root) não alcança o barramento de cada usuário | `gdl_ipc::ensure_activatable`: sem o serviço entre os ativáveis, `ReloadConfig` (bandeja, janela e CLI) | sem teste automático: o `dbus-daemon` dos testes relê as pastas sozinho, então não reproduz; conferido que é no-op com o serviço já conhecido | o `postinst` roda como root; o que depende da sessão do usuário se resolve na partida do app |
-| Desinstalado pela loja/apt, a sessão tentaria abrir a bandeja apagada a cada login | o gerenciador roda como root e não alcança o `~/.config/autostart` do usuário | `TryExec` no `.desktop` do início automático | `autostart_file_follows_preference` | o que fica na pasta do usuário precisa se desligar sozinho quando o programa some |
-| `gdrive-desktop-linuxd --version` montava "~/Google Drive (1)" e reiniciava o serviço | o binário não lia opções, e o `Builder::name` do zbus pede o nome com `AllowReplacement \| ReplaceExisting` | opções tratadas antes de tudo; nome pedido com `gdl_ipc::claim_name` (só `DoNotQueue`), e a segunda instância sai | `tests/cli.rs` (casa vazia, sem barramento); `claim_name` coberto pela bandeja | padrão de biblioteca também é decisão: confira as flags de quem pede um nome |
-| CPU parada em ~2,5 % com um Drive de 610 mil itens | consulta periódica com `ORDER BY` e parâmetro no lugar do literal (`pin != ?1`) não usava o índice parcial | literais nas condições dos índices parciais, ordenação em Rust, `UNION` no lugar de `OR`; índice `items_edited` | `periodic_queries_do_not_scan_every_item` (passos de varredura e plano) | desempenho se prova contando passos, não medindo tempo |
-| Download cancelado no meio poderia prender o trecho reservado | a reserva de trecho em download precisa sair também no cancelamento | `Fetching` solta a reserva no `Drop` | `canceled_download_releases_its_range` (falha com a liberação desligada) | toda reserva em memória precisa de dono que a solte em qualquer saída |
-| 8 saltos de 256 KiB num vídeo baixavam 62 MiB (eram 32 MiB) | o kernel transforma cada salto em 3 leituras seguidas; a 2ª já disparava 8 MiB adiante, e a janela dobrada disparava mais 16 MiB na 3ª | leitura antecipada só depois de 1 MiB lido em sequência; a próxima janela sai na metade da última pedida | `seeks_download_little_more_than_what_is_read` (montagem real), `sequential_read_prefetches_8_mib_after_a_block` | medir saltos junto com a velocidade sequencial: otimizar um piora o outro |
-| Cancelar o envio às vezes tirava o conteúdo de um arquivo aberto para escrita | a marca "aberto para escrita" era um conjunto: o último fechamento de uma abertura anterior (o `RELEASE`, que o kernel manda sem esperar) chegava depois da nova abertura e apagava a marca dela | marcas contadas por inode (`WritingMark`) | `late_release_keeps_the_mark_of_a_new_open`; achado por `cancel_waits_for_the_file_to_close`, que falhava ~1 em 6 rodadas da suíte inteira | marca compartilhada por várias aberturas precisa de contagem, não de presença |
-| Leitura sequencial fazia um pedido a mais ao Drive com a máquina ocupada (8 em vez de 7 para 64 MiB) | a leitura antecipada reservava o trecho dentro da tarefa (`tokio::spawn`); a leitura seguinte chegava antes e pedia o bloco à parte | o primeiro trecho é reservado na hora, antes da tarefa | `sequential_read_uses_growing_windows` (0 falhas em 4 rodadas da suíte inteira; antes, 1 em 2) | o que precisa estar valendo quando a função volta não pode ficar para uma tarefa |
-| `disabled_kind_is_neither_shown_nor_listed` falhava às vezes (aviso da Copia1 aparecia) | o aviso desligado é decidido quando o serviço trata o evento; religar logo depois da cópia chegava antes do tratamento | barreira no teste: um aviso ligado gerado depois (gravação com a sincronização pausada), tratado em ordem | o mesmo (15 de 15 isolado) | "a operação voltou" não quer dizer "o evento dela foi tratado": espere um sinal que venha depois |
-| Trocar o acesso geral podia deixar o de outro tipo (domínio e link juntos) | a troca saía cedo ao achar o primeiro acesso geral | tira todos os de outro tipo antes; o Drive simulado aceita os dois, como o real | `changing_general_access_removes_every_other_kind` | o simulado não pode simplificar o que o Drive real permite |
-| Ler um arquivo aberto enquanto ele subia dava erro de E/S depois do fim do envio | o handle de leitura guardava o ID temporário; ao fim do envio o conteúdo e a linha do banco passam para o ID do Drive e o nome velho some | o handle guarda também o inode e, se a leitura falha com o ID tendo mudado, passa para o novo | `open_file_still_reads_after_the_upload_finishes`; achado por `create_write_close_uploads_new_file`, que falhava ~1 em 40 rodadas (também na 0.7) | ID que muda ao longo da vida do item não serve de identidade guardada: guarde o inode |
-| `UNIQUE constraint failed` ao mudar o estado de um item | `INSERT OR IGNORE` no gatilho herda a política de conflito do comando de fora (o upsert) | `ON CONFLICT DO NOTHING` no gatilho | testes de `take_state_changes` | em gatilho do SQLite, `OR IGNORE` não vale: a cláusula de conflito de fora prevalece |
-| Um arquivo só aparecia como "2 envios pendentes" (às vezes, em `expired_account_does_not_stop_the_others`) | cada gravação fechada enfileira mais um envio, e `queue_stats` contava linhas da fila (`COUNT(*)`) | conta itens distintos (`COUNT(DISTINCT item_id)`) | `pending_counts_files_not_jobs` | número para a pessoa conta arquivos, não tarefas internas |
-| `network_flaps_during_many_writes_all_arrive` falhava ~1 em 25-40 rodadas com a CPU carregada (também na 0.7) | o teste cobrava vazão (metade dos 200 em 30 s com a rede caindo a cada 300 ms); com a rede estável o motor voltava na hora (medido) | as oscilações duram até metade subir ou 30 s, sem falhar; depois todos têm de chegar (até 60 s), sem cópias e íntegros | o próprio teste, 0 em 30 sob carga; a fila parada segue coberta por `upload_reporting_offline_is_woken_by_the_next_good_poll` | antes de culpar o código, compare com a versão anterior sob a mesma carga e instrumente o que estava parado |
-| Com Drives compartilhados, a consulta de mudanças quebraria a cada drive criado, renomeado ou tirado da conta, e a conta pararia de sincronizar | `changes.list` traz entradas `changeType: drive` sem `fileId`, e o campo era obrigatório; o simulado não mandava esse tipo | `fileId` opcional, `Change::Drive` consulta a lista de Drives (nome novo, drive novo, drive que saiu) | `drive_changes_come_without_a_file`, `renamed_drive_gets_the_new_name_on_the_next_poll`, `a_drive_taken_away_leaves_the_mount` | o simulado tem de mandar tudo o que a API real manda, inclusive os tipos que o app ignora |
-| Um Drive compartilhado ilegível (403/404 na listagem) impedia a conta de montar e, depois, de sincronizar | `sync_drive_list` propagava o erro de um drive | o drive que falha fica de fora até a próxima consulta | `a_drive_that_cannot_be_read_does_not_stop_the_rest` | numa lista de coisas independentes, a falha de uma não pode parar as outras |
-| Desligar um drive podia esquecer uma gravação feita enquanto outro drive indexava | conferir pendências e esquecer eram passos separados, com rede no meio | `Store::disable_drive` confere e esquece na mesma transação | `disabling_a_drive_checks_and_forgets_at_once` | checar e agir sobre o banco na mesma transação |
-| Conta que não subiu na partida sumia do arquivo `accounts` na gravação seguinte; a segunda conta mudava de pasta se a primeira saísse; pausa não valia para conta adicionada depois; a bandeja contava só a primeira conta | a lista em memória era a única fonte do arquivo; "primária" era a posição no arquivo; a pausa era aplicada só às contas existentes; o `Status` sem conta usava os números da primeira | contas que não subiram ficam guardadas; `\tbeside` no arquivo; pausa do usuário guardada no serviço e aplicada na montagem; totais somados | `an_account_that_did_not_start_stays_saved`, `the_second_account_keeps_its_folder_after_the_first_leaves`, `pause_reaches_an_account_added_later`, `status_of_every_account_adds_the_counts_up` | ao passar de um para muitos, revise cada lugar que assumia "a conta" |
-| Quem atualizasse da 0.7 não veria os Drives compartilhados (achado ao instalar a 0.8 na sessão real) | a lista de Drives só era consultada na primeira indexação, numa mudança de drive ou ao abrir "Gerenciar"; o banco da 0.7 já estava indexado | a primeira consulta de mudanças da partida consulta a lista também; se falhar, só vai para o log e é tentada de novo | `the_first_poll_lists_the_drives_of_an_account_indexed_before_them`, `the_first_poll_applies_the_changes_even_without_the_drive_list` | teste a atualização a partir do banco da versão anterior, não só a instalação nova |
-| Sair pela bandeja e abrir de novo pelo menu levava ao primeiro uso, com a conta conectada (relatado pelo usuário; também na 0.6) | o serviço publica o nome no barramento e reconecta as contas guardadas em paralelo; a bandeja perguntava o estado antes de a conta subir e recebia `signed-out` | estado `starting` ("Conectando à sua conta…") enquanto há contas guardadas por reconectar; no fim, `StatusChanged`, e só sem nenhuma de pé vira `signed-out` | `status_says_starting_until_the_saved_accounts_reconnect`, `when_no_saved_account_comes_back_status_says_signed_out`, `starting_service_does_not_ask_to_sign_in`, teste do cabeçalho em `home.model.test.js` | "ainda não sei" não é "não tem": estado de partida precisa de nome próprio |
-| `many_new_files_upload_in_parallel_after_their_folder` falhava às vezes ("1 envios juntos"); com rede lenta, uma pasta nova subia os arquivos um por vez | os quatro envios do `upload_loop` rodam juntos; os que só achavam arquivos esperando a pasta-mãe (adiados por `PARENT_WAIT_MS`) terminavam, e se a pasta demorasse mais que a espera, o que a criou subia o resto sozinho | um envio sem trabalho livre espera enquanto outro da equipe (`Crew`) ainda envia, e tenta de novo quando ele termina | `slow_folder_creation_still_uploads_its_files_in_parallel` (`Fault::DelayCreates`; falha sempre sem a correção); 30 de 30 isolado e 15 de 15 no crate sob carga antes de reproduzir | quem trabalha em equipe não sai só porque agora não há nada: o que um termina pode liberar trabalho para os outros |
-| Senha de proxy com `:` ou `@`, ou usuário sem senha, entrava no pacote de diagnóstico | a regra de credencial no endereço exigia `usuario:senha@` sem `:`/`@` na senha | a regra corta tudo entre `://` e o último `@` antes da `/` | `diagnostics_scrub_tokens_and_emails` (casos `p@ss:w0rd` e `soutoken@`) | filtro de segredo testado com os caracteres que a senha pode ter |
-| Relatórios de falha legíveis por outros usuários da máquina | a pasta `crashes` e os arquivos eram criados com as permissões padrão (umask) | `create_private_dir` (0700) e o arquivo em 0600 | `panic_writes_a_report_and_keeps_twenty` | todo arquivo que pode ter caminho, nome ou e-mail nasce privado |
-| Pelo MCP, um assistente (ou um texto que o engane, por injeção de prompt) podia levar ao Drive `~/.ssh`, `~/.gnupg` ou qualquer pasta (achado pela revisão de segurança automática do commit) | `add_folder_to_sync` aceitava qualquer pasta que o serviço aceitaria pela interface | o servidor MCP só aceita pastas visíveis dentro da pasta pessoal, seguindo links, nos dois modos | `agent_cannot_add_hidden_or_outside_folders` (falha com a checagem desligada) | o que um agente pode pedir sozinho precisa de limites mais estreitos que o que a pessoa faz na tela |
-| Banco da conta estragado na tabela `items` (ou ilegível): o conteúdo das edições que não subiram era apagado (revisão final da 0.10) | a recuperação copiava só as edições lidas e depois apagava o cache inteiro; com a leitura interrompida, as não lidas sumiam | `edited_items` diz se leu tudo; sem isso, o cache vai para `content-recuperacao-<data>/` em vez de ser apagado; nomes repetidos são numerados e IDs que não servem de nome são ignorados | `damaged_items_table_keeps_the_cache`, `unreadable_file_keeps_the_cache`, `same_path_edits_are_both_kept_and_bad_ids_skipped` | o teste de recuperação precisa estragar a tabela que importa, não uma vizinha; apagar dado do usuário só com a lista completa do que é dele |
-| Depois do aviso de atividade suspeita, reiniciar retomava os envios cifrados; "Eu reconheço" desfazia também a pausa do usuário e a da conexão limitada (revisão final da 0.10) | o motivo `suspicious` ficava só na memória; `recognize_activity` chamava `resume()`, que zera todos os motivos | o motivo é gravado no kv da conta e lido na abertura; reconhecer desfaz só ele | `suspicious_pause_survives_restart` | estado que espera uma decisão do usuário precisa sobreviver a reinício; cada ação desfaz só o próprio motivo |
-| Duas chamadas `MoveToDrive` para a mesma pasta: o desfazer da segunda apagava a cópia da primeira (revisão final da 0.10) | a conferência de "já existe" vinha antes da criação do destino, e o desfazer apagava o destino mesmo sem tê-lo criado | o destino é criado (atomicamente) antes do trecho que desfaz: só desfaz quem criou | `swap_leaves_a_target_it_did_not_create` | quem desfaz só desfaz o que criou; conferir e criar são um passo só (`create_dir`) |
-| "Redefinir os dados locais" sem rede tirava a conta da lista e perdia as pastas do computador (revisão final da 0.10) | o banco era apagado antes de a conta subir de novo, e subir precisa do Drive | antes de apagar, o serviço pergunta ao Drive (`about`); sem resposta, recusa com aviso | `reset_local_data_refuses_offline` | operação que apaga e reconstrói confere antes as dependências da reconstrução |
-| O exemplo `e2e-daemon` não compilava (faltava `updates` na `Config`) e a suíte e2e não rodou desde a checagem de versões | a `Config` ganhou um campo e só o harness dos testes de unidade foi atualizado | o exemplo usa o Drive falso, com a primeira consulta depois de uma hora | suíte e2e (`scripts/e2e.sh`) | campo novo na `Config`: procurar todos os `Config {` do workspace, exemplos incluídos (`cargo build --examples`) |
-| `states_inside_a_pair` passou a falhar sempre na suíte do daemon (`["offline", "syncing", …]`) depois da coluna `owned_by_me`; isolado, passava | o teste esperava o arquivo aparecer no Drive simulado e já conferia o estado; o par só anota o arquivo como sincronizado depois de gravar o item (`remember`, depois `put_synced`), e qualquer atraso nesse intervalo aparece | o teste espera o estado `offline` do arquivo (até 5 s) antes de conferir | `states_inside_a_pair` (3 de 3 na suíte inteira; o estado chega, então não era regressão) | esperar pelo sinal externo (o Drive) e conferir o estado interno é corrida: espere pela condição que o teste confere |
-| `errors_screen_points_to_the_other_account` falhava na suíte e2e completa ("esperando: a segunda conta"); isolado, passava | no Drive simulado, `login_as` vale para um login só, e `account_menu_switches_and_adds_accounts`, que roda antes, já o tinha gastado: o segundo login voltava para a conta principal | o app manda `login_hint` com a conta esperada (o Google pré-seleciona a conta, também no "Entrar de novo"); o simulado honra o `login_hint` depois da escolha explícita, e o teste pede a conta | `auth_url_hints_the_expected_account`, `login_hint_picks_the_account`, e2e na ordem da suíte | estado de uso único no simulado faz um teste depender da ordem: rodar a dupla junta antes de dar o teste como pronto |
-| `account_menu_switches_and_adds_accounts` falhou uma vez na suíte e2e com "a janela nova não apareceu" | intermitente: 3/3 isolado e a suíte seguinte inteira verde, sem mudança no código da janela | nenhuma por enquanto | o próprio teste | se voltar, medir quanto a janela nova demora no Xvfb antes de aumentar a espera |
-| "Mover tudo para…" (revisão final da 0.11): com o destino em outro disco, se a origem não saísse inteira (subpasta sem permissão), a cópia completa era apagada e o que já tinha saído da origem sumia; links simbólicos eram pulados na cópia e apagados da origem | a limpeza do destino valia para qualquer erro, também depois da cópia inteira; a cópia era a do MCP, que pula links | o destino só sai se a cópia não terminou; a cópia do Lost and Found leva os links e recusa arquivos especiais | `copy_then_remove_keeps_the_copy_when_the_source_resists` | numa troca que copia e apaga, depois da cópia inteira o destino nunca é desfeito |
-| Tour sem conta: o balão do passo "navegação" aparecia no canto, sem destacar nada (revisão final da 0.11) | o tour pulava só alvos inexistentes; sem conta a navegação existe, mas escondida (`hidden`) | conta como na tela só o que tem caixa (`getClientRects`) | `um alvo escondido conta como fora da tela` (node) | "existe no DOM" não é "aparece": conferir a caixa |
-| `relocating_to_another_folder_merges_and_trashes_nothing` falhava às vezes na suíte ("a.txt baixado na pasta nova"; 0.11, 1.0 e o CI do `main` da 1.0.0) | trocar a pasta de lugar só cancelava o laço do par; a passada em andamento terminava depois e regravava o estado sincronizado que `set_pair_local` tinha apagado, e o laço novo via `a.txt` sumido da pasta nova (exclusão local) em vez de baixá-lo | `Runners::stop` devolve a tarefa do laço; a troca espera ela terminar antes de gravar o lugar novo e subir o laço novo (em segundo plano, sem segurar a resposta D-Bus) | o próprio teste (2 falhas em 8 rodadas antes; 0 em 8 depois) | cancelar não é parar: quem reaproveita o estado de uma tarefa espera ela terminar |
-| `stream_move_undoes_on_failure` (MCP) falhou na suíte ("a cópia pela metade saiu"; 1.0 e 1.1, cerca de 1 em 20 rodadas, só com a máquina carregada) | o desfazer (`remove_dir_all` na montagem) recebia `ENOTEMPTY`: uma consulta de mudanças lida antes de a subpasta ir para a lixeira chegava depois e a tirava de lá; `apply_changes` aplicava qualquer resposta sem ordem | o app pede a `version` de cada item ao Drive, guarda a última aplicada (coluna `items.version`) e descarta a resposta mais antiga (1.1) | `stale_upsert_does_not_untrash` (determinístico), o próprio teste | "esperar a condição" não serve quando a condição nunca chega: a falha de um desfazer que não repete é do produto; instrumentar (`eprintln` do erro ignorado) mostrou a causa em uma rodada |
-| `mute_action_turns_the_kind_off` falhou no CI do `main` da 1.0.0 (`!resume.enabled`) | o teste clicava no aviso assim que o servidor de notificações simulado o recebia; o serviço só guarda no histórico o ID dado pelo servidor quando o `Notify` responde, e um clique antes disso não acha o aviso | uma trava (`showing`) segura do envio do aviso até o ID estar no histórico, e o clique a pega antes de procurar; os testes voltaram a clicar direto | `mute_action_turns_the_kind_off`, `encrypted_burst_pauses_and_can_be_recognized`, testes de dispositivo | corrida achada no teste vale também em produção: corrigir no serviço, não só esperar no teste |
-| Revisão final da 1.1: com um terminal parado dentro da pasta do Google Drive, mudar o cache de lugar deixava as contas desmontadas para sempre (e travava sair da conta e login) | a Tarefa 7 trocou a espera pelos arquivos abertos pela espera da sessão FUSE antiga; com desmontagem lazy, a sessão só acaba quando sai a última referência, e um diretório atual conta | a reabertura voltou a esperar só os arquivos abertos (sem prazo) e o motor antigo (prazo de 10 s); a sessão antiga segue sozinha | `restart_does_not_wait_for_a_shell_inside_the_mount`, `restart_waits_for_open_files` | o sinal "terminou" de uma montagem lazy depende de quem está dentro dela, não só de arquivo aberto: esperar o que importa (as gravações), com prazo para o resto |
-| Com um programa preso segurando um arquivo da pasta do Google Drive, mudar o cache de lugar, sair da conta ou desinstalar esperava sem fim (e travava o login) | a espera pelos arquivos abertos não tinha prazo e cada caminho (reabrir, sair, remover) esperava de um jeito | um `settle` só, com prazo (`Config::unmount_limit`, 60 s) e aviso no log do que ficou; sair/redefinir/desinstalar esperam os arquivos antes de apagar o cache | `restart_gives_up_waiting_after_the_limit`, `sign_out_waits_for_open_files_then_gives_up`, `sign_out_does_not_wait_when_nothing_is_open` | toda espera por algo fora do nosso controle tem prazo e deixa o motivo no log |
-| Trocar de lugar uma pasta do computador com um envio preso deixava a troca (e a trava de "uma troca por vez") presas para sempre | a tarefa da troca esperava a passada antiga sem prazo e sem olhar se a conta parou | `select!` entre a passada antiga, a parada da conta e o prazo; o par fica no lugar antigo | `relocation_gives_up_when_the_old_pass_never_ends` | quem espera outra tarefa também escuta o cancelamento e o relógio |
-| Um servidor de notificações lento atrasava os avisos seguintes e o clique em qualquer um | a trava `showing` ficava presa durante o envio de cada aviso | contador de avisos a caminho (`watch`) que o clique espera por no máximo 2 s; os envios não se esperam | `slow_notification_does_not_block_the_next_one`, `click_waits_at_most_two_seconds_for_a_slow_server` | uma trava segurada durante uma chamada externa serializa o que não precisa |
-| Arquivo ilegível numa pasta do computador aparecia como "Outros erros" | o texto de "sem permissão" fala do Lost and Found, e a categoria era escondida em `unknown` | categoria própria `local-no-permission` com texto próprio | `folder_failures_never_speak_of_lost_and_found`, `errors.model.test.js` | esconder a categoria perde informação; um texto que não serve pede uma categoria, não um disfarce |
-| A desmontagem da pasta ao largar a conta dependia da ordem dos campos de `Account` | nada protegia a ordem | comentário na struct e teste que olha `/proc/self/mountinfo` | `signing_out_unmounts_the_drive_folder` | ordem de queda implícita merece um teste, mesmo sem um `Drop` explícito |
-| Um item apagado no Drive podia reaparecer no banco (e na pasta) quando a resposta de uma operação da montagem (renomear, mover, lixeira), lida antes da remoção, era aplicada depois | a resposta era gravada como um item novo quando a linha já não existia, e o Drive não manda `version` na remoção para a guarda de versão comparar | operações sobre item conhecido gravam com `apply_known`/`applied_known`: sem a linha, não recriam (`NotFound`); só a consulta periódica e as criações inserem | `operation_response_does_not_recreate_a_removed_item`, `operation_response_updates_a_known_item` | a corrida estava na origem da resposta (a operação), não no relógio: nada de lápide com prazo, que esconderia o item que volta com a mesma versão |
-| O ícone da bandeja ficava animado ("sincronizando") para sempre depois de o último envio ou download terminar (relatado pelo usuário) | a bandeja só relê o estado com `StatusChanged`, e o serviço só o emitia em pausa, offline, login e algumas ações: o fim da fila de envios e dos fixados não passava por evento | o laço periódico dos estados (`forward_states`) compara o resumo mostrado (sem hora da última sincronização e estimativa) e emite `StatusChanged` quando muda | `status_changed_is_signaled_when_the_last_upload_ends` (uma "bandeja" que só relê por sinal) | quem só atualiza por sinal exige que todo caminho que muda o estado o emita; o teste tem de imitar o consumidor, não só ler o estado |
-| Um lote de movimentações (`mv` de muitos arquivos, feito por outra sessão) deixava as pastas envolvidas sem responder por vários segundos no Dolphin, vazias ou com cadeado, até fechar e abrir de novo (relatado pelo usuário; reproduzido na pasta dele: 16 `mv` paralelos, listagem de até 9,6 s e `ENOENT` em arquivos recém-listados) | cada `rename` esperava a rede (~1 s) antes de voltar, e o kernel segura as duas pastas durante o `rename` entre pastas: as movimentações andavam uma de cada vez e quem listava essas pastas ficava na fila | o lugar novo vale no banco na hora e o Drive é avisado em segundo plano (`moves.rs`); o pedido fica na tabela `pending_moves` até o Drive confirmar, nenhuma resposta dele o desfaz antes (`apply_changes`), recusado ele volta e avisa, e a partida retoma; só para item editável já no Drive | `a_batch_of_moves_does_not_stall_the_folders` (6,6 s antes, <2 s depois), `move_returns_before_the_drive_answers`, `poll_does_not_undo_a_pending_move`, `a_second_move_while_pending_wins`, `refused_move_goes_back`, `a_passing_error_is_retried_not_undone`, `pending_move_resumes_after_a_restart`, `a_refusal_never_drops_a_newer_request`, `a_synchronous_path_waits_for_the_pending_move` (o caminho que fala com o Drive na hora, como o que avisa exposição, espera o pedido pendente do mesmo item; `a_move_with_a_warning_after_a_pending_move_is_not_undone` cobre a combinação, mas não o entrelaçamento) | operação que o kernel faz com a pasta travada não pode esperar a rede; e o que se mostra antes de confirmar precisa estar no banco, para sobreviver a uma queda |
-| Revisão final da 1.1: o "Retomar" do aviso "salvo durante a pausa" desfazia a pausa por atividade suspeita da própria conta | os dois avisos usavam a mesma chave `resume`, e ela chamava `resume()`, que zera todos os motivos | a chave `allow-sync` é só do aviso de atividade suspeita; `resume` mantém a suspeita | `resume_from_another_note_keeps_the_suspicious_pause` | ação que desfaz uma proteção tem chave própria, nunca a genérica |
-| `first_listing_of_a_photo_folder_has_the_thumbnails` falhou 2 vezes em 22 rodadas da suíte do daemon (1.0.0) | a listagem espera as miniaturas só até `THUMB_WAIT` (1,5 s) e segue sem elas; com a máquina carregada, o prazo vencia e o teste exigia as 6 gravadas | o teste aceita as 6 gravadas ou a listagem ter esperado o prazo inteiro; nos dois casos, nenhum byte de foto baixado (1.1) | o próprio teste | teste de garantia com prazo confere o prazo, não só o caso rápido |
+| Carpeta creada aquí aparecía dos veces en Drive | la consulta de cambios traía el elemento antes de terminar la subida; `replace_id` daba UNIQUE y la subida se rehacía | `Store::replace_id` descarta la copia traída por los cambios | `replace_id_drops_the_copy_that_changes_already_brought` | ID temporal e ID real conviven por un instante |
+| Copiar un `.gdoc` creaba dos accesos directos (a veces) | `FLUSH` de copias del descriptor, antes y al mismo tiempo | registro serializado por inodo; elemento ya convertido es no-op | `closing_a_duplicated_pointer_descriptor_makes_one_shortcut` | todo `FLUSH` puede llegar duplicado |
+| La lectura justo después de `close` llegaba vacía | `RELEASE` es asíncrono | registro en `FLUSH`; la lectura usa el archivo local mientras haya escritor | pruebas de escritura de `gdl-fs` | `close` solo espera `FLUSH` |
+| Con la red de vuelta (o después de reiniciar), las subidas esperaban hasta 30 s | el aplazamiento por falta de red no se deshacía | la cola marca `waiting_network`; el regreso de la red y el arranque las liberan | `network_return_wakes_uploads_waiting_for_it`, `restart_wakes_uploads_waiting_for_network` | "intentar después" necesita un disparador, no solo un reloj |
+| Una subida iniciada sin red se quedaba 30 s detenida aunque la red ya hubiera vuelto | la consulta veía el regreso antes de que la subida fallara | la subida avisa la falta de red (`report_offline`) y la siguiente consulta buena libera la cola | `upload_reporting_offline_is_woken_by_the_next_good_poll`, `network_flaps_during_many_writes_all_arrive` | dos observadores de la red deben combinar lo que vieron |
+| Archivo o carpeta duplicado en Drive cuando la red caía en el momento de la respuesta | la creación no era idempotente: el cliente y la cola repetían el POST | ID reservado (`files.generateIds`) guardado en el job; 409 en la repetición = ya creado | `create_with_reserved_id_is_not_duplicated_when_the_response_is_lost`, `lost_create_response_does_not_duplicate_the_file`, `reserved_id_survives_in_the_queue_between_attempts`, `mkdir_with_lost_response_creates_one_folder` | toda creación que se puede repetir necesita identidad |
+| `.crdownload` renombrado al nombre final nunca se subía | `move_item` solo cambiaba el nombre; el estado `LocalOnly` permanecía | el nombre nuevo decide `LocalOnly`/`Dirty` y lo encola | `crdownload_renamed_to_final_name_uploads` | el nombre cambia el destino del archivo, no solo la etiqueta |
+| Cerrar sesión borraba Lost and Found | lo pendiente contaba solo la cola | cuenta la cola, las ediciones sin subir y Lost and Found; Lost and Found nunca se borra | `logout_never_deletes_lost_and_found_silently` | "pendiente" es todo lo que no está en Drive |
+| Sin internet, abrir o crear una carpeta se bloqueaba 1–2 min | `Offline` reintentaba durante todo el backoff | un reintento rápido; quien espera la red es la cola | `offline_gives_up_after_one_quick_retry` | prueba con el backoff de producción (reloj pausado), no solo con el de prueba |
+| Grabación local deshecha por la consulta de cambios | leer y grabar el elemento en llamadas separadas | `Store::modify`: leer, decidir y grabar en una transacción | `local_write_during_apply_changes_is_not_overwritten` | leer-modificar-grabar debe ser atómico |
+| Segunda copia en Drive / subida grande mezclada | tipo de subida y sesión fijados al encolar | crear o actualizar se decide en el momento; una grabación nueva reinicia la sesión | `rewrite_during_create_upload_makes_one_drive_file`, `rewrite_after_interrupted_resumable_restarts_session` | el job guarda la intención, el elemento guarda el estado |
+| La descarga escribía encima de una edición local | la descarga no miraba el estado del elemento | solo escribe en un elemento `Clean`, con el bloqueo que también adquiere quien edita | `download_never_writes_over_a_local_edit` | dos escritores en el mismo archivo necesitan el mismo bloqueo |
+| Disco al mínimo: toda lectura nueva fallaba | sin límite configurado, no se liberaba nada | libera el acceso más antiguo antes de rechazar | `low_disk_frees_the_oldest_cached_item_before_refusing` | — |
+| Papelera de Dolphin: un archivo no subido desaparecía, una carpeta daba EACCES | la papelera solo existía para lo que estaba en Drive | papelera local; dentro de la papelera, borrar solo olvida | `trashing_a_file_not_yet_uploaded_can_be_restored`, `emptying_kio_trash_with_folder` | KIO borra el contenido antes que la carpeta |
+| `kill_during_upload_then_restart_finishes_upload` fallaba 4 de 10 | la prueba esperaba `Uploading`, que viene antes de los bytes, y a veces eliminaba la falla antes de que la subida se atascara; cuando se atascaba, el Drive simulado retenía el bloqueo de la sesión para siempre y la subida reanudada esperaba | el simulado suelta el bloqueo al leer el cuerpo y la petición nueva reemplaza a la anterior (como en el Drive real); la prueba espera `byte_limit_reached` | `kill_during_upload_then_restart_finishes_upload` (20 de 20 aislada) | la prueba pasaba justo cuando no ejercitaba el caso; espere el hecho, no un estado que viene antes de él |
+| La búsqueda se cerraba sola en el e2e | Xvfb sin gestor de ventanas quita el foco al azar, y la búsqueda se cierra al perder el foco (blur) | openbox en `e2e.sh`; el producto sigue cerrándose al perder el foco | `search_finds_by_name_and_opens` | mida antes de poner una salvaguarda en el producto: el defecto era del entorno |
+| Inicio mostraba "Almacenamiento lleno" o "Sincronizando 1 elemento" después de otra prueba | la prueba de la cuota no revertía en pánico, y el archivo sin conexión todavía se descargaba | `QuotaFull` revierte en `Drop`; el servicio de prueba descarga `notas.txt` y espera `syncing == 0` antes de liberar | `home_shows_synced_and_activity` | el estado compartido entre pruebas debe devolverse |
+| El e2e de la bandeja pasaba con la bandeja rota | `cargo build --example` no recompilaba la bandeja | builds separados en `e2e.sh`; una mutación (sin "Buscar") hace fallar la prueba | `tray_publishes_menu` | una prueba que nunca ha fallado no prueba nada |
+| El acceso directo del menú y el inicio automático no encontraban la bandeja fuera de `PATH`; un prefijo con espacio rompía `Exec` | `Exec` con el nombre suelto y la ruta sin comillas | ruta completa entre comillas; el instalador rechaza comillas, barra invertida, acento grave, `$`, `%`, `\|` y `&` | `installs_with_the_paths_of_the_prefix`, `refuses_a_prefix_that_no_exec_line_can_hold`, `autostart_file_follows_preference` | systemd, D-Bus y `.desktop` separan `Exec` por espacios |
+| Lo compartido conmigo aparecía en la búsqueda con una ruta inexistente | `path_of` armaba una ruta con cualquier cadena de padres; el simulado ocultaba elementos compartidos que el Drive real lista | `path_of` solo vale si llega a la raíz; la búsqueda filtra lo que no está en Mi unidad; el simulado lista los compartidos | `path_of_only_reaches_the_my_drive_root`, `search_and_recent_skip_items_outside_my_drive` | el simulado debe equivocarse como el Drive real, no a favor de la app |
+| EIO al leer un archivo nuevo al final de la subida | entre `replace_id` y el rename de la caché, la base de datos ya tenía el ID nuevo y el archivo solo el nombre viejo | hard link antes de `replace_id`; el nombre viejo se quita después | `read_between_id_swap_and_rename_still_finds_the_content` | cambiar un nombre en dos lugares necesita un instante en que ambos valgan |
+| El servicio no arrancaba con `preferences.toml` roto | la capa del usuario se leía con `?` | una capa ilegible vale como vacía, con un aviso | `unreadable_user_file_does_not_stop_the_app` | un archivo que el usuario edita nunca es fatal |
+| Aviso "servicio no disponible" atascado; caída no detectada | la ventana solo se enteraba del servicio por llamadas que fallaban; la bandeja solo lo releía con el estado vacío | `NameOwnerChanged` (`gdl_ipc::service_lost`) en el puente y en la bandeja; una llamada correcta marca el servicio activo | `service_down_gives_unavailable`, pruebas de `api.test.js` | el bus avisa cuando desaparece un nombre: escuche |
+| La cuenta no arrancaba después de cambiar la caché o el montaje | la preferencia de ruta solo se comprobaba por el tipo | rutas absolutas; caché en una carpeta escribible (probado creando un archivo) | `path_preferences_must_be_usable` | validar al guardar lo que se va a usar en el arranque |
+| Cancelar una subida con el archivo abierto rompía el elemento | la cancelación cambiaba el contenido con un descriptor de escritura abierto | marca de escritura (`mark_writing`) desde el primer `open` hasta el último `release`; la cancelación devuelve `in-use` | `cancel_while_open_for_writing_is_refused`, `cancel_waits_for_the_file_to_close` | FUSE y el motor deben avisarse qué está abierto |
+| Enter abría el resultado equivocado en la búsqueda | Enter usaba la lista de la pantalla, aún del texto anterior (debounce) | si la lista no corresponde al texto del campo, busca antes de abrir | `shownFor` (JS), e2e `search_enter_right_after_typing_opens_the_new_result` | la lista en pantalla tiene dueño: el texto que la generó |
+| La búsqueda sin red se bloqueaba por un minuto | la búsqueda de la API seguía el backoff del cliente | plazo de 2,5 s para la API (`SEARCH_API_WAIT`) | `search_does_not_wait_long_for_a_stuck_network` | una llamada interactiva necesita su propio plazo; prueba de plazo con límite fijo, no derivado de la constante |
+| "Problemas comunes" de la guía mostraba `[object HTMLElement]` | `el()` aplana los hijos solo un nivel; `map` devolvía pares `[dt, dd]` dentro de otra lista | `flatMap` | e2e `onboarding_logs_in_with_client_id` cuenta los `.troubles dt` | una prueba unitaria del modelo no ve el DOM: compruebe la pantalla (captura en Xvfb) |
+| El e2e del primer uso fallaba 1 de 4 ("sin el vínculo de inicio de sesión") | el clic en "Generar vínculo" llegaba antes del vínculo, con el botón deshabilitado | la prueba espera a que el botón se habilite | `onboarding_logs_in_with_client_id` (30 de 30) | un clic en un elemento deshabilitado no da error: espere el estado |
+| Ventana recién instalada: "el servicio no está respondiendo" | el bus de la sesión (dbus-broker) solo lee las carpetas de activación al iniciar; la del servicio era nueva | `install-dev.sh` llama a `ReloadConfig` en el bus de la sesión | `activation_reloads_systemd_and_the_session_bus` | instalar activación D-Bus sin root exige releer la configuración del bus, como el `daemon-reload` de systemd |
+| Ventana sin icono en la barra de tareas y en la barra de título (KDE Wayland) | el app_id de la ventana era el nombre del programa (`gdrive-desktop-linux-ui`), sin `.desktop` con ese nombre | `glib::set_prgname(APP_ID)` antes de GTK | e2e `window_class_is_the_desktop_file_id` (falla sin la corrección) | el icono viene del `.desktop` cuyo nombre es el app_id; compruébelo con KWin (`resourceClass`/`desktopFileName`) |
+| Las ventanas del e2e se abrían en la sesión real de quien ejecuta las pruebas | `env -u WAYLAND_DISPLAY` no basta: libwayland usa `wayland-0` por defecto | `GDK_BACKEND=x11` en `e2e.sh` | el mismo e2e (`xdotool` solo ve ventanas en Xvfb) | aislar la pantalla exige forzar el backend; compruebe dónde se abrió la ventana, no solo que la prueba pasó |
+| El botón de la cuenta solo con la inicial; la foto aparecía solo al abrir el menú | la foto se buscaba apenas al abrir el menú | `accountButton` busca `account_info` (caché de 1 min, una búsqueda en curso compartida) y cambia la inicial por la foto | e2e `account_button_shows_photo_without_click` (falla sin la corrección) | lo que el usuario espera ver siempre no puede depender de un clic |
+| Menú de la cuenta fuera de la pantalla en pantalla completa | `popupMenu` se posicionaba una vez, con el ancho inicial (solo el correo electrónico); la tarjeta se ensanchaba después | posición recalculada por `ResizeObserver` en el menú | e2e `account_menu_stays_inside_window` (ventana 1900 px; falla sin la corrección) | el contenido asíncrono cambia el tamaño: volver a posicionar cuando llega |
+| Instalado por paquete, la ventana diría "el servicio no está respondiendo" hasta cerrar la sesión | dbus-broker solo lee las carpetas de activación al iniciar, y el paquete (root) no alcanza el bus de cada usuario | `gdl_ipc::ensure_activatable`: si el servicio no está entre los activables, `ReloadConfig` (bandeja, ventana y CLI) | sin prueba automática: el `dbus-daemon` de las pruebas relee las carpetas por su cuenta, así que no lo reproduce; comprobado que es no-op con el servicio ya conocido | `postinst` se ejecuta como root; lo que depende de la sesión del usuario se resuelve al iniciar la app |
+| Desinstalado por la tienda/apt, la sesión intentaría abrir la bandeja borrada en cada inicio de sesión | el gestor corre como root y no alcanza el `~/.config/autostart` del usuario | `TryExec` en el `.desktop` del inicio automático | `autostart_file_follows_preference` | lo que queda en la carpeta del usuario debe desactivarse solo cuando el programa desaparece |
+| `gdrive-desktop-linuxd --version` montaba "~/Google Drive (1)" y reiniciaba el servicio | el binario no leía opciones, y `Builder::name` de zbus pide el nombre con `AllowReplacement \| ReplaceExisting` | opciones tratadas antes que nada; nombre pedido con `gdl_ipc::claim_name` (solo `DoNotQueue`), y la segunda instancia sale | `tests/cli.rs` (directorio personal vacío, sin bus); `claim_name` cubierto por la bandeja | el valor predeterminado de la biblioteca también es una decisión: revise las flags de quien pide un nombre |
+| CPU en reposo en ~2,5 % con un Drive de 610 mil elementos | la consulta periódica con `ORDER BY` y parámetro en lugar del literal (`pin != ?1`) no usaba el índice parcial | literales en las condiciones de los índices parciales, ordenación en Rust, `UNION` en lugar de `OR`; índice `items_edited` | `periodic_queries_do_not_scan_every_item` (pasos de escaneo y plan) | el rendimiento se demuestra contando pasos, no midiendo tiempo |
+| Una descarga cancelada a mitad podría retener el tramo reservado | la reserva de tramo en una descarga también debe liberarse al cancelar | `Fetching` suelta la reserva en `Drop` | `canceled_download_releases_its_range` (falla con la liberación desactivada) | toda reserva en memoria necesita un dueño que la suelte en cualquier salida |
+| 8 saltos de 256 KiB en un video descargaban 62 MiB (antes eran 32 MiB) | el kernel transforma cada salto en 3 lecturas seguidas; la 2.ª ya disparaba 8 MiB más adelante, y la ventana duplicada disparaba otros 16 MiB en la 3.ª | lectura anticipada solo después de 1 MiB leído en secuencia; la siguiente ventana sale a la mitad de la última pedida | `seeks_download_little_more_than_what_is_read` (montaje real), `sequential_read_prefetches_8_mib_after_a_block` | medir los saltos junto con la velocidad secuencial: optimizar uno empeora el otro |
+| Cancelar la subida a veces quitaba el contenido de un archivo abierto para escritura | la marca "abierto para escritura" era un conjunto: el último cierre de una apertura anterior (`RELEASE`, que el kernel envía sin esperar) llegaba después de la nueva apertura y borraba su marca | marcas contadas por inodo (`WritingMark`) | `late_release_keeps_the_mark_of_a_new_open`; encontrado por `cancel_waits_for_the_file_to_close`, que fallaba ~1 de cada 6 rondas de la suite completa | una marca compartida por varias aperturas necesita conteo, no presencia |
+| La lectura secuencial hacía una petición de más al Drive con la máquina ocupada (8 en lugar de 7 para 64 MiB) | la lectura anticipada reservaba el tramo dentro de la tarea (`tokio::spawn`); la lectura siguiente llegaba antes y pedía el bloque aparte | el primer tramo se reserva de inmediato, antes de la tarea | `sequential_read_uses_growing_windows` (0 fallas en 4 rondas de la suite completa; antes, 1 de cada 2) | lo que debe estar vigente cuando la función retorna no puede quedar para una tarea |
+| `disabled_kind_is_neither_shown_nor_listed` fallaba a veces (aparecía el aviso de Copia1) | el aviso desactivado se decide cuando el servicio procesa el evento; reactivarlo justo después de la copia llegaba antes de ese procesamiento | barrera en la prueba: un aviso activado generado después (grabación con la sincronización pausada), procesado en orden | la misma (15 de 15 aislada) | "la operación volvió" no significa "su evento fue procesado": espere una señal que llegue después |
+| Cambiar el acceso general podía dejar el de otro tipo (dominio y vínculo juntos) | el cambio terminaba antes de tiempo al encontrar el primer acceso general | quita todos los de otro tipo antes; el Drive simulado acepta ambos, como el real | `changing_general_access_removes_every_other_kind` | el simulado no puede simplificar lo que el Drive real permite |
+| Leer un archivo abierto mientras se subía daba error de E/S después de terminar la subida | el handle de lectura guardaba el ID temporal; al terminar la subida, el contenido y la fila de la base de datos pasan al ID de Drive y el nombre viejo desaparece | el handle guarda también el inodo y, si la lectura falla porque el ID cambió, pasa al nuevo | `open_file_still_reads_after_the_upload_finishes`; encontrado por `create_write_close_uploads_new_file`, que fallaba ~1 de cada 40 rondas (también en la 0.7) | un ID que cambia a lo largo de la vida del elemento no sirve como identidad guardada: guarde el inodo |
+| `UNIQUE constraint failed` al cambiar el estado de un elemento | `INSERT OR IGNORE` en el trigger hereda la política de conflicto del comando externo (el upsert) | `ON CONFLICT DO NOTHING` en el trigger | pruebas de `take_state_changes` | en un trigger de SQLite, `OR IGNORE` no vale: prevalece la cláusula de conflicto externa |
+| Un solo archivo aparecía como "2 subidas pendientes" (a veces, en `expired_account_does_not_stop_the_others`) | cada grabación cerrada encola una subida más, y `queue_stats` contaba filas de la cola (`COUNT(*)`) | cuenta elementos distintos (`COUNT(DISTINCT item_id)`) | `pending_counts_files_not_jobs` | el número para la persona cuenta archivos, no tareas internas |
+| `network_flaps_during_many_writes_all_arrive` fallaba ~1 de cada 25-40 rondas con la CPU cargada (también en la 0.7) | la prueba exigía caudal (la mitad de los 200 en 30 s con la red cayendo cada 300 ms); con la red estable el motor volvía de inmediato (medido) | las oscilaciones duran hasta que sube la mitad o pasan 30 s, sin fallar; después todos deben llegar (hasta 60 s), sin copias e íntegros | la propia prueba, 0 de 30 bajo carga; la cola detenida sigue cubierta por `upload_reporting_offline_is_woken_by_the_next_good_poll` | antes de culpar al código, compare con la versión anterior bajo la misma carga e instrumente lo que estaba detenido |
+| Con Unidades compartidas, la consulta de cambios se rompería cada vez que se creara, renombrara o quitara un drive de la cuenta, y la cuenta dejaría de sincronizar | `changes.list` trae entradas `changeType: drive` sin `fileId`, y el campo era obligatorio; el simulado no enviaba ese tipo | `fileId` opcional, `Change::Drive` consulta la lista de Drives (nombre nuevo, drive nuevo, drive que salió) | `drive_changes_come_without_a_file`, `renamed_drive_gets_the_new_name_on_the_next_poll`, `a_drive_taken_away_leaves_the_mount` | el simulado debe enviar todo lo que envía la API real, incluidos los tipos que la app ignora |
+| Una unidad compartida ilegible (403/404 al listar) impedía que la cuenta se montara y, después, que sincronizara | `sync_drive_list` propagaba el error de un drive | el drive que falla queda excluido hasta la siguiente consulta | `a_drive_that_cannot_be_read_does_not_stop_the_rest` | en una lista de cosas independientes, la falla de una no puede detener a las demás |
+| Desactivar un drive podía olvidar una grabación hecha mientras otro drive se indexaba | comprobar pendientes y olvidar eran pasos separados, con red en medio | `Store::disable_drive` comprueba y olvida en la misma transacción | `disabling_a_drive_checks_and_forgets_at_once` | comprobar y actuar sobre la base de datos en la misma transacción |
+| Una cuenta que no arrancó al inicio desaparecía del archivo `accounts` en la siguiente grabación; la segunda cuenta cambiaba de carpeta si la primera salía; la pausa no valía para una cuenta agregada después; la bandeja contaba solo la primera cuenta | la lista en memoria era la única fuente del archivo; "primaria" era la posición en el archivo; la pausa se aplicaba solo a las cuentas existentes; `Status` sin cuenta usaba los números de la primera | las cuentas que no arrancaron quedan guardadas; `\tbeside` en el archivo; pausa del usuario guardada en el servicio y aplicada en el montaje; totales sumados | `an_account_that_did_not_start_stays_saved`, `the_second_account_keeps_its_folder_after_the_first_leaves`, `pause_reaches_an_account_added_later`, `status_of_every_account_adds_the_counts_up` | al pasar de una a muchas, revise cada lugar que asumía "la cuenta" |
+| Quien actualizara desde la 0.7 no vería las Unidades compartidas (hallado al instalar la 0.8 en la sesión real) | la lista de Drives solo se consultaba en la primera indexación, en un cambio de drive o al abrir "Administrar"; la base de datos de la 0.7 ya estaba indexada | la primera consulta de cambios del arranque consulta también la lista; si falla, solo va al log y se vuelve a intentar | `the_first_poll_lists_the_drives_of_an_account_indexed_before_them`, `the_first_poll_applies_the_changes_even_without_the_drive_list` | pruebe la actualización desde la base de datos de la versión anterior, no solo la instalación nueva |
+| Salir desde la bandeja y volver a abrir desde el menú llevaba al primer uso, con la cuenta conectada (reportado por el usuario; también en la 0.6) | el servicio publica el nombre en el bus y reconecta las cuentas guardadas en paralelo; la bandeja preguntaba el estado antes de que la cuenta arrancara y recibía `signed-out` | estado `starting` ("Conectando a tu cuenta…") mientras hay cuentas guardadas por reconectar; al final, `StatusChanged`, y solo sin ninguna activa pasa a `signed-out` | `status_says_starting_until_the_saved_accounts_reconnect`, `when_no_saved_account_comes_back_status_says_signed_out`, `starting_service_does_not_ask_to_sign_in`, prueba del encabezado en `home.model.test.js` | "todavía no sé" no es "no hay": un estado de arranque necesita nombre propio |
+| `many_new_files_upload_in_parallel_after_their_folder` fallaba a veces ("1 subidas juntas"); con red lenta, una carpeta nueva subía los archivos de uno en uno | las cuatro subidas de `upload_loop` corren juntas; las que solo encontraban archivos esperando a la carpeta madre (aplazadas por `PARENT_WAIT_MS`) terminaban, y si la carpeta tardaba más que la espera, la que la creó subía el resto por su cuenta | una subida sin trabajo libre espera mientras otra del equipo (`Crew`) sigue subiendo, y lo intenta de nuevo cuando esta termina | `slow_folder_creation_still_uploads_its_files_in_parallel` (`Fault::DelayCreates`; falla siempre sin la corrección); 30 de 30 aislada y 15 de 15 en el crate bajo carga antes de reproducir | quien trabaja en equipo no se va solo porque ahora no hay nada: lo que uno termina puede liberar trabajo para los demás |
+| Una contraseña de proxy con `:` o `@`, o un usuario sin contraseña, se colaba en el paquete de diagnóstico | la regla de credenciales en la dirección exigía `usuario:senha@` sin `:`/`@` en la contraseña | la regla corta todo entre `://` y el último `@` antes de `/` | `diagnostics_scrub_tokens_and_emails` (casos `p@ss:w0rd` y `soutoken@`) | pruebe el filtro de secretos con los caracteres que puede tener la contraseña |
+| Informes de fallo legibles por otros usuarios de la máquina | la carpeta `crashes` y los archivos se creaban con los permisos predeterminados (umask) | `create_private_dir` (0700) y el archivo en 0600 | `panic_writes_a_report_and_keeps_twenty` | todo archivo que puede contener una ruta, un nombre o un correo electrónico nace privado |
+| A través de MCP, un asistente (o un texto que lo engañe, por inyección de prompt) podía llevar a Drive `~/.ssh`, `~/.gnupg` o cualquier carpeta (hallado por la revisión de seguridad automática del commit) | `add_folder_to_sync` aceptaba cualquier carpeta que el servicio aceptara desde la interfaz | el servidor MCP solo acepta carpetas visibles dentro de la carpeta personal, siguiendo enlaces, en ambos modos | `agent_cannot_add_hidden_or_outside_folders` (falla con la comprobación desactivada) | lo que un agente puede pedir por su cuenta necesita límites más estrictos que lo que hace la persona en la pantalla |
+| Base de datos de la cuenta dañada en la tabla `items` (o ilegible): se borraba el contenido de las ediciones que no se habían subido (revisión final de la 0.10) | la recuperación copiaba solo las ediciones leídas y luego borraba toda la caché; si la lectura se interrumpía, las no leídas desaparecían | `edited_items` dice si se leyó todo; sin eso, la caché va a `content-recuperacao-<data>/` en lugar de borrarse; los nombres repetidos se numeran y los IDs que no sirven como nombre se ignoran | `damaged_items_table_keeps_the_cache`, `unreadable_file_keeps_the_cache`, `same_path_edits_are_both_kept_and_bad_ids_skipped` | la prueba de recuperación debe dañar la tabla que importa, no una vecina; borrar datos del usuario solo con la lista completa de lo que le pertenece |
+| Después del aviso de actividad sospechosa, reiniciar reanudaba las subidas cifradas; "Reconozco" también deshacía la pausa del usuario y la de la conexión limitada (revisión final de la 0.10) | el motivo `suspicious` quedaba solo en memoria; `recognize_activity` llamaba a `resume()`, que limpia todos los motivos | el motivo se guarda en el kv de la cuenta y se lee al abrir; reconocer deshace solo ese motivo | `suspicious_pause_survives_restart` | un estado que espera una decisión del usuario debe sobrevivir a un reinicio; cada acción deshace solo su propio motivo |
+| Dos llamadas `MoveToDrive` para la misma carpeta: deshacer la segunda borraba la copia de la primera (revisión final de la 0.10) | la comprobación de "ya existe" venía antes de crear el destino, y deshacer borraba el destino aunque no lo hubiera creado | el destino se crea (atómicamente) antes del tramo que deshace: solo deshace quien lo creó | `swap_leaves_a_target_it_did_not_create` | quien deshace solo deshace lo que creó; comprobar y crear son un solo paso (`create_dir`) |
+| "Restablecer los datos locales" sin red quitaba la cuenta de la lista y perdía las carpetas de la computadora (revisión final de la 0.10) | la base de datos se borraba antes de que la cuenta arrancara de nuevo, y arrancar necesita Drive | antes de borrar, el servicio pregunta a Drive (`about`); sin respuesta, rechaza con un aviso | `reset_local_data_refuses_offline` | una operación que borra y reconstruye comprueba antes las dependencias de la reconstrucción |
+| El ejemplo `e2e-daemon` no compilaba (faltaba `updates` en `Config`) y la suite e2e no se había ejecutado desde la comprobación de versiones | `Config` ganó un campo y solo se actualizó el harness de las pruebas unitarias | el ejemplo usa el Drive falso, con la primera consulta después de una hora | suite e2e (`scripts/e2e.sh`) | campo nuevo en `Config`: buscar todos los `Config {` del workspace, incluidos los ejemplos (`cargo build --examples`) |
+| `states_inside_a_pair` empezó a fallar siempre en la suite del daemon (`["offline", "syncing", …]`) después de la columna `owned_by_me`; aislada, pasaba | la prueba esperaba que el archivo apareciera en el Drive simulado y ya comprobaba el estado; el par solo marca el archivo como sincronizado después de grabar el elemento (`remember`, luego `put_synced`), y cualquier retraso en ese intervalo aparece | la prueba espera el estado `offline` del archivo (hasta 5 s) antes de comprobar | `states_inside_a_pair` (3 de 3 en la suite completa; el estado llega, así que no era una regresión) | esperar la señal externa (el Drive) y comprobar el estado interno es una condición de carrera: espere la condición que comprueba la prueba |
+| `errors_screen_points_to_the_other_account` fallaba en la suite e2e completa ("esperando: la segunda cuenta"); aislada, pasaba | en el Drive simulado, `login_as` vale para un solo inicio de sesión, y `account_menu_switches_and_adds_accounts`, que corre antes, ya lo había consumido: el segundo inicio de sesión volvía a la cuenta principal | la app envía `login_hint` con la cuenta esperada (Google preselecciona la cuenta, también en "Volver a entrar"); el simulado respeta `login_hint` después de la elección explícita, y la prueba pide la cuenta | `auth_url_hints_the_expected_account`, `login_hint_picks_the_account`, e2e en el orden de la suite | un estado de uso único en el simulado hace que una prueba dependa del orden: ejecute el par junto antes de dar la prueba por terminada |
+| `account_menu_switches_and_adds_accounts` falló una vez en la suite e2e con "la ventana nueva no apareció" | intermitente: 3/3 aislada y la siguiente suite completa en verde, sin cambios en el código de la ventana | ninguna por ahora | la propia prueba | si vuelve, mida cuánto tarda la ventana nueva en Xvfb antes de aumentar la espera |
+| "Mover todo a…" (revisión final de la 0.11): con el destino en otro disco, si el origen no salía completo (subcarpeta sin permiso), la copia completa se borraba y lo que ya había salido del origen desaparecía; los enlaces simbólicos se omitían en la copia y se borraban del origen | la limpieza del destino valía para cualquier error, incluso después de completar la copia; la copia era la de MCP, que omite enlaces | el destino solo se borra si la copia no terminó; la copia de Lost and Found incluye los enlaces y rechaza archivos especiales | `copy_then_remove_keeps_the_copy_when_the_source_resists` | en un intercambio que copia y borra, después de completar la copia el destino nunca se deshace |
+| Tour sin cuenta: el globo del paso "navegación" aparecía en la esquina, sin resaltar nada (revisión final de la 0.11) | el tour omitía solo los objetivos inexistentes; sin cuenta, la navegación existe pero está oculta (`hidden`) | cuenta como en pantalla solo lo que tiene caja (`getClientRects`) | `um alvo escondido conta como fora da tela` (node) | "existe en el DOM" no es "aparece": compruebe la caja |
+| `relocating_to_another_folder_merges_and_trashes_nothing` fallaba a veces en la suite ("a.txt descargado en la carpeta nueva"; 0.11, 1.0 y la CI de `main` de la 1.0.0) | cambiar la carpeta de lugar solo cancelaba el bucle del par; la pasada en curso terminaba después y volvía a grabar el estado sincronizado que `set_pair_local` había borrado, y el bucle nuevo veía `a.txt` ausente de la carpeta nueva (exclusión local) en lugar de descargarlo | `Runners::stop` devuelve la tarea del bucle; el cambio espera a que termine antes de grabar la ubicación nueva y levantar el bucle nuevo (en segundo plano, sin retener la respuesta D-Bus) | la propia prueba (2 fallas en 8 rondas antes; 0 en 8 después) | cancelar no es detener: quien reutiliza el estado de una tarea espera a que termine |
+| `stream_move_undoes_on_failure` (MCP) falló en la suite ("la copia a medias salió"; 1.0 y 1.1, cerca de 1 de cada 20 rondas, solo con la máquina cargada) | deshacer (`remove_dir_all` en el montaje) recibía `ENOTEMPTY`: una consulta de cambios leída antes de que la subcarpeta fuera a la papelera llegaba después y la sacaba de allí; `apply_changes` aplicaba cualquier respuesta sin orden | la app pide la `version` de cada elemento al Drive, guarda la última aplicada (columna `items.version`) y descarta la respuesta más antigua (1.1) | `stale_upsert_does_not_untrash` (determinística), la propia prueba | "esperar la condición" no sirve cuando la condición nunca llega: la falla de un deshacer que no reintenta es del producto; instrumentar (`eprintln` del error ignorado) mostró la causa en una ronda |
+| `mute_action_turns_the_kind_off` falló en la CI de `main` de la 1.0.0 (`!resume.enabled`) | la prueba hacía clic en el aviso en cuanto el servidor de notificaciones simulado lo recibía; el servicio solo guarda en el historial el ID dado por el servidor cuando `Notify` responde, y un clic antes de eso no encuentra el aviso | un bloqueo (`showing`) retiene desde el envío del aviso hasta que el ID está en el historial, y el clic lo toma antes de buscar; las pruebas volvieron a hacer clic directamente | `mute_action_turns_the_kind_off`, `encrypted_burst_pauses_and_can_be_recognized`, pruebas de dispositivo | una condición de carrera hallada en la prueba también vale en producción: corregir en el servicio, no solo esperar en la prueba |
+| Revisión final de la 1.1: con una terminal detenida dentro de la carpeta de Google Drive, cambiar la caché de lugar dejaba las cuentas desmontadas para siempre (y bloqueaba cerrar sesión e iniciar sesión) | la Tarea 7 cambió la espera por los archivos abiertos por la espera de la sesión FUSE antigua; con desmontaje lazy, la sesión solo termina cuando sale la última referencia, y un directorio actual cuenta | la reapertura volvió a esperar solo los archivos abiertos (sin plazo) y el motor antiguo (plazo de 10 s); la sesión antigua sigue sola | `restart_does_not_wait_for_a_shell_inside_the_mount`, `restart_waits_for_open_files` | la señal "terminó" de un montaje lazy depende de quien está dentro de él, no solo de archivos abiertos: espere lo que importa (las grabaciones), con plazo para el resto |
+| Con un programa atascado reteniendo un archivo de la carpeta de Google Drive, cambiar la caché de lugar, cerrar sesión o desinstalar esperaba sin fin (y bloqueaba el inicio de sesión) | la espera por los archivos abiertos no tenía plazo y cada ruta (reabrir, salir, quitar) esperaba de una forma distinta | un solo `settle`, con plazo (`Config::unmount_limit`, 60 s) y un aviso en el log de lo que quedó; salir/restablecer/desinstalar esperan los archivos antes de borrar la caché | `restart_gives_up_waiting_after_the_limit`, `sign_out_waits_for_open_files_then_gives_up`, `sign_out_does_not_wait_when_nothing_is_open` | toda espera por algo fuera de nuestro control tiene plazo y deja el motivo en el log |
+| Mover de lugar una carpeta de la computadora con una subida atascada dejaba el movimiento (y el bloqueo de "un movimiento a la vez") atascados para siempre | la tarea del movimiento esperaba la pasada antigua sin plazo y sin mirar si la cuenta se detuvo | `select!` entre la pasada antigua, la detención de la cuenta y el plazo; el par queda en el lugar antiguo | `relocation_gives_up_when_the_old_pass_never_ends` | quien espera otra tarea también escucha la cancelación y el reloj |
+| Un servidor de notificaciones lento retrasaba los avisos siguientes y el clic en cualquiera de ellos | el bloqueo `showing` quedaba retenido durante el envío de cada aviso | contador de avisos en camino (`watch`) que el clic espera como máximo 2 s; los envíos no se esperan entre sí | `slow_notification_does_not_block_the_next_one`, `click_waits_at_most_two_seconds_for_a_slow_server` | un bloqueo retenido durante una llamada externa serializa lo que no lo necesita |
+| Un archivo ilegible en una carpeta de la computadora aparecía como "Otros errores" | el texto de "sin permiso" habla de Lost and Found, y la categoría se ocultaba en `unknown` | categoría propia `local-no-permission` con texto propio | `folder_failures_never_speak_of_lost_and_found`, `errors.model.test.js` | ocultar la categoría pierde información; un texto que no sirve pide una categoría, no un disfraz |
+| El desmontaje de la carpeta al abandonar la cuenta dependía del orden de los campos de `Account` | nada protegía el orden | comentario en la struct y una prueba que mira `/proc/self/mountinfo` | `signing_out_unmounts_the_drive_folder` | un orden de drop implícito merece una prueba, incluso sin un `Drop` explícito |
+| Un elemento borrado en Drive podía reaparecer en la base de datos (y en la carpeta) cuando la respuesta de una operación del montaje (renombrar, mover, papelera), leída antes de la eliminación, se aplicaba después | la respuesta se grababa como un elemento nuevo cuando la fila ya no existía, y Drive no envía `version` en la eliminación para que la guarda de versión pueda comparar | las operaciones sobre un elemento conocido se graban con `apply_known`/`applied_known`: sin la fila, no lo recrean (`NotFound`); solo la consulta periódica y las creaciones insertan | `operation_response_does_not_recreate_a_removed_item`, `operation_response_updates_a_known_item` | la condición de carrera estaba en el origen de la respuesta (la operación), no en el reloj: nada de lápidas con plazo, que ocultarían el elemento que vuelve con la misma versión |
+| El icono de la bandeja quedaba animado ("sincronizando") para siempre después de terminar la última subida o descarga (reportado por el usuario) | la bandeja solo relee el estado con `StatusChanged`, y el servicio solo lo emitía al pausar, al estar sin conexión, al iniciar sesión y en algunas acciones: el final de la cola de subidas y de los fijados no pasaba por un evento | el bucle periódico de los estados (`forward_states`) compara el resumen mostrado (sin la hora de la última sincronización ni la estimación) y emite `StatusChanged` cuando cambia | `status_changed_is_signaled_when_the_last_upload_ends` (una "bandeja" que solo relee por señal) | quien solo se actualiza por señal exige que todo camino que cambia el estado la emita; la prueba debe imitar al consumidor, no solo leer el estado |
+| Un lote de movimientos (`mv` de muchos archivos, hecho por otra sesión) dejaba las carpetas implicadas sin responder durante varios segundos en Dolphin, vacías o con candado, hasta cerrar y abrir de nuevo (reportado por el usuario; reproducido en su carpeta: 16 `mv` en paralelo, listado de hasta 9,6 s y `ENOENT` en archivos recién listados) | cada `rename` esperaba a la red (~1 s) antes de volver, y el kernel retiene las dos carpetas durante el `rename` entre carpetas: los movimientos avanzaban de uno en uno y quien listaba esas carpetas quedaba en la cola | la ubicación nueva vale en la base de datos de inmediato y se avisa a Drive en segundo plano (`moves.rs`); la petición queda en la tabla `pending_moves` hasta que Drive lo confirma, ninguna respuesta de Drive lo deshace antes (`apply_changes`), si lo rechazan vuelve y avisa, y el arranque lo retoma; solo para elementos editables que ya están en Drive | `a_batch_of_moves_does_not_stall_the_folders` (6,6 s antes, <2 s después), `move_returns_before_the_drive_answers`, `poll_does_not_undo_a_pending_move`, `a_second_move_while_pending_wins`, `refused_move_goes_back`, `a_passing_error_is_retried_not_undone`, `pending_move_resumes_after_a_restart`, `a_refusal_never_drops_a_newer_request`, `a_synchronous_path_waits_for_the_pending_move` (el camino que habla con Drive de inmediato, como el que avisa de exposición, espera la petición pendiente del mismo elemento; `a_move_with_a_warning_after_a_pending_move_is_not_undone` cubre la combinación, pero no el entrelazamiento) | una operación que el kernel hace con la carpeta bloqueada no puede esperar a la red; y lo que se muestra antes de confirmar debe estar en la base de datos, para sobrevivir a una caída |
+| Revisión final de la 1.1: "Reanudar" en el aviso "guardado durante la pausa" deshacía la pausa por actividad sospechosa de la propia cuenta | los dos avisos usaban la misma clave `resume`, y esa clave llamaba a `resume()`, que limpia todos los motivos | la clave `allow-sync` es solo del aviso de actividad sospechosa; `resume` mantiene la sospecha | `resume_from_another_note_keeps_the_suspicious_pause` | una acción que deshace una protección tiene clave propia, nunca la genérica |
+| `first_listing_of_a_photo_folder_has_the_thumbnails` falló 2 veces en 22 rondas de la suite del daemon (1.0.0) | el listado espera las miniaturas solo hasta `THUMB_WAIT` (1,5 s) y continúa sin ellas; con la máquina cargada, el plazo vencía y la prueba exigía las 6 guardadas | la prueba acepta las 6 guardadas o que el listado haya esperado todo el plazo; en ambos casos, ningún byte de foto descargado (1.1) | la propia prueba | una prueba de garantía con plazo comprueba el plazo, no solo el caso rápido |
 
-## Teste manual com conta real
+## Prueba manual con una cuenta real
 
-Roteiro da 0.1 no Nobara, com o Client ID do dono do projeto. **Situação: pendente.**
+Guion de la 0.1 en Nobara, con el Client ID del dueño del proyecto. **Situación: pendiente.**
 
-1. [ ] `gdrive-desktop-linux login` e a pasta `~/Google Drive` montada.
-2. [ ] Abrir arquivos no Dolphin (miniaturas e leitura sob demanda).
-3. [ ] Editar um documento no LibreOffice e salvar (salvar por rename).
-4. [ ] Mover para a lixeira pelo Dolphin e conferir a lixeira do Drive.
-5. [ ] `gdrive-desktop-linux pin` numa pasta e conferir o off-line.
-6. [ ] Tirar o cabo de rede, editar, recolocar e ver o envio.
-7. [ ] Reiniciar o computador e ver a conta reconectar.
+1. [ ] `gdrive-desktop-linux login` y la carpeta `~/Google Drive` montada.
+2. [ ] Abrir archivos en Dolphin (miniaturas y lectura bajo demanda).
+3. [ ] Editar un documento en LibreOffice y guardar (guardar por rename).
+4. [ ] Mover a la papelera desde Dolphin y comprobar la papelera de Drive.
+5. [ ] `gdrive-desktop-linux pin` en una carpeta y comprobar lo disponible sin conexión.
+6. [ ] Desconectar el cable de red, editar, volver a conectarlo y ver la subida.
+7. [ ] Reiniciar la computadora y ver la cuenta reconectarse.
 
-A pasta do `rclone@GoogleDrive.service` (`~/GoogleDrive`) não conflita com `~/Google Drive`.
+La carpeta de `rclone@GoogleDrive.service` (`~/GoogleDrive`) no entra en conflicto con `~/Google Drive`.
 
-Roteiro da 0.2 no Plasma (Nobara). **Situação: pendente.**
+Guion de la 0.2 en Plasma (Nobara). **Situación: pendiente.**
 
-1. [ ] `scripts/install-dev.sh` e "Google Drive" no menu de aplicativos.
-2. [ ] Bandeja no painel do Plasma: ícone por estado, dica, menu e a animação ao sincronizar.
-3. [ ] Primeiro uso com o Client ID real: login no navegador, "Gerar link" e a pasta montada.
-4. [ ] Atalho global da pesquisa: o KDE pede a confirmação e o atalho abre a pesquisa.
-5. [ ] Notificações com ação (Lost and Found, envio cancelado) e "não mostrar de novo".
-6. [ ] Preferências: limite de banda, proxy, cache, início automático e Locais do Dolphin.
-7. [ ] Abrir uma segunda bandeja: mostra a janela principal e sai.
-8. [ ] Serviço parado: a bandeja mostra "Iniciar o serviço", e a janela, o aviso.
-9. [ ] Reiniciar a sessão: a bandeja volta sozinha (início automático).
+1. [ ] `scripts/install-dev.sh` y "Google Drive" en el menú de aplicaciones.
+2. [ ] Bandeja en el panel de Plasma: icono por estado, tooltip, menú y la animación al sincronizar.
+3. [ ] Primer uso con el Client ID real: inicio de sesión en el navegador, "Generar vínculo" y la carpeta montada.
+4. [ ] Acceso directo global de la búsqueda: KDE pide la confirmación y el acceso directo abre la búsqueda.
+5. [ ] Notificaciones con acción (Lost and Found, subida cancelada) y "no mostrar de nuevo".
+6. [ ] Preferencias: límite de ancho de banda, proxy, caché, inicio automático y Lugares de Dolphin.
+7. [ ] Abrir una segunda bandeja: muestra la ventana principal y sale.
+8. [ ] Servicio detenido: la bandeja muestra "Iniciar el servicio", y la ventana, el aviso.
+9. [ ] Reiniciar la sesión: la bandeja vuelve sola (inicio automático).
 
-Roteiro da 0.3 no Plasma (Nobara). **Situação: pendente.**
+Guion de la 0.3 en Plasma (Nobara). **Situación: pendiente.**
 
-1. [ ] Abrir no Dolphin uma pasta de fotos nunca aberta: as miniaturas aparecem e o cache de
-   conteúdo não cresce (confira na tabela `ranges` do `metadata.db` da conta, ou no tamanho de
-   `content/`, antes e depois). Sair da conta apaga as miniaturas gravadas.
-2. [ ] Conferir os PNGs gravados em `~/.cache/thumbnails/{normal,large,x-large}` (um por
-   tamanho, com data de agora; `xx-large` não é gravado). O nome é o MD5 da URI `file://` do
-   arquivo na montagem.
-3. [ ] Procurar falhas de miniatura no journal:
-   `journalctl --user -u gdrive-desktop-linuxd | grep -i miniatura`. Só as da limpeza na saída
-   da conta (`warn`) aparecem: o serviço registra de `info` para cima, e as de listagem,
-   download e gravação são `debug`. Nenhuma mensagem pode mostrar o `thumbnailLink` inteiro
-   (no máximo o host ou o ID do arquivo).
+1. [ ] Abrir en Dolphin una carpeta de fotos nunca abierta: aparecen las miniaturas y la caché de
+   contenido no crece (compruébelo en la tabla `ranges` del `metadata.db` de la cuenta, o en el tamaño de
+   `content/`, antes y después). Cerrar sesión borra las miniaturas guardadas.
+2. [ ] Comprobar los PNG guardados en `~/.cache/thumbnails/{normal,large,x-large}` (uno por
+   tamaño, con fecha actual; `xx-large` no se guarda). El nombre es el MD5 de la URI `file://` del
+   archivo en el montaje.
+3. [ ] Buscar fallas de miniaturas en el journal:
+   `journalctl --user -u gdrive-desktop-linuxd | grep -i miniatura`. Solo aparecen las de la limpieza al cerrar
+   la sesión (`warn`): el servicio registra desde `info` hacia arriba, y las de listado,
+   descarga y grabación son `debug`. Ningún mensaje puede mostrar el `thumbnailLink` completo
+   (como máximo el host o el ID del archivo).

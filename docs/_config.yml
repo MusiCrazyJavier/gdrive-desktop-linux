@@ -1,10 +1,10 @@
-# Site do GitHub Pages (https://junior9283.github.io/gdrive-desktop-linux/): a página inicial, a
-# Política de Privacidade e os termos que a tela de consentimento do Google exige, mais a ajuda.
-# As notas internas do projeto ficam de fora.
+# Sitio de GitHub Pages (https://junior9283.github.io/gdrive-desktop-linux/): la página inicial, la
+# Política de Privacidad y los términos que exige la pantalla de consentimiento de Google, más la
+# ayuda. Las notas internas del proyecto quedan fuera.
 title: gdrive-desktop-linux
-description: Cliente não oficial do Google Drive para Linux
+description: Cliente no oficial de Google Drive para Linux
 theme: jekyll-theme-primer
-lang: pt-BR
+lang: es
 exclude:
   - superpowers
   - testes

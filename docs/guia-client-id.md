@@ -1,94 +1,99 @@
-# Guia: criar o seu Client ID do Google
+# Guía: crear tu ID de cliente de Google
 
-O gdrive-desktop-linux não vem com uma identidade própria no Google. Cada pessoa cria a sua, de
-graça, no Google Cloud. Leva uns 10 minutos e só precisa ser feito uma vez.
+gdrive-desktop-linux no viene con una identidad propia en Google. Cada persona crea la suya, gratis,
+en Google Cloud. Toma unos 10 minutos y solo hay que hacerlo una vez.
 
-O primeiro uso do app traz este mesmo guia, com um botão que abre cada página do Google Cloud e
-botões para copiar os escopos e os endereços da tela de consentimento.
+El primer uso de la app trae esta misma guía, con un botón que abre cada página de Google Cloud y
+botones para copiar los permisos y las direcciones de la pantalla de consentimiento.
 
-O Client ID e o segredo ficam guardados no chaveiro do sistema (KWallet ou GNOME Keyring), junto com o
-login, e nunca em arquivo.
+El ID de cliente y el secreto se guardan en el llavero del sistema (KWallet o GNOME Keyring), junto
+con el inicio de sesión, y nunca en un archivo.
 
-## 1. Criar um projeto
+## 1. Crear un proyecto
 
-1. Abra o [Google Cloud Console](https://console.cloud.google.com/) com a conta Google que você vai usar.
-2. No seletor de projetos, no alto da página, clique em **Novo projeto**.
-3. Dê um nome (por exemplo, `Drive no Linux`) e clique em **Criar**.
-4. Confira se o projeto novo está selecionado antes de seguir.
+1. Abre la [consola de Google Cloud](https://console.cloud.google.com/) con la cuenta de Google que
+   vas a usar.
+2. En el selector de proyectos, en la parte superior de la página, haz clic en **Nuevo proyecto**.
+3. Ponle un nombre (por ejemplo, `Drive en Linux`) y haz clic en **Crear**.
+4. Comprueba que el proyecto nuevo esté seleccionado antes de seguir.
 
-## 2. Ativar a Google Drive API
+## 2. Habilitar la API de Google Drive
 
-1. No menu, abra **APIs e serviços → Biblioteca**.
-2. Procure por **Google Drive API**, abra e clique em **Ativar**.
+1. En el menú, abre **API y servicios → Biblioteca**.
+2. Busca **Google Drive API**, ábrela y haz clic en **Habilitar**.
 
-## 3. Configurar a tela de consentimento
+## 3. Configurar la pantalla de consentimiento
 
-1. Abra **Google Auth Platform → Branding** e clique em **Começar**.
-2. Preencha o nome do app (por exemplo, `Drive no Linux`) e o seu e-mail de suporte.
-3. Em **Público-alvo**, escolha **Externo**. Informe o e-mail de contato, aceite a política e clique em
-   **Criar**.
-4. De volta à página **Branding**:
-   - **Não envie logotipo.** Com logotipo, o Google exige uma verificação demorada antes de publicar.
-     Se já enviou, clique em **Remover**.
-   - Em **Domínio do app**, preencha com as páginas do site do projeto (servem para qualquer pessoa):
+1. Abre **Google Auth Platform → Marca** y haz clic en **Comenzar**.
+2. Escribe el nombre de la app (por ejemplo, `Drive en Linux`) y tu correo de soporte.
+3. En **Público**, elige **Externo**. Escribe el correo de contacto, acepta la política y haz clic en
+   **Crear**.
+4. De vuelta en la página **Marca**:
+   - **No subas un logotipo.** Con logotipo, Google exige una verificación larga antes de publicar. Si
+     ya subiste uno, haz clic en **Quitar**.
+   - En **Dominio de la app**, llena con las páginas del sitio del proyecto (sirven para cualquier
+     persona):
 
      | Campo | Valor |
      |---|---|
-     | Página inicial do aplicativo | `https://junior9283.github.io/gdrive-desktop-linux/` |
-     | Link da Política de Privacidade | `https://junior9283.github.io/gdrive-desktop-linux/politica-de-privacidade.html` |
-     | Link dos Termos de Serviço | `https://junior9283.github.io/gdrive-desktop-linux/termos-de-uso.html` |
+     | Página principal de la aplicación | `https://junior9283.github.io/gdrive-desktop-linux/` |
+     | Vínculo de la Política de Privacidad | `https://junior9283.github.io/gdrive-desktop-linux/politica-de-privacidade.html` |
+     | Vínculo de los Términos del servicio | `https://junior9283.github.io/gdrive-desktop-linux/termos-de-uso.html` |
 
-   - Em **Domínios autorizados**, clique em **Adicionar domínio** e informe `junior9283.github.io`.
-   - Clique em **Salvar** no fim da página.
+   - En **Dominios autorizados**, haz clic en **Agregar dominio** y escribe `junior9283.github.io`.
+   - Haz clic en **Guardar** al final de la página.
 
-## 3.1. Escolher as permissões (escopos)
+## 3.1. Elegir los permisos (scopes)
 
-1. Abra **Google Auth Platform → Acesso a dados** e clique em **Adicionar ou remover escopos**.
-2. No fim do painel, em **Adicionar escopos manualmente**, cole os três, separados por vírgula, e
-   clique em **Adicionar à tabela**:
+1. Abre **Google Auth Platform → Acceso a los datos** y haz clic en **Agregar o quitar permisos**.
+2. Al final del panel, en **Agregar permisos manualmente**, pega los tres, separados por comas, y
+   haz clic en **Agregar a la tabla**:
    - `https://www.googleapis.com/auth/drive`
    - `openid`
    - `email`
-3. Confira se os três ficaram marcados na tabela e clique em **Atualizar**.
-4. De volta à página, clique em **Salvar** no fim dela. **Sem o Salvar, nada fica gravado.**
-5. Ao final, `email` e `openid` aparecem em **Escopos não confidenciais** e o `drive` em
-   **Seus escopos restritos**.
+3. Comprueba que los tres quedaron marcados en la tabla y haz clic en **Actualizar**.
+4. De vuelta en la página, haz clic en **Guardar** al final. **Sin Guardar, nada se queda grabado.**
+5. Al final, `email` y `openid` aparecen en **Permisos no sensibles** y `drive` en
+   **Tus permisos restringidos**.
 
-## 3.2. Publicar o app
+## 3.2. Publicar la app
 
-1. Abra **Google Auth Platform → Público-alvo** e clique em **Publicar app**, depois em **Confirmar**.
-2. Se aparecer *"Para publicar o app, conclua a configuração na página de branding"*, falta algum campo
-   de **Domínio do app** ou há um logotipo enviado: volte ao item 4 do passo 3.
-3. Depois de publicar, o Google mostra *"Seu aplicativo precisa ser verificado"*. Pode ignorar: sem a
-   verificação, o app funciona para até 100 contas.
+1. Abre **Google Auth Platform → Público** y haz clic en **Publicar app**, luego en **Confirmar**.
+2. Si aparece *«Para publicar la app, completa la configuración en la página de marca»*, falta algún
+   campo de **Dominio de la app** o hay un logotipo subido: vuelve al punto 4 del paso 3.
+3. Después de publicar, Google muestra *«Tu app debe verificarse»*. Puedes ignorarlo: sin la
+   verificación, la app funciona para hasta 100 cuentas.
 
-> **Importante:** não deixe o app "em teste". Nesse modo o Google invalida o login a cada 7 dias, e só
-> entram as contas adicionadas em **Usuários de teste**. Em produção, sem verificação, o app continua
-> privado: só quem tiver o seu Client ID consegue usá-lo.
+> **Importante:** no dejes la app «en prueba». En ese modo Google invalida el inicio de sesión cada
+> 7 días, y solo entran las cuentas agregadas en **Usuarios de prueba**. En producción, sin
+> verificación, la app sigue siendo privada: solo quien tenga tu ID de cliente puede usarla.
 
-## 4. Criar a credencial
+## 4. Crear la credencial
 
-1. Abra **APIs e serviços → Credenciais**.
-2. Clique em **Criar credenciais → ID do cliente OAuth**.
-3. Em **Tipo de aplicativo**, escolha **App para computador**.
-4. Dê um nome e clique em **Criar**.
-5. Copie o **ID do cliente** e a **Chave secreta do cliente**. Você vai colá-los no primeiro login.
+1. Abre **API y servicios → Credenciales**.
+2. Haz clic en **Crear credenciales → ID de cliente de OAuth**.
+3. En **Tipo de aplicación**, elige **Aplicación de escritorio**.
+4. Ponle un nombre y haz clic en **Crear**.
+5. Copia el **ID de cliente** y el **Secreto del cliente**. Los vas a pegar en el primer inicio de
+   sesión.
 
-## 5. Primeiro login
+## 5. Primer inicio de sesión
 
-1. No primeiro uso do app, passe do guia (Continuar) e cole o ID e a chave secreta.
-2. O navegador abre a página de login do Google. Escolha a conta.
-3. Como o app não passou pela verificação do Google, aparece o aviso **"O Google não verificou este app"**.
-   Clique em **Avançado → Acessar (nome do app) (não seguro)**. O aviso existe porque o app é seu e não
-   foi enviado ao Google para revisão; os dados só trafegam entre o seu computador e o Google.
-4. Autorize o acesso ao Google Drive. A página mostra "Pronto! Pode fechar esta janela e voltar ao app."
+1. En el primer uso de la app, pasa de la guía (Continuar) y pega el ID y el secreto.
+2. El navegador abre la página de inicio de sesión de Google. Elige la cuenta.
+3. Como la app no pasó la verificación de Google, aparece el aviso **«Google no ha verificado esta
+   app»**. Haz clic en **Avanzado → Ir a (nombre de la app) (no seguro)**. El aviso existe porque la
+   app es tuya y no se envió a Google para revisión; los datos solo viajan entre tu computadora y
+   Google.
+4. Autoriza el acceso a Google Drive. La página muestra «¡Listo! Ya puedes cerrar esta ventana y
+   volver a la app.»
 
-## Problemas comuns
+## Problemas comunes
 
-| Mensagem | O que fazer |
+| Mensaje | Qué hacer |
 |---|---|
-| "Para publicar o app, conclua a configuração na página de branding" | Faltam a página inicial, a política ou o domínio autorizado, ou há um logotipo enviado. Corrija no item 4 do passo 3, salve e publique de novo. |
-| `access_denied` ou "acesso recusado" | Você clicou em Cancelar, ou o app ainda está "em teste" e a sua conta não está em **Usuários de teste**. Publique o app (passo 3.2) ou adicione a sua conta em **Público-alvo → Usuários de teste**. |
-| `redirect_uri_mismatch` | A credencial não é do tipo **App para computador**. Crie uma nova (passo 4). |
-| O login para de funcionar depois de uma semana | O app ficou "em teste". Publique em produção (passo 3.2) e entre de novo. |
-| "Google Drive API has not been used in project…" | A Drive API não foi ativada no projeto (passo 2). |
+| «Para publicar la app, completa la configuración en la página de marca» | Faltan la página principal, la política o el dominio autorizado, o hay un logotipo subido. Corrígelo en el punto 4 del paso 3, guarda y publica de nuevo. |
+| `access_denied` o «acceso denegado» | Hiciste clic en Cancelar, o la app sigue «en prueba» y tu cuenta no está en **Usuarios de prueba**. Publica la app (paso 3.2) o agrega tu cuenta en **Público → Usuarios de prueba**. |
+| `redirect_uri_mismatch` | La credencial no es del tipo **Aplicación de escritorio**. Crea una nueva (paso 4). |
+| El inicio de sesión deja de funcionar después de una semana | La app se quedó «en prueba». Publícala en producción (paso 3.2) e inicia sesión otra vez. |
+| «Google Drive API has not been used in project…» | La API de Drive no está habilitada en el proyecto (paso 2). |
