@@ -13,7 +13,10 @@ Cliente **no oficial** de Google Drive para Linux, escrito en Rust, con el mismo
 aspecto y funcionalidades que Google Drive para computadora (versión Windows).
 
 > **Fork:** este repositorio (`MusiCrazyJavier/gdrive-desktop-linux`) mantiene el código del proyecto
-> original y su documentación traducida al español. El proyecto original en portugués está en
+> original, su documentación traducida al español y compilaciones con la traducción `es-MX`, la
+> integración con gestores de archivos y las correcciones de seguridad. Las compilaciones se publican
+> en las [releases del fork](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases). El
+> proyecto original en portugués está en
 > [`junior9283/gdrive-desktop-linux`](https://github.com/junior9283/gdrive-desktop-linux).
 
 ---
@@ -142,8 +145,10 @@ La especificación completa está en
 
 ## Dos variantes: gdrive-desktop-linux y GeraSync
 
-Cada release trae los instaladores de dos variantes del mismo código. Elige una (o las dos: conviven
-en la misma computadora, cada una con su propia carpeta, datos, servicio e icono).
+Los releases del proyecto original traen los instaladores de dos variantes del mismo código. Elige
+una (o las dos: conviven en la misma computadora, cada una con su propia carpeta, datos, servicio e
+icono). Las compilaciones de este fork publican la variante `gdrive-desktop-linux`; GeraSync sigue
+en los releases del proyecto original.
 
 | | **gdrive-desktop-linux** | **GeraSync** |
 |---|---|---|
@@ -159,9 +164,10 @@ límite de 100 cuentas de Google para apps en verificación. El material de la s
 
 ## Cómo instalar
 
-**1. Instalar.** Descarga de la [página de releases](https://github.com/junior9283/gdrive-desktop-linux/releases/latest)
-el archivo de tu distribución (64 bits, x86_64). Los comandos de abajo son de la variante de
-siempre; para GeraSync, cambia `gdrive-desktop-linux` por `gerasync` en el nombre del archivo:
+**1. Instalar.** Descarga de la [página de releases del fork](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+el archivo de tu distribución (64 bits, x86_64). Para GeraSync, usa los releases del
+[proyecto original](https://github.com/junior9283/gdrive-desktop-linux/releases/latest) y cambia
+`gdrive-desktop-linux` por `gerasync` en el nombre del archivo:
 
 | Distribución | Archivo | Cómo instalar |
 |---|---|---|

@@ -33,8 +33,11 @@ servidores y no recibe ningún dato tuyo. No tiene relación con Google ni cuent
 
 ## Dos variantes para descargar
 
-Cada [release](https://github.com/junior9283/gdrive-desktop-linux/releases/latest) trae dos
-variantes de la misma app; elige la tuya (también conviven en la misma computadora):
+Los [releases del proyecto original](https://github.com/junior9283/gdrive-desktop-linux/releases/latest)
+traen dos variantes de la misma app; elige la tuya (también conviven en la misma computadora). Las
+compilaciones de este fork se publican en las
+[releases del fork](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases) con la
+variante `gdrive-desktop-linux`:
 
 - **gdrive-desktop-linux** (archivos `gdrive-desktop-linux*`): usas un ID de cliente creado en tu
   propio proyecto de Google Cloud, como siempre.
