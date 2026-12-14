@@ -726,7 +726,7 @@ impl Daemon {
         }
     }
 
-    /// `ShowMountPointInSidebar` nos Locais do KDE.
+    /// `ShowMountPointInSidebar` nos Locais do KDE e nos favoritos dos gerenciadores GTK.
     fn apply_sidebar(&self, mount_point: &Path) {
         let title = mount_point
             .file_name()
@@ -736,6 +736,10 @@ impl Daemon {
         let places = self.config.paths.data_home.join("user-places.xbel");
         if let Err(e) = desktop::set_sidebar_place(&places, mount_point, &title, enabled) {
             tracing::warn!(erro = %e, "não deu para ajustar os Locais do Dolphin");
+        }
+        let bookmarks = self.config.paths.config_home.join("gtk-3.0/bookmarks");
+        if let Err(e) = desktop::set_gtk_bookmark(&bookmarks, mount_point, &title, enabled) {
+            tracing::warn!(erro = %e, "não deu para ajustar os favoritos dos gerenciadores GTK");
         }
     }
 
@@ -2545,6 +2549,10 @@ impl Daemon {
         if let Err(e) = desktop::set_sidebar_place(&places, mount_point, "", false) {
             tracing::warn!(erro = %e, "não deu para tirar a conta dos Locais do Dolphin");
         }
+        let bookmarks = self.config.paths.config_home.join("gtk-3.0/bookmarks");
+        if let Err(e) = desktop::set_gtk_bookmark(&bookmarks, mount_point, "", false) {
+            tracing::warn!(erro = %e, "não deu para tirar a conta dos favoritos dos gerenciadores GTK");
+        }
         // Os dados locais saem mesmo com o chaveiro fora do ar: a conta já não está na lista, e
         // nada voltaria para apagá-los.
         let token = self.config.tokens.delete(email).await;
@@ -2596,8 +2604,10 @@ impl Daemon {
             desktop::remove_autostart(&paths.config_home)?;
             cosmic::remove_actions(&paths.config_home)?;
             let places = paths.data_home.join("user-places.xbel");
+            let bookmarks = paths.config_home.join("gtk-3.0/bookmarks");
             for mount_point in &mount_points {
                 desktop::set_sidebar_place(&places, mount_point, "", false)?;
+                desktop::set_gtk_bookmark(&bookmarks, mount_point, "", false)?;
                 desktop::set_baloo_exclusion(&paths.config_home, mount_point, false)?;
                 // Desmontada, a pasta fica vazia; com algo dentro, fica.
                 let _ = std::fs::remove_dir(mount_point);

@@ -2,8 +2,10 @@
 Type=Application
 Name=Uninstall Google Drive
 Name[pt_BR]=Desinstalar Google Drive
+Name[es]=Desinstalar Google Drive
 Comment=Removes Google Drive from this computer
 Comment[pt_BR]=Remove o Google Drive deste computador
+Comment[es]=Quita Google Drive de esta computadora
 Exec=/usr/bin/gdrive-desktop-linux-ui --open uninstall
 Icon=io.github.junior9283.GDriveDesktopLinux
 Terminal=false

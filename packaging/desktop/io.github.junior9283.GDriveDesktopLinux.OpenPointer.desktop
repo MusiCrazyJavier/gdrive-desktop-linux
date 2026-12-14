@@ -3,6 +3,7 @@ Type=Application
 Name=Google Drive
 Comment=Opens Google Docs pointers in the browser
 Comment[pt_BR]=Abre os ponteiros dos Documentos Google no navegador
+Comment[es]=Abre los accesos directos de Documentos de Google en el navegador
 Exec=/usr/bin/gdrive-desktop-linux open-pointer %f
 NoDisplay=true
 Terminal=false

@@ -46,7 +46,7 @@ Este proyecto quiere llenar ese hueco con una app **nativa de Linux**, hecha des
 | **Menú contextual** | ✅ Abrir en el navegador, copiar vínculo (con el aviso de quién puede abrir), agregar acceso directo a Drive, sincronizar una carpeta de la computadora, sin conexión / solo en línea, nuevo Documento, Hoja de cálculo o Presentación, actualizar y papelera, en Dolphin, Nautilus, Nemo, Caja, Thunar y COSMIC Files. |
 | **Compartir y versiones** | ✅ Desde el menú contextual: ventana Compartir (personas, roles, acceso general y vínculo), Administrar versiones (descargar, restaurar, conservar para siempre) y archivos de Office abiertos en Documentos, Hojas de cálculo o Presentaciones. |
 | **Instalación y desinstalación** | ✅ Paquetes `.deb`, `.rpm`, Arch y `.tar.gz`, y un desinstalador con la opción de borrar también los datos de la computadora. |
-| **Iconos de estado** | ✅ En la nube, descargado (en caché), sin conexión (fijado), sincronizando, en conflicto y con error, en Dolphin, también en las carpetas sincronizadas de la computadora. La carpeta de Drive queda fuera del indexador de KDE (Baloo), que descargaría todo para leerlo. |
+| **Iconos de estado** | ✅ En la nube, descargado (en caché), sin conexión (fijado), sincronizando, en conflicto y con error, en Dolphin (también en las carpetas sincronizadas de la computadora) y en Nautilus, Nemo y Caja para los archivos de Drive. La carpeta de Drive queda fuera del indexador de KDE (Baloo), que descargaría todo para leerlo. |
 | **Respaldo y réplica** | ✅ Carpetas de la computadora sincronizadas con «Computadoras» en Drive, Mi unidad en modo Réplica (copia completa en una carpeta común, con el cambio de vuelta a Transmisión) y respaldo de memorias USB y tarjetas de memoria cuando se conectan. |
 | **Cuentas** | ✅ Hasta 4 cuentas de Google a la vez, cada una con su carpeta (que se puede cambiar), intercambiadas desde el menú de la cuenta. |
 | **Unidades compartidas** | ✅ En la carpeta de cada cuenta y en una vista propia de la ventana principal, con la ventana «Administrar unidades compartidas» para elegir cuáles aparecen y crear una nueva. |
@@ -207,9 +207,9 @@ scripts/install-dev.sh --prefix /otro/lugar
 Instala los cuatro programas (servicio, CLI, bandeja y ventana), el servicio de usuario (systemd),
 la activación del servicio y de la ventana por D-Bus, el acceso directo en el menú de aplicaciones,
 la apertura de los punteros `.gdoc`, los iconos y la extensión del menú contextual para Nautilus,
-Nemo, Caja y Thunar. Los complementos de Dolphin (menú e insignias de estado) se compilan aparte
-(`integrations/dolphin/build.sh`, con CMake y KF6) y van a la carpeta de complementos de Qt del
-sistema.
+Nemo, Caja y Thunar. Los complementos de Dolphin (menú e insignias de estado) se compilan con
+`integrations/dolphin/build.sh` (CMake y KF6); `scripts/package.sh` lo hace solo y los incluye en los
+paquetes (o usa `--dolphin PASTA`), y `install-dev.sh` los instala en `~/.local`.
 
 `scripts/package.sh dist` genera los mismos instaladores del release (requiere
 [nfpm](https://nfpm.goreleaser.com)).
@@ -248,12 +248,12 @@ el submenú **Google Drive**, con abrir en el navegador, compartir, copiar vínc
 versiones, agregar acceso directo a Drive, Disponible sin conexión / Solo en línea (marcado según el
 estado actual), nuevo Documento, Hoja de cálculo o Presentación de Google en la carpeta, actualizar
 la carpeta y ver la papelera. En la carpeta «Unidades compartidas» crea una unidad nueva y abre
-«Administrar unidades compartidas». Fuera de la carpeta de Drive no aparece.
+«Administrar unidades compartidas». Fuera de la carpeta de Drive no aparece. La opción **Mostrar en los Lugares del administrador de archivos** de Preferencias agrega la carpeta de Drive a los Lugares de Dolphin y a los favoritos de Nautilus, Nemo, Caja y Thunar.
 
 | Administrador | Cómo funciona |
 |---|---|
-| Dolphin (KDE Plasma 6) | complemento que viene en los paquetes `.deb`, `.rpm` y Arch. `scripts/install-dev.sh` (instalación en `~/.local`, desde el código fuente) también lo compila e instala, y guarda `QT_PLUGIN_PATH` en `~/.config/environment.d` (vale en la próxima sesión; `--no-dolphin` lo omite). En el `.tar.gz` no viene: Qt solo busca complementos en las carpetas del sistema |
-| Nautilus (GNOME, Ubuntu, Pop!_OS 22.04, Zorin), Nemo (Cinnamon, Mint), Caja (MATE), Thunar (Xfce) | extensión que viene en todos los formatos; necesita el paquete de Python del administrador: `nautilus-python`/`python3-nautilus`, `nemo-python`/`python3-nemo`, `python3-caja`/`python-caja` o `thunarx-python` |
+| Dolphin (KDE Plasma 6) | complemento que viene en los paquetes `.deb`, `.rpm` y Arch (el menú contextual y las insignias de estado). `scripts/package.sh` lo compila automáticamente si están CMake y KF6, o toma `--dolphin PASTA`; `scripts/install-dev.sh` (instalación en `~/.local`, desde el código fuente) también lo compila e instala, y guarda `QT_PLUGIN_PATH` en `~/.config/environment.d` (vale en la próxima sesión; `--no-dolphin` lo omite). En el `.tar.gz` no viene: Qt solo busca complementos en las carpetas del sistema |
+| Nautilus (GNOME, Ubuntu, Pop!_OS 22.04, Zorin), Nemo (Cinnamon, Mint), Caja (MATE), Thunar (Xfce) | extensión que viene en todos los formatos; necesita el paquete de Python del administrador: `nautilus-python`/`python3-nautilus`, `nemo-python`/`python3-nemo`, `python3-caja`/`python-caja` o `thunarx-python`. En Nautilus, Nemo y Caja muestra también los emblemas de estado de los archivos de Drive |
 | COSMIC Files (Pop!_OS 24.04) | no acepta extensiones ni submenús: el servicio pone las acciones sueltas, con «Google Drive:» en el nombre, y avisan cuando el elemento no es de Drive |
 
 También hay una CLI:

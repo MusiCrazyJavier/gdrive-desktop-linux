@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 from gi.repository import GLib, GObject
@@ -44,6 +45,9 @@ class Nautilus:
     class MenuProvider:
         pass
 
+    class InfoProvider:
+        pass
+
     class MenuItem(Item):
         def set_submenu(self, menu):
             self.submenu = menu
@@ -74,12 +78,16 @@ class Thunarx:
 class File:
     def __init__(self, path):
         self.path = path
+        self.emblems = []
 
     def get_location(self):
         return self
 
     def get_path(self):
         return self.path
+
+    def add_emblem(self, emblem):
+        self.emblems.append(emblem)
 
 
 def labels(top):
@@ -158,6 +166,18 @@ class WithService(unittest.TestCase):
         self.assertEqual(errors, ["sem internet"])
         with open(self.log) as log:
             self.assertIn("copy-link a.txt\nonline-only a.txt\n", log.read())
+
+    def test_info_provider_adds_state_emblems_for_drive_files(self):
+        provider = ext.provider(Nautilus)()
+        file = File(self.path("a.txt"))
+        with mock.patch.object(ext.os, "getxattr", return_value=b"offline\0"):
+            provider.update_file_info(file)
+        self.assertEqual(file.emblems, ["gdl-emblem-offline"])
+
+        unknown = File(self.path("b.txt"))
+        with mock.patch.object(ext.os, "getxattr", side_effect=OSError):
+            provider.update_file_info(unknown)
+        self.assertEqual(unknown.emblems, [])
 
     def test_choosing_an_item_runs_its_action(self):
         chosen = []

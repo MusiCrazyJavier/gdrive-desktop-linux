@@ -64,7 +64,37 @@ pub fn set_sidebar_place(
         .map_err(|()| io::Error::other("a montagem precisa ser um caminho absoluto"))?;
     let opening = format!("<bookmark href=\"{href}\"");
     let updated = match (body.find(&opening), enabled) {
-        (Some(_), true) | (None, false) => return Ok(()),
+        (None, false) => return Ok(()),
+        (Some(start), true) => {
+            // Já existe: atualiza o ícone (instalações antigas podiam apontar para outro app_id)
+            // sem mexer no título nem nos outros Locais.
+            let Some(rel_end) = body[start..].find("</bookmark>") else {
+                return Ok(());
+            };
+            let end = start + rel_end + "</bookmark>".len();
+            let block = &body[start..end];
+            let icon = format!("<bookmark:icon name=\"{APP_ID}\"/>");
+            let changed = if let Some(at) = block.find("<bookmark:icon ") {
+                let Some(close) = block[at..].find("/>") else {
+                    return Ok(());
+                };
+                format!("{}{}{}", &block[..at], icon, &block[at + close + 2..])
+            } else if let Some(at) = block.find("</info>") {
+                format!("{}    {}\n   {}", &block[..at], icon, &block[at..])
+            } else {
+                let close = block.len() - "</bookmark>".len();
+                format!(
+                    "{}\n  <info>\n   <metadata owner=\"http://freedesktop.org\">\n    {}\n   </metadata>\n  </info>\n {}",
+                    &block[..close],
+                    icon,
+                    &block[close..]
+                )
+            };
+            if changed == block {
+                return Ok(());
+            }
+            format!("{}{}{}", &body[..start], changed, &body[end..])
+        }
         (Some(start), false) => {
             let start = body[..start].rfind('\n').map_or(0, |n| n + 1);
             let Some(end) = body[start..].find("</bookmark>") else {
@@ -90,6 +120,45 @@ pub fn set_sidebar_place(
         }
     };
     write_atomic(places, updated.as_bytes())
+}
+
+/// Põe (ou tira) a montagem nos favoritos dos gerenciadores GTK (Nautilus, Nemo, Caja, Thunar),
+/// em `<config_home>/gtk-3.0/bookmarks`: uma linha `<url> <título>`. Sem o arquivo, cria ao
+/// ativar; ao desativar, só mexe se existir. O resto dos favoritos fica igual.
+pub fn set_gtk_bookmark(
+    bookmarks: &Path,
+    mount: &Path,
+    title: &str,
+    enabled: bool,
+) -> io::Result<()> {
+    let href = Url::from_file_path(mount)
+        .map_err(|()| io::Error::other("a montagem precisa de um caminho absoluto"))?
+        .to_string();
+    let body = match std::fs::read_to_string(bookmarks) {
+        Ok(body) => body,
+        Err(e) if e.kind() == io::ErrorKind::NotFound && enabled => String::new(),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(e),
+    };
+    let clean_title = title.replace(['\n', '\r'], " ");
+    let line = format!("{href} {clean_title}");
+    let mut lines: Vec<&str> = body
+        .lines()
+        .filter(|l| l.split_whitespace().next() != Some(href.as_str()))
+        .collect();
+    if enabled {
+        lines.push(&line);
+    } else if lines.len() == body.lines().count() {
+        return Ok(());
+    }
+    let mut updated = lines.join("\n");
+    if !updated.is_empty() {
+        updated.push('\n');
+    }
+    if let Some(dir) = bookmarks.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    write_atomic(bookmarks, updated.as_bytes())
 }
 
 /// Põe (ou tira) a montagem das pastas que o Baloo não indexa, em `<config_home>/baloofilerc`.
@@ -276,6 +345,69 @@ mod tests {
         let missing = tmp.path().join("sem-arquivo.xbel");
         set_sidebar_place(&missing, mount, "Google Drive", true).unwrap();
         assert!(!missing.exists(), "sem o arquivo do KDE, não cria");
+    }
+
+    #[test]
+    fn sidebar_bookmark_updates_an_old_icon_and_keeps_the_title() {
+        let tmp = tempfile::tempdir().unwrap();
+        let places = tmp.path().join("user-places.xbel");
+        let mount = Path::new("/home/ana/Google Drive");
+        let old = r#"<?xml version="1.0" encoding="UTF-8"?>
+<xbel xmlns:bookmark="http://www.freedesktop.org/standards/desktop-bookmarks">
+ <bookmark href="file:///home/ana/Google%20Drive">
+  <title>Meu Drive</title>
+  <info>
+   <metadata owner="http://freedesktop.org">
+    <bookmark:icon name="io.github.tzanella.GDriveDesktopLinux"/>
+   </metadata>
+  </info>
+ </bookmark>
+</xbel>
+"#;
+        std::fs::write(&places, old).unwrap();
+
+        set_sidebar_place(&places, mount, "Google Drive", true).unwrap();
+        let body = std::fs::read_to_string(&places).unwrap();
+
+        assert!(
+            body.contains(&format!("<bookmark:icon name=\"{APP_ID}\"/>")),
+            "{body}"
+        );
+        assert!(!body.contains("tzanella"), "{body}");
+        assert!(
+            body.contains("<title>Meu Drive</title>"),
+            "o título do usuário fica: {body}"
+        );
+        assert_eq!(body.matches("Google%20Drive").count(), 1, "{body}");
+    }
+
+    #[test]
+    fn gtk_bookmarks_add_update_and_remove_keeping_the_others() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bookmarks = tmp.path().join("gtk-3.0/bookmarks");
+        let mount = Path::new("/home/ana/Google Drive");
+        std::fs::create_dir_all(bookmarks.parent().unwrap()).unwrap();
+        std::fs::write(&bookmarks, "file:///home/ana/Documentos Documentos\n").unwrap();
+
+        set_gtk_bookmark(&bookmarks, mount, "Google Drive", true).unwrap();
+        set_gtk_bookmark(&bookmarks, mount, "Google Drive", true).unwrap();
+        let body = std::fs::read_to_string(&bookmarks).unwrap();
+        assert_eq!(
+            body,
+            "file:///home/ana/Documentos Documentos\nfile:///home/ana/Google%20Drive Google Drive\n"
+        );
+
+        set_gtk_bookmark(&bookmarks, mount, "Google Drive", false).unwrap();
+        assert_eq!(
+            std::fs::read_to_string(&bookmarks).unwrap(),
+            "file:///home/ana/Documentos Documentos\n"
+        );
+
+        let missing = tmp.path().join("gtk-3.0/nao-existe");
+        set_gtk_bookmark(&missing, mount, "Google Drive", false).unwrap();
+        assert!(!missing.exists());
+        set_gtk_bookmark(&missing, mount, "Google Drive", true).unwrap();
+        assert!(missing.exists());
     }
 
     #[test]

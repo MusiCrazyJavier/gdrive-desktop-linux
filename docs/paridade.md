@@ -56,7 +56,7 @@ Leyenda: HECHO, PARCIAL, FALTA. Rutas relativas a `crates/`. Resumen general: ha
 | Ubicación predeterminada y `DefaultMountPoint`, aviso/alternativa si está ocupada | HECHO | `gdl-daemon/src/mount.rs` (`choose`), `daemon.rs` (`mount-moved`), prueba `busy_mount_point_falls_back_to_numbered_folder`; la carpeta de cada cuenta cambia en Preferencias › Google Drive (`SetMountPoint`, prueba `mount_point_per_account`) |
 | Contenido del montaje | HECHO | `gdl-fs/src/layout.rs`: Mi unidad (fuera de ella en Réplica), Unidades compartidas (solo con alguna unidad, prueba `shared_drives_folder_only_when_there_are_drives`), Computadoras, papelera, Lost and Found, Subidas canceladas, `.shortcut-targets-by-id` |
 | Nombres según el idioma / `DisableLocalizedVirtualFolders` | HECHO | Nombres mediante i18n (`Layout::new`); con la política, `daemon.rs` usa los nombres en inglés |
-| "Ubicaciones" de Dolphin (`ShowMountPointInSidebar`) | HECHO | `gdl-daemon/src/desktop.rs`, `daemon.rs` `apply_sidebar` |
+| "Ubicaciones" de Dolphin y favoritos GTK (`ShowMountPointInSidebar`) | HECHO | `gdl-daemon/src/desktop.rs` (`set_sidebar_place`, `set_gtk_bookmark`), `daemon.rs` `apply_sidebar` |
 | Modo Réplica (carpeta real, inotify + changes.list) | HECHO | `gdl-folders` (comparación en tres vías, `watch.rs` con inotify y `ItemsChanged`), `daemon/mirror.rs`; documentos de Google como punteros y accesos directos como vínculos |
 | Unidades compartidas siempre en Transmisión | HECHO | Las unidades quedan en el montaje (`Node::SharedDrives`); no hay modo Réplica para ellas |
 | Cambio entre Réplica y Transmisión con salvaguardas | HECHO | `MirrorCheck` (tamaño, espacio libre, pendientes), `SetStream` se rechaza con subidas pendientes y manda la carpeta anterior a la papelera solo si se pide; pestaña Google Drive |
@@ -211,7 +211,7 @@ Frontend: `crates/gdl-ui/ui/` (JS puro). Bandeja: `crates/gdl-tray/src/{model,ma
 | Pestaña Drive: ubicación de la carpeta de Mi unidad y abrir carpeta | HECHO | `driveTab` (`form.mount`, `api.openMount`, "Cambiar" para la cuenta mostrada con `changeMount` → `SetMountPoint`); el predeterminado de la primera cuenta sigue en `DefaultMountPoint` (`settingsPage`) |
 | Pie: Cambios pendientes, Cancelar, Guardar | HECHO | `draw`/`updateFooter`/`save`/`cancel` |
 | Aviso "requiere reiniciar" + "Reiniciar ahora" | HECHO | `ui.banner`, `api.call('restart')` |
-| Ubicación de la transmisión + mostrar en Ubicaciones de Dolphin | HECHO | `DefaultMountPoint`, `ShowMountPointInSidebar` |
+| Ubicación de la transmisión + mostrar en Lugares del administrador de archivos | HECHO | `DefaultMountPoint`, `ShowMountPointInSidebar` |
 | Carpeta de caché (Cambiar/Restablecer) + límite (1 hasta máximo) | HECHO | `folder('ContentCachePath')` (aplica al guardar, sin reiniciar), `cacheLimit` (máx. = caché + libre) |
 | Ver almacenamiento de la caché | HECHO | botón `pref-cache-storage` -> pantalla `offline` |
 | Iniciar al iniciar sesión | HECHO | `AutoStartOnLogin` |
@@ -248,7 +248,7 @@ Leyenda: HECHO / PARCIAL / FALTA. Rutas relativas a la raíz del repositorio.
 
 | Elemento | Situación | Evidencia / lo que falta |
 |---|---|---|
-| Iconos de estado (KOverlayIconPlugin) | HECHO | `integrations/dolphin/gdriveoverlay.cpp` (emblemas `gdl-emblem-{cloud,cached,offline,syncing,conflict,error}` (`cached` = archivo completo en la caché sin estar fijado) mediante el xattr `user.gdl.state`, actualizados por la señal D-Bus `StatesChanged`; `error` cuando el elemento está en la lista de errores, pruebas `failed_upload_shows_error_state` y `error_state_clears_after_retry`). Los demás gestores siguen sin iconos. |
+| Iconos de estado (KOverlayIconPlugin) | HECHO | `integrations/dolphin/gdriveoverlay.cpp` (emblemas `gdl-emblem-{cloud,cached,offline,syncing,conflict,error}` (`cached` = archivo completo en la caché sin estar fijado) mediante el xattr `user.gdl.state`, actualizados por la señal D-Bus `StatesChanged`; `error` cuando el elemento está en la lista de errores, pruebas `failed_upload_shows_error_state` y `error_state_clears_after_retry`). Nautilus, Nemo y Caja muestran los mismos emblemas de los archivos del montaje con la extensión GTK (`InfoProvider` y `user.gdl.state`); Thunar y COSMIC no tienen esa interfaz. |
 | Abrir con Drive web | HECHO | `Action::OpenWeb` (`gdl-daemon/src/menu.rs`). |
 | Abrir con Docs / Hojas de cálculo / Presentaciones | HECHO | `Action::OpenDocs/OpenSheets/OpenSlides` para archivos de Office (`menu.rs`, `gdl-engine/src/gdocs.rs` `OfficeEditor`). |
 | Compartir | HECHO | `Action::Share` abre la ventana `share:<id>` (`ui/screens/share.js`). |
@@ -265,7 +265,7 @@ Leyenda: HECHO / PARCIAL / FALTA. Rutas relativas a la raíz del repositorio.
 | Preguntar a Gemini (web) | FALTA | Ninguna acción en el menú (solo tarjeta Gemini en la ventana principal). |
 | Miniaturas sin descargar (thumbnailLink) | HECHO | `crates/gdl-engine/src/thumbs/{seeder,freedesktop}.rs` (alimenta la caché freedesktop con el `thumbnailLink`; no es un thumbnailer KIO propio). |
 | Excluir montajes de Baloo en el primer uso | HECHO | `desktop.rs` `set_baloo_exclusion` (en cada montaje, en una sesión KDE; se revierte al desinstalar). |
-| Otros gestores: acciones básicas, sin iconos | HECHO | `integrations/gtk/gdrive_desktop_linux_menu.py` (Nautilus/Nemo/Caja/Thunar), `crates/gdl-daemon/src/cosmic.rs`. |
+| Otros gestores: acciones básicas y emblemas en GTK | HECHO | `integrations/gtk/gdrive_desktop_linux_menu.py` (Nautilus/Nemo/Caja/Thunar; emblemas en Nautilus/Nemo/Caja), `crates/gdl-daemon/src/cosmic.rs`. |
 
 ### 6.13 Compartir, versiones, papelera y creación
 

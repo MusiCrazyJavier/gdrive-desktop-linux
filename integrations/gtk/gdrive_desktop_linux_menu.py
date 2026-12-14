@@ -20,6 +20,8 @@ MENU_TIMEOUT_MS = 500
 # A pasta de extensões de cada gerenciador e o módulo dele.
 HOSTS = {"nautilus-python": "Nautilus", "nemo-python": "Nemo", "caja-python": "Caja",
          "thunarx-python": "Thunarx"}
+# Os mesmos estados que o atributo `user.gdl.state` da montagem e os emblemas do Dolphin.
+EMBLEM_STATES = ("cloud", "cached", "offline", "syncing", "conflict", "error")
 
 
 def host_module_name(path):
@@ -27,6 +29,15 @@ def host_module_name(path):
     (`…/nautilus-python/extensions/este.py`), ou `None` fora dessas pastas."""
     parts = os.path.normpath(path).split(os.sep)
     return next((HOSTS[part] for part in reversed(parts) if part in HOSTS), None)
+
+
+def emblem_for(path):
+    """O nome do emblema de estado de `path` (`gdl-emblem-*`) ou `None`."""
+    try:
+        state = os.getxattr(path, "user.gdl.state").decode("ascii", "ignore").rstrip("\0")
+    except (OSError, ValueError):
+        return None
+    return f"gdl-emblem-{state}" if state in EMBLEM_STATES else None
 
 
 def menu_entries(paths, bus=None):
@@ -126,7 +137,11 @@ def items_for(module, files):
 def provider(module):
     """A classe que o gerenciador carrega, nas interfaces de `module`."""
 
-    class GDriveDesktopLinuxMenu(GObject.GObject, module.MenuProvider):
+    bases = (GObject.GObject, module.MenuProvider)
+    if hasattr(module, "InfoProvider"):
+        bases += (module.InfoProvider,)
+
+    class GDriveDesktopLinuxMenu(*bases):
         # Nautilus 43+: (files); Nautilus antigo, Nemo e Caja: (window, files).
         def get_file_items(self, *args):
             return items_for(module, args[-1])
@@ -134,6 +149,19 @@ def provider(module):
         # Thunar.
         def get_file_menu_items(self, window, files):
             return items_for(module, files)
+
+        # Emblemas de estado dos arquivos da montagem (Nautilus, Nemo, Caja), quando o
+        # gerenciador tem `InfoProvider`; o Thunar não tem essa interface.
+        def update_file_info(self, file):
+            if not hasattr(module, "InfoProvider") or not hasattr(file, "add_emblem"):
+                return
+            location = file.get_location()
+            path = location.get_path() if location is not None else None
+            if not path:
+                return
+            emblem = emblem_for(path)
+            if emblem:
+                file.add_emblem(emblem)
 
     return GDriveDesktopLinuxMenu
 

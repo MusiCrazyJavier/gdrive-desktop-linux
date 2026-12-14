@@ -13,6 +13,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   seguem `LANG`/`LC_ALL` quando o sistema está em espanhol (`es`), como já acontecia com pt-BR. As
   traduções ficam em `locales/es-MX/` (`main.ftl`, `ui.ftl` e `gerasync.ftl`), com as mesmas chaves e
   variáveis dos outros idiomas.
+- **Outros gerenciadores de arquivos**: a pasta do Drive também entra nos favoritos dos
+  gerenciadores GTK (Nautilus, Nemo, Caja e Thunar) e os arquivos da montagem mostram emblemas de
+  estado no Nautilus, no Nemo e no Caja, além do Dolphin.
 
 ### Corrigido
 
@@ -20,6 +23,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
   centralizados, mesmo quando o texto quebra em mais linhas.
 - **Arquivos off-line, unidades compartilhadas e pastas conectadas**: o botão de ação fica separado
   do texto e da lista, em vez de encostado neles.
+- **Lugares do Dolphin**: um marcador antigo do Google Drive atualiza o ícone para o app_id atual
+  em vez de guardar um nome de ícone que não existe mais.
+- **Empacotamento**: `scripts/package.sh` compila e inclui os plugins do Dolphin por padrão quando
+  não recebe `--dolphin`; os `.desktop` ganharam os textos em espanhol.
 - **Sincronização de pastas**: um conflito no modo backup não sobrescreve mais a versão do Drive
   numa edição local posterior; downloads e subidas conferem tamanho e md5; renomeações locais entram
   na vigia de atividade suspeita; pastas que contêm ou estão dentro da cache, configuração, estado ou

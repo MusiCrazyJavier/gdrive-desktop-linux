@@ -11,8 +11,9 @@
 # --from usa os programas já compilados em DIR (sem ele, compila com `cargo build --release`, ou
 # com o scripts/cargo-gerasync.sh no GeraSync).
 # --dolphin põe nos pacotes os plugins do Dolphin (menu e emblemas) da PASTA que o
-# integrations/dolphin/build.sh preenche; eles não vão no .tar.gz, que instala em ~/.local, fora
-# do caminho de plugins do Qt.
+# integrations/dolphin/build.sh preenche. Sem --dolphin, o script tenta compilá-los (se CMake,
+# ECM, Qt 6 e KIO 6 estiverem disponíveis) e avisa se não der; eles não vão no .tar.gz, que
+# instala em ~/.local, fora do caminho de plugins do Qt.
 # Os pacotes saem do nfpm (https://nfpm.goreleaser.com); NFPM troca o comando (ex.: um contêiner).
 set -eu
 repo=$(cd "$(dirname "$0")/.." && pwd)
@@ -37,6 +38,13 @@ if [ -z "$from" ]; then
 fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
+if [ -z "$dolphin" ]; then
+  if sh "$repo/integrations/dolphin/build.sh" --flavor "$flavor" "$work/dolphin" >&2; then
+    dolphin=$work/dolphin
+  else
+    echo "aviso: não consegui compilar os plugins do Dolphin; os pacotes saem sem o menu e os emblemas do Dolphin (use --dolphin PASTA)" >&2
+  fi
+fi
 
 # Os pacotes do sistema: os mesmos arquivos da instalação do usuário, em /usr.
 sh "$repo/scripts/install-dev.sh" --flavor "$flavor" --prefix /usr --destdir "$work/stage" --from "$from" \

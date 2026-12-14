@@ -5,7 +5,8 @@
 1. Crea tu ID de cliente siguiendo la [guía del ID de cliente](guia-client-id.md).
 2. Haz clic en el icono de Google Drive en la bandeja y elige **Iniciar sesión**.
 3. Después del inicio de sesión, la carpeta `~/Google Drive` aparece con `Mi unidad` dentro, y también
-   en el panel «Lugares» de Dolphin. Las unidades compartidas, si la cuenta tiene alguna, quedan en
+   en el panel «Lugares» de Dolphin y en los favoritos de Nautilus, Nemo, Caja y Thunar (se puede
+   desactivar en Preferencias). Las unidades compartidas, si la cuenta tiene alguna, quedan en
    `~/Google Drive/Unidades compartidas`.
 4. El primer uso termina con un **Resumen** de lo elegido y ofrece el **recorrido** de la ventana
    principal, que también está en Preferencias.
@@ -94,10 +95,10 @@ En los archivos y carpetas de Drive, el administrador de archivos gana el submen
 abrir en el navegador, copiar el vínculo (el aviso dice quién puede abrir), disponible sin conexión o
 solo en línea, **Compartir** (personas, roles y acceso general), **Administrar versiones** (descargar,
 restaurar o conservar para siempre), **Agregar acceso directo a Drive** (eligiendo la carpeta) y, en
-los archivos de Office, abrir en Documentos, Hojas de cálculo o Presentaciones. En Dolphin, cada
-archivo muestra también una insignia: en la nube, descargado (en caché, por haber sido abierto), sin
-conexión (fijado), sincronizando, en conflicto o con error (el «!» desaparece cuando la subida sale
-bien).
+los archivos de Office, abrir en Documentos, Hojas de cálculo o Presentaciones. En Dolphin, Nautilus,
+Nemo y Caja, cada archivo muestra también una insignia: en la nube, descargado (en caché, por haber
+sido abierto), sin conexión (fijado), sincronizando, en conflicto o con error (el «!» desaparece
+cuando la subida sale bien).
 
 En KDE, la app saca la carpeta de Drive del indexador de archivos (Baloo), que descargaría todo para
 leer el contenido; las demás carpetas excluidas siguen como estaban. Desinstalar deshace el cambio.
