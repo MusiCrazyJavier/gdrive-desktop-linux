@@ -117,13 +117,18 @@ const pending = () => diff(form.original, form.edited);
 
 // As duas abas, como no original; as configurações são uma página à parte, aberta pela
 // engrenagem. O formulário e o rodapé valem para as três.
-const TABS = { computer: computerTab, drive: driveTab };
+// `Map` para que um argumento como `toString`/`__proto__` não resolva um método herdado de
+// `Object.prototype` na hora de despachar a aba.
+const TABS = new Map([
+  ['computer', computerTab],
+  ['drive', driveTab],
+]);
 const SETTINGS = 'settings';
-const isPage = (name) => name === SETTINGS || Boolean(TABS[name]);
+const isPage = (name) => name === SETTINGS || TABS.has(name);
 
 function draw() {
   const { api, t } = screen.ctx;
-  ui.tabs = Object.keys(TABS).map((tab) =>
+  ui.tabs = [...TABS.keys()].map((tab) =>
     el('button', { role: 'tab', 'data-tab': tab, onclick: () => showTab(tab) }, t(`pref-tab-${tab}`)));
   ui.gear = el('button', {
     class: 'icon-button settings-gear',
@@ -148,12 +153,13 @@ function draw() {
 
 // Troca só o conteúdo da aba (o resto da página e o foco ficam).
 function showTab(tab) {
-  if (TABS[tab]) screen.back = tab;
+  if (TABS.has(tab)) screen.back = tab;
   screen.tab = tab;
   for (const button of ui.tabs) button.setAttribute('aria-selected', String(button.dataset.tab === tab));
   ui.gear.setAttribute('aria-pressed', String(tab === SETTINGS));
   ui.errors = {};
-  ui.content.replaceChildren(...(tab === SETTINGS ? settingsPage() : TABS[tab]()));
+  const page = tab === SETTINGS ? settingsPage() : TABS.get(tab)?.();
+  if (page) ui.content.replaceChildren(...page);
   updateFooter();
 }
 
