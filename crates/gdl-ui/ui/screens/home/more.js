@@ -40,19 +40,15 @@ export async function moreMenu(anchor, ctx) {
 // O que pedem ao abrir a janela (`home:<argumento>`): da bandeja, que não tem diálogo, as ações
 // com confirmação (Sair só vem para cá com algo pendente); do primeiro uso e das Preferências, o
 // tour; do aviso de Lost and Found, a escolha da pasta para onde mover tudo.
-// Um `Map` em vez de objeto literal: a chave vem do argumento da janela e um nome como
-// `toString` ou `__proto__` não pode achar um método herdado de `Object.prototype`.
-const ARG_ACTIONS = new Map([
-  ['reset-preferences', reset],
-  ['disconnect-all', disconnectAll],
-  ['quit', quit],
-  ['tour', ({ t }) => startTour(HOME_TOUR, t)],
-  ['move-lost-found', moveLostAndFound],
-]);
-
+// A chave vem do argumento da janela: comparações fixas (sem objeto/Map indexado pela entrada)
+// para que `toString`, `__proto__` ou qualquer nome estranho não alcance outra função.
 export function runArg(arg, ctx) {
   const [key, rest] = splitArg(arg);
-  ARG_ACTIONS.get(key)?.(ctx, rest);
+  if (key === 'reset-preferences') reset(ctx);
+  else if (key === 'disconnect-all') disconnectAll(ctx);
+  else if (key === 'quit') quit(ctx);
+  else if (key === 'tour') startTour(HOME_TOUR, ctx.t);
+  else if (key === 'move-lost-found') moveLostAndFound(ctx, rest);
 }
 
 async function moveLostAndFound({ api, t }, account) {
