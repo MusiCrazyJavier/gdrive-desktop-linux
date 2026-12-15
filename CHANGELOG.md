@@ -5,6 +5,14 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.9] - 2026-12-15
+
+### Corrigido
+
+- **Segurança (CodeQL)**: os avisos `js/unvalidated-dynamic-method-call` das telas de início e
+  preferências foram encerrados. O despacho de ações e abas usa comparações fixas em vez de buscar
+  funções pelo argumento da janela.
+
 ## [1.4.8] - 2026-12-15
 
 ### Corrigido

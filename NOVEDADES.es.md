@@ -1,5 +1,13 @@
 # Novedades
 
+## [1.4.9] - 2026-12-15
+
+### Corregido
+
+- **Seguridad (CodeQL)**: los avisos `js/unvalidated-dynamic-method-call` de las pantallas de
+  inicio y preferencias quedaron cerrados. El despacho de acciones y pestañas usa comparaciones
+  fijas en vez de buscar funciones por el argumento de la ventana.
+
 ## [1.4.8] - 2026-12-15
 
 ### Corregido
