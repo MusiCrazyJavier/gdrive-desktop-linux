@@ -5,6 +5,14 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.7] - 2026-12-15
+
+### Corrigido
+
+- **Emblema de pastas excluídas**: as subpastas dentro de uma pasta sincronizada que estão em
+  **Pastas excluídas da sincronização** deixam de mostrar o emblema de sincronizada no gerenciador
+  de arquivos. Continuam intactas no computador e fora do Google Drive, como deve ser.
+
 ## [1.4.6] - 2026-12-15
 
 ### Adicionado

@@ -3759,6 +3759,49 @@ async fn folder_failures_are_listed_in_errors() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn excluded_folder_has_no_sync_emblem() {
+    let h = Harness::new().await;
+    h.logged_in().await;
+    let docs = local_folder(&h, "Documentos");
+    let excluded = docs.join("Downloads");
+    std::fs::create_dir(&excluded).unwrap();
+    std::fs::write(docs.join("a.txt"), b"um").unwrap();
+    let root = docs.display().to_string();
+    h.proxy.add_local_folder("", &root, false).await.unwrap();
+    wait_until("a.txt no Drive", || h.fake.find_live("a.txt").len() == 1).await;
+    let value = format!("[\"{}\"]", excluded.display());
+    h.proxy
+        .set_preferences(&[("ExcludedFolders", &value)])
+        .await
+        .unwrap();
+
+    let paths = [
+        root.clone(),
+        docs.join("a.txt").display().to_string(),
+        excluded.display().to_string(),
+        excluded.join("filho.txt").display().to_string(),
+    ];
+    let refs: Vec<&str> = paths.iter().map(String::as_str).collect();
+    let states = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        loop {
+            let states = h.proxy.folder_states(&refs).await.unwrap();
+            if states[0] == "offline"
+                && states[1] == "offline"
+                && states[2].is_empty()
+                && states[3].is_empty()
+            {
+                return states;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("estados da pasta sincronizada");
+    assert_eq!(states, ["offline", "offline", "", ""]);
+    assert!(excluded.is_dir());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn states_inside_a_pair() {
     use futures_util::StreamExt;
 

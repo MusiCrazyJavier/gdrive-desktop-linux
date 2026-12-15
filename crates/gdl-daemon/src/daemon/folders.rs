@@ -581,7 +581,9 @@ impl Daemon {
     /// O emblema de `path` numa pasta sincronizada e o motor da conta dela.
     pub(super) async fn folder_state(&self, path: &Path) -> Option<(Arc<Engine>, &'static str)> {
         let pairs = self.all_pairs().await;
-        pair_state(&pairs, path).map(|(engine, state)| (engine.clone(), state))
+        pair_state(&pairs, path)
+            .filter(|(_, state)| !state.is_empty())
+            .map(|(engine, state)| (engine.clone(), state))
     }
 
     pub async fn folder_roots(&self) -> Vec<String> {
@@ -845,6 +847,10 @@ fn pair_state<'a>(pairs: &'a [PairInfo], path: &Path) -> Option<(&'a Arc<Engine>
         Some((info, rel.to_string_lossy()))
     })?;
     let PairInfo { engine, pair, sync } = info;
+    // Subpasta excluída nas opções não sincroniza: não ganha emblema de estado (vazio).
+    if sync.as_ref().is_some_and(|s| s.is_excluded(&rel)) {
+        return Some((engine, ""));
+    }
     let state = match (rel.is_empty(), pair.state) {
         (true, PairState::Active) => "offline",
         (true, _) => "conflict",

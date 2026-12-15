@@ -205,7 +205,8 @@ impl FolderSync {
             .collect()
     }
 
-    fn is_excluded(&self, rel: &str) -> bool {
+    /// `rel` (relativo à raiz do par) está dentro de uma subpasta excluída nas opções.
+    pub fn is_excluded(&self, rel: &str) -> bool {
         let local = &self.pair.local;
         self.excluded_folders
             .lock()

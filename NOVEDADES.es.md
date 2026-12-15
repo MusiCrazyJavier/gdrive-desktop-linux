@@ -1,5 +1,14 @@
 # Novedades
 
+## [1.4.7] - 2026-12-15
+
+### Corregido
+
+- **Emblema de carpetas excluidas**: las subcarpetas dentro de una carpeta sincronizada que están
+  en **Carpetas excluidas de la sincronización** ya no muestran el emblema de sincronizada en el
+  administrador de archivos. Siguen intactas en la computadora y fuera de Google Drive, como
+  corresponde.
+
 ## [1.4.6] - 2026-12-15
 
 ### Añadido
