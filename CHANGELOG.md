@@ -5,6 +5,14 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.8] - 2026-12-15
+
+### Corrigido
+
+- **Segurança de dependências**: atualização do Tauri 2.12 para 2.13.1 e da pilha GTK/GLib para
+  0.19/0.22 (`webkit2gtk` 3.1), que corrige o aviso moderado **GHSA-wrw7-89jp-8q8g** de
+  `glib::VariantStrIter` (afetava `glib` < 0.20.0). O app não inclui mais `glib` 0.18.5.
+
 ## [1.4.7] - 2026-12-15
 
 ### Corrigido

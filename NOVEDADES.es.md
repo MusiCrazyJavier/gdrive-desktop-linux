@@ -1,5 +1,13 @@
 # Novedades
 
+## [1.4.8] - 2026-12-15
+
+### Corregido
+
+- **Seguridad de dependencias**: actualización de Tauri 2.12 a 2.13.1 y de la pila GTK/GLib a
+  0.19/0.22 (`webkit2gtk` 3.1), que corrige el aviso moderado **GHSA-wrw7-89jp-8q8g** de
+  `glib::VariantStrIter` (afectaba a `glib` < 0.20.0). La app ya no incluye `glib` 0.18.5.
+
 ## [1.4.7] - 2026-12-15
 
 ### Corregido
