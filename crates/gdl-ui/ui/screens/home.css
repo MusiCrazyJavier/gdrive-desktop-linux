@@ -160,6 +160,76 @@
   flex: none;
 }
 
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.history-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--md-outline-variant);
+}
+
+.history-tabs button {
+  border-radius: 0;
+  padding: 10px 16px;
+  color: var(--md-on-surface-variant);
+  border-bottom: 3px solid transparent;
+}
+
+.history-tabs button[aria-selected='true'] {
+  color: var(--md-primary);
+  border-bottom-color: var(--md-primary);
+}
+
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--md-outline-variant);
+}
+
+.history-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface-variant);
+}
+
+.history-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.history-text .name,
+.history-text .path {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history-time {
+  flex: none;
+  white-space: nowrap;
+}
+
 .activity-table {
   width: 100%;
   border-collapse: collapse;

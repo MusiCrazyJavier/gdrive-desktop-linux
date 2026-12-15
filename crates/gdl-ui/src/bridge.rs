@@ -149,6 +149,7 @@ impl Bridge {
             "status" => j!(s.status(a.account())),
             "account_info" => j!(s.account_info(a.account())),
             "activity" => j!(s.activity(a.account())),
+            "history" => j!(s.history(a.account())),
             "errors" => j!(s.errors(a.account())),
             "notifications" => j!(s.notifications()),
             "mark_notifications_read" => j!(s.mark_notifications_read()),

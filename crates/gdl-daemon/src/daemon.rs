@@ -28,7 +28,10 @@ use gdl_engine::gdocs::{OfficeEditor, web_url};
 use gdl_engine::kept::{Kept, KeptFolder};
 use gdl_fs::{DriveFs, Layout};
 use gdl_store::folders::PairKind;
-use gdl_store::{DrivePath, Inode, Item, ItemId, ItemKind, PinState};
+use gdl_store::{
+    DrivePath, HISTORY_DELETED, HISTORY_SYNCED, HistoryRecord, Inode, Item, ItemId, ItemKind,
+    PinState,
+};
 use tokio::sync::{broadcast, watch};
 use tokio::task::JoinHandle;
 use tokio_util::sync::{CancellationToken, DropGuard};
@@ -38,9 +41,9 @@ use zbus::object_server::SignalEmitter;
 
 use gdl_ipc::launcher::Launcher;
 use gdl_ipc::{
-    AccountInfo, AccountSummary, ActivityItem, FolderItem, MenuEntry, NotificationItem,
-    NotificationSetting, OBJECT_PATH, OfflineEntry, OfflineSummary, Pref, SearchResult,
-    ServiceError, SharedDriveItem, SharedItem, Status, SyncErrorItem,
+    AccountInfo, AccountSummary, ActivityItem, FolderItem, HistoryItem, MenuEntry,
+    NotificationItem, NotificationSetting, OBJECT_PATH, OfflineEntry, OfflineSummary, Pref,
+    SearchResult, ServiceError, SharedDriveItem, SharedItem, Status, SyncErrorItem, SyncHistory,
 };
 
 use crate::cosmic;
@@ -1743,6 +1746,36 @@ impl Daemon {
                 name: r.activity.name,
             })
             .collect())
+    }
+
+    /// Os últimos 50 itens sincronizados e os últimos 50 eliminados da conta.
+    pub async fn history(&self, account: &str) -> Result<SyncHistory, ServiceError> {
+        let engine = self.account_engine(account).await?;
+        let convert = |r: HistoryRecord| HistoryItem {
+            time_ms: r.time_ms,
+            name: r.name,
+            path: r.path,
+            size: r.size as i64,
+            action: r.action,
+            item_id: r.item_id,
+            mime: r.mime,
+            is_dir: r.is_dir,
+        };
+        let synced = engine
+            .store()
+            .history(HISTORY_SYNCED, 50)
+            .map_err(failed)?
+            .into_iter()
+            .map(convert)
+            .collect();
+        let deleted = engine
+            .store()
+            .history(HISTORY_DELETED, 50)
+            .map_err(failed)?
+            .into_iter()
+            .map(convert)
+            .collect();
+        Ok(SyncHistory { synced, deleted })
     }
 
     pub async fn errors(&self, account: &str) -> Result<Vec<SyncErrorItem>, ServiceError> {

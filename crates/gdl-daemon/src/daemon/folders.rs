@@ -300,6 +300,7 @@ impl Daemon {
             }
         });
         self.forward_folder_states(sync.clone(), stop.clone());
+        self.forward_history(sync.clone(), stop.clone());
         // Um laço por par: um que ainda estivesse ali não pode seguir rodando sem dono.
         if let Some((_, orphan, _)) = runners.lock().insert(id, (sync, stop, running)) {
             tracing::warn!(par = id, "um laço já rodava neste par; parado");
@@ -496,6 +497,27 @@ impl Daemon {
             .get(id)
             .ok_or_else(|| ServiceError::NotFound(id.to_string()))?;
         sync.confirm_deletes().map_err(failed)
+    }
+
+    /// `ActivityChanged` quando o par grava uma linha no histórico (a tela Historial recarrega),
+    /// no máximo um aviso por `ACTIVITY_SIGNAL_GAP`.
+    fn forward_history(self: &Arc<Self>, sync: Arc<FolderSync>, stop: CancellationToken) {
+        let mut changes = sync.history_changes();
+        let daemon = Arc::downgrade(self);
+        tokio::spawn(async move {
+            loop {
+                tokio::select! {
+                    () = stop.cancelled() => break,
+                    changed = changes.changed() => if changed.is_err() { break },
+                }
+                let Some(daemon) = daemon.upgrade() else {
+                    break;
+                };
+                daemon.emit_activity_changed().await;
+                drop(daemon);
+                tokio::time::sleep(super::ACTIVITY_SIGNAL_GAP).await;
+            }
+        });
     }
 
     /// `StatesChanged` com os caminhos que ficaram sincronizados no par: espera o primeiro e

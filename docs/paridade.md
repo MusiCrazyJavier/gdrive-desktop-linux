@@ -156,6 +156,7 @@ Frontend: `crates/gdl-ui/ui/` (JS puro). Bandeja: `crates/gdl-tray/src/{model,ma
 | Actividad: tabla paginada y ordenable | HECHO | `home/activity.js` (`sortRows`, `paginate`, tamaños 10/25/50) |
 | Actividad: menú por fila (abrir en el gestor, abrir en la web, copiar vínculo, cancelar subida) | HECHO | `activity.js` `rowMenu` |
 | Actividad: "Compartir" (solo después de la subida) | HECHO | `rowActions` en el menú de la fila: "Compartir" solo en un elemento que ya está en Drive |
+| Historial: últimos 50 sincronizados y últimos 50 eliminados con icono de tipo de archivo | HECHO | `gdl-store/src/history.rs` (`sync_history`), `gdl-folders/src/sync.rs`, `gdl-engine/src/activity.rs`, `home/history.js`; visible en las tres variantes de idioma |
 | Vista Carpetas conectadas | HECHO | Vista con las filas de `folderRows` y el mismo menú de Preferencias |
 | Vista Archivos sin conexión | HECHO | `home/offline.js` + pantalla `offline.js` |
 | Vista Compartidos conmigo | HECHO | `home/shared.js` (Agregar acceso directo / Abrir en la web) |

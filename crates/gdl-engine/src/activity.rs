@@ -5,7 +5,10 @@ use std::collections::VecDeque;
 use std::sync::Mutex;
 
 use gdl_common::time::now_ms;
-use gdl_store::{DrivePath, Inode, Item, Store};
+use gdl_store::{
+    DrivePath, HISTORY_DELETED, HISTORY_DOWNLOADED, HISTORY_DRIVE_TRASH, HISTORY_SYNCED,
+    HISTORY_UPLOADED, HistoryRecord, Inode, Item, ItemKind, Store,
+};
 use tokio::sync::watch;
 
 /// Quantos itens a atividade guarda (os mais antigos saem).
@@ -117,9 +120,51 @@ impl Default for ActivityLog {
 }
 
 impl ActivityLog {
-    /// `record` da atividade de `item` (ver `Activity::of`).
+    /// `record` da atividade de `item` (ver `Activity::of`) e grava no histórico persistente
+    /// os resultados que a tela Historial mostra.
     pub fn note(&self, store: &Store, item: &Item, state: ActivityState, percent: Option<u8>) {
         self.record(Activity::of(store, item, state, percent));
+        let (category, action) = match state {
+            ActivityState::Uploaded => (HISTORY_SYNCED, HISTORY_UPLOADED),
+            ActivityState::Downloaded => (HISTORY_SYNCED, HISTORY_DOWNLOADED),
+            ActivityState::Trashed => (HISTORY_DELETED, HISTORY_DRIVE_TRASH),
+            _ => return,
+        };
+        let path = store
+            .path_of(&item.id)
+            .ok()
+            .flatten()
+            .map(|path| match &path.root {
+                gdl_store::DriveRoot::Shared { name, .. } if !name.is_empty() => {
+                    if path.path.is_empty() {
+                        name.clone()
+                    } else {
+                        format!("{name}/{}", path.path)
+                    }
+                }
+                _ => path.path,
+            })
+            .unwrap_or_default();
+        let mime = match &item.kind {
+            ItemKind::Folder => "application/vnd.google-apps.folder",
+            ItemKind::GoogleDoc { mime } => mime.as_str(),
+            ItemKind::Shortcut { target_mime, .. } => target_mime.as_str(),
+            ItemKind::File => "",
+        };
+        let record = HistoryRecord {
+            time_ms: now_ms(),
+            name: item.local_name.clone(),
+            path,
+            size: item.size,
+            category: category.into(),
+            action: action.into(),
+            item_id: item.id.0.clone(),
+            mime: mime.into(),
+            is_dir: item.kind == ItemKind::Folder,
+        };
+        if let Err(e) = store.record_history(&record) {
+            tracing::warn!(item = %item.id.0, erro = %e, "histórico de sincronização");
+        }
     }
 
     /// Registra o estado novo do item, que vai para o topo da lista.

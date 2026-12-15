@@ -143,6 +143,37 @@ const MIGRATIONS: &[&str] = &[
         drive_name   TEXT NOT NULL
     ) WITHOUT ROWID;
 ",
+    "
+    -- Histórico persistente de atividade (compatível com bancos do fork anterior).
+    CREATE TABLE IF NOT EXISTS activity_history (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        time_ms     INTEGER NOT NULL,
+        name        TEXT NOT NULL,
+        path        TEXT NOT NULL,
+        size        INTEGER NOT NULL,
+        state       TEXT NOT NULL,
+        percent     INTEGER NOT NULL DEFAULT -1,
+        item_id     TEXT NOT NULL DEFAULT ''
+    );
+    CREATE INDEX IF NOT EXISTS activity_history_time ON activity_history (time_ms DESC, id DESC);
+",
+    "
+    -- Histórico dos últimos itens sincronizados e eliminados da tela Historial.
+    CREATE TABLE IF NOT EXISTS sync_history (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        time_ms  INTEGER NOT NULL,
+        name     TEXT NOT NULL,
+        path     TEXT NOT NULL,
+        size     INTEGER NOT NULL,
+        category TEXT NOT NULL,
+        action   TEXT NOT NULL,
+        item_id  TEXT NOT NULL DEFAULT '',
+        mime     TEXT NOT NULL DEFAULT '',
+        is_dir   INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS sync_history_category_time
+        ON sync_history (category, time_ms DESC, id DESC);
+",
 ];
 
 /// Aplica as migrações que faltam, cada uma na própria transação.
@@ -266,6 +297,38 @@ mod tests {
             )
             .unwrap();
         assert_eq!(edited, 1);
+    }
+
+    #[test]
+    fn legacy_fork_database_gets_the_history_table() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        for sql in &MIGRATIONS[..13] {
+            conn.execute_batch(sql).unwrap();
+        }
+        conn.pragma_update(None, "user_version", 13).unwrap();
+        conn.execute(
+            "INSERT INTO activity_history (time_ms, name, path, size, state) \
+             VALUES (1, 'antigo', '/tmp/antigo', 1, 'uploaded')",
+            [],
+        )
+        .unwrap();
+
+        migrate(&mut conn).unwrap();
+
+        let version: usize = conn
+            .pragma_query_value(None, "user_version", |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, MIGRATIONS.len());
+        let old: u32 = conn
+            .query_row("SELECT COUNT(*) FROM activity_history", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(old, 1, "o histórico antigo não é apagado");
+        conn.execute(
+            "INSERT INTO sync_history (time_ms, name, path, size, category, action) \
+             VALUES (2, 'novo.txt', '/tmp/novo.txt', 2, 'synced', 'uploaded')",
+            [],
+        )
+        .unwrap();
     }
 
     #[test]

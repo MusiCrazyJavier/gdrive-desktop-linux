@@ -9,6 +9,7 @@ import { screenArg } from '../router.js';
 import * as activity from './home/activity.js';
 import * as drives from './home/drives.js';
 import * as folders from './home/folders.js';
+import * as history from './home/history.js';
 import * as links from './home/links.js';
 import * as notifications from './home/notifications.js';
 import * as offline from './home/offline.js';
@@ -16,14 +17,14 @@ import * as shared from './home/shared.js';
 import * as start from './home/start.js';
 import { currentAccount, onAccountChange, setCurrentAccount } from '../state.js';
 
-const VIEWS = { start, activity, folders, offline, shared, drives, notifications, links };
+const VIEWS = { start, activity, history, folders, offline, shared, drives, notifications, links };
 // Tudo de uma vez: o login que terminou e a conta mostrada que mudou.
 const EVERYTHING = { status: true, badge: true, views: Object.keys(VIEWS) };
 // O que cada evento da ponte atualiza: o cabeçalho (`status`), o selo das notificações (`badge`)
 // e as visões que mostram o que mudou.
 const EVENTS = {
   'status-changed': { status: true, views: ['start'] },
-  'activity-changed': { views: ['activity'] },
+  'activity-changed': { views: ['activity', 'history'] },
   'notifications-changed': { badge: true, views: ['notifications'] },
   'local-folders-changed': { views: ['start', 'folders'] },
   'preferences-changed': { views: ['folders'] },

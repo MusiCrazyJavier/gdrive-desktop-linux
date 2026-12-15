@@ -560,6 +560,63 @@ async fn activity_over_dbus() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn history_over_dbus_lists_synced_and_deleted_files() {
+    let h = Harness::new().await;
+    h.logged_in().await;
+    let docs = local_folder(&h, "Documentos");
+    let file = docs.join("nota.txt");
+    std::fs::write(&file, b"hola").unwrap();
+    h.proxy
+        .add_local_folder("", docs.to_str().unwrap(), false)
+        .await
+        .unwrap();
+
+    let synced = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        loop {
+            let history = h.proxy.history("").await.unwrap();
+            if history.synced.iter().any(|r| r.name == "nota.txt") {
+                return history;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("histórico de sincronizados");
+    let row = synced.synced.iter().find(|r| r.name == "nota.txt").unwrap();
+    assert_eq!(row.action, "uploaded");
+    assert_eq!(row.path, file.display().to_string());
+    assert_eq!(row.size, 4);
+    assert!(!row.is_dir);
+
+    std::fs::remove_file(&file).unwrap();
+    let deleted = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        loop {
+            let history = h.proxy.history("").await.unwrap();
+            if history
+                .deleted
+                .iter()
+                .any(|r| r.name == "nota.txt" && r.action == "drive-trash")
+            {
+                return history;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+    })
+    .await
+    .expect("histórico de eliminados");
+    let row = deleted
+        .deleted
+        .iter()
+        .find(|r| r.name == "nota.txt")
+        .unwrap();
+    assert_eq!(row.path, file.display().to_string());
+    assert!(
+        h.fake.find_live("nota.txt").is_empty(),
+        "a cópia do Drive foi para a lixeira"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn paused_queue_shows_as_paused() {
     let h = Harness::new().await;
     h.logged_in().await;

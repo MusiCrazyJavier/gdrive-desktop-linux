@@ -11,11 +11,15 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use gdl_common::names::{fit, split_ext, to_remote};
 use gdl_common::temp_files::is_local_only;
+use gdl_common::time::now_ms;
 use gdl_drive::client::{DriveClient, RemoteFile, SessionSlot};
 use gdl_drive::model::Change;
 use gdl_engine::errors::ErrorCategory;
 use gdl_store::folders::{Pair, PairKind, PairState, StopReason, Synced};
-use gdl_store::{Item, ItemId, ItemKind, Store};
+use gdl_store::{
+    HISTORY_COMPUTER_TRASH, HISTORY_DELETED, HISTORY_DOWNLOADED, HISTORY_DRIVE_TRASH,
+    HISTORY_SYNCED, HISTORY_UPLOADED, HistoryRecord, Item, ItemId, ItemKind, Store,
+};
 use md5::{Digest, Md5};
 use rustix::fs::{CWD, RenameFlags, renameat_with};
 use tokio::io::AsyncWriteExt;
@@ -121,6 +125,8 @@ pub struct FolderSync {
     /// Subpastas (absolutas ou relativas à raiz do par) que não sobem nem descem. O que já
     /// estava no Drive vai para a lixeira; o que está no computador fica intacto.
     excluded_folders: Mutex<Vec<PathBuf>>,
+    /// Muda a cada linha nova do histórico persistente (a tela Historial atualiza).
+    history_changed: tokio::sync::watch::Sender<u64>,
 }
 
 impl FolderSync {
@@ -150,6 +156,7 @@ impl FolderSync {
             screen: None,
             rename_screen: None,
             excluded_folders: Mutex::default(),
+            history_changed: tokio::sync::watch::Sender::new(0),
         }
     }
 
@@ -219,6 +226,43 @@ impl FolderSync {
 
     pub(crate) fn store(&self) -> &Store {
         &self.store
+    }
+
+    /// Muda a cada linha nova do histórico persistente deste par.
+    pub fn history_changes(&self) -> tokio::sync::watch::Receiver<u64> {
+        self.history_changed.subscribe()
+    }
+
+    /// Grava uma linha do histórico (a tela Historial) e acorda quem a mostra.
+    #[allow(clippy::too_many_arguments)]
+    fn note_history(
+        &self,
+        rel: &str,
+        name: &str,
+        size: u64,
+        category: &str,
+        action: &str,
+        item_id: &str,
+        mime: &str,
+        is_dir: bool,
+    ) {
+        let record = HistoryRecord {
+            time_ms: now_ms(),
+            name: name.to_owned(),
+            path: self.pair.local.join(rel).display().to_string(),
+            size,
+            category: category.into(),
+            action: action.into(),
+            item_id: item_id.to_owned(),
+            mime: mime.to_owned(),
+            is_dir,
+        };
+        match self.store.record_history(&record) {
+            Ok(()) => self.history_changed.send_modify(|v| *v += 1),
+            Err(e) => {
+                tracing::warn!(pair = self.pair.id, rel, erro = %e, "histórico de sincronização")
+            }
+        }
     }
 
     /// O usuário confirmou as exclusões que a comparação segurou (`PairState::ConfirmDeletes`).
@@ -654,22 +698,58 @@ impl FolderSync {
             Action::Upload => {
                 let existing = remote.as_ref().map(|r| r.id.0.as_str());
                 let (r, sent) = self.upload(v, rel, existing, to_remote(last(rel))).await?;
+                let mime = r.mime_type.clone();
                 self.put(rel, &r.id, sent, r.md5)?;
+                self.note_history(
+                    rel,
+                    last(rel),
+                    sent.size,
+                    HISTORY_SYNCED,
+                    HISTORY_UPLOADED,
+                    &r.id,
+                    &mime,
+                    false,
+                );
             }
             Action::UploadAsConflict => {
                 let name = self.conflict_name(&to_remote(last(rel)), 0);
-                let (uploaded, sent) = self.upload(v, rel, None, name).await?;
+                let (uploaded, sent) = self.upload(v, rel, None, name.clone()).await?;
                 // A versão do Drive fica no caminho. A base guarda o conteúdo que o computador
                 // acabou de subir, não o md5 da versão remota: na próxima edição local os dois
                 // lados voltam a parecer diferentes e a edição sobe como outro conflito, sem
                 // sobrescrever o arquivo original do Drive (o modo backup nunca traz o Drive).
                 let kept = remote.expect("lado do Drive");
+                let mime = uploaded.mime_type.clone();
                 self.put(rel, &kept.id.0, sent, uploaded.md5)?;
+                self.note_history(
+                    rel,
+                    &name,
+                    sent.size,
+                    HISTORY_SYNCED,
+                    HISTORY_UPLOADED,
+                    &uploaded.id,
+                    &mime,
+                    false,
+                );
             }
             Action::Download => {
                 let r = remote.expect("lado do Drive");
                 match self.download(&path, &r, local).await? {
-                    Some(l) => self.put(rel, &r.id.0, l, r.md5)?,
+                    Some(l) => {
+                        let mime = item_mime(&r).to_owned();
+                        let id = r.id.0.clone();
+                        self.put(rel, &id, l, r.md5)?;
+                        self.note_history(
+                            rel,
+                            last(rel),
+                            l.size,
+                            HISTORY_SYNCED,
+                            HISTORY_DOWNLOADED,
+                            &id,
+                            &mime,
+                            false,
+                        );
+                    }
                     // O arquivo mudou durante o download: a próxima passada decide de novo.
                     None => v.again = true,
                 }
@@ -691,20 +771,44 @@ impl FolderSync {
                 self.put(rel, &remote.expect("lado do Drive").id.0, made, None)?;
             }
             Action::TrashRemote => {
-                let id = remote
-                    .as_ref()
-                    .or_else(|| v.links.get(rel))
-                    .expect("lado do Drive")
-                    .id
-                    .0
-                    .clone();
+                let item = remote.as_ref().or_else(|| v.links.get(rel));
+                let id = item.expect("lado do Drive").id.0.clone();
+                let (size, mime, is_dir) = item.map_or((0, String::new(), false), |i| {
+                    (i.size, item_mime(i).to_owned(), i.kind == ItemKind::Folder)
+                });
                 let r = self.client.set_trashed(&id, true).await?;
                 self.remember(r)?;
+                self.note_history(
+                    rel,
+                    last(rel),
+                    size,
+                    HISTORY_DELETED,
+                    HISTORY_DRIVE_TRASH,
+                    &id,
+                    &mime,
+                    is_dir,
+                );
                 self.forget(v, rel)?;
             }
             Action::TrashLocal => {
                 if Local::stat(&path)? == local {
                     self.trash.put(&path)?;
+                    let item_id = v
+                        .bases
+                        .get(rel)
+                        .map(|b| b.item_id.0.clone())
+                        .unwrap_or_default();
+                    let (size, is_dir) = local.map_or((0, false), |l| (l.size, l.is_dir));
+                    self.note_history(
+                        rel,
+                        last(rel),
+                        size,
+                        HISTORY_DELETED,
+                        HISTORY_COMPUTER_TRASH,
+                        &item_id,
+                        "",
+                        is_dir,
+                    );
                     self.forget(v, rel)?;
                     v.trashed += 1;
                 } else {
@@ -1264,6 +1368,16 @@ fn remote_side(item: &Item) -> Side {
 
 fn last(rel: &str) -> &str {
     rel.rsplit_once('/').map_or(rel, |(_, name)| name)
+}
+
+/// O tipo do item para o ícone da tela Historial.
+fn item_mime(item: &Item) -> &str {
+    match &item.kind {
+        ItemKind::Folder => "application/vnd.google-apps.folder",
+        ItemKind::GoogleDoc { mime } => mime,
+        ItemKind::Shortcut { target_mime, .. } => target_mime,
+        ItemKind::File => "",
+    }
 }
 
 /// A exclusão `path` como caminho relativo à raiz `local` do par; `None` se for vazia (a própria
@@ -2060,6 +2174,52 @@ mod tests {
             "a edição local não pode sobrescrever o original do Drive"
         );
         assert_eq!(w.read("a.txt"), b"local 2");
+    }
+
+    #[tokio::test]
+    async fn history_records_uploads_downloads_and_deletions() {
+        let w = World::new().await;
+        w.write("a.txt", b"um");
+        w.reconcile().await;
+
+        let synced = w.store.history(HISTORY_SYNCED, 50).unwrap();
+        assert_eq!(synced.len(), 1, "{synced:?}");
+        assert_eq!(
+            (synced[0].name.as_str(), synced[0].action.as_str()),
+            ("a.txt", HISTORY_UPLOADED)
+        );
+        assert_eq!(synced[0].path, w.local.join("a.txt").display().to_string());
+
+        // Baixar um arquivo criado no Drive.
+        w.fake.add_file(&w.folder, "remoto.txt", b"dois".to_vec());
+        w.reconcile().await;
+        let synced = w.store.history(HISTORY_SYNCED, 50).unwrap();
+        assert!(
+            synced
+                .iter()
+                .any(|r| r.name == "remoto.txt" && r.action == HISTORY_DOWNLOADED)
+        );
+
+        // Apagar localmente manda a cópia do Drive para a lixeira do Drive.
+        std::fs::remove_file(w.local.join("a.txt")).unwrap();
+        w.reconcile().await;
+        let deleted = w.store.history(HISTORY_DELETED, 50).unwrap();
+        assert!(
+            deleted
+                .iter()
+                .any(|r| r.name == "a.txt" && r.action == HISTORY_DRIVE_TRASH)
+        );
+
+        // Apagar no Drive manda a cópia local para a lixeira da computadora.
+        let remote_id = w.remote("remoto.txt");
+        w.fake.trash_remote(&remote_id);
+        w.reconcile().await;
+        let deleted = w.store.history(HISTORY_DELETED, 50).unwrap();
+        assert!(
+            deleted
+                .iter()
+                .any(|r| r.name == "remoto.txt" && r.action == HISTORY_COMPUTER_TRASH)
+        );
     }
 
     #[tokio::test]

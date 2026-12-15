@@ -1,5 +1,16 @@
 # Novedades
 
+## [1.4.6] - 2026-12-15
+
+### Añadido
+
+- **Historial de archivos**: nueva pantalla **Historial** en la ventana principal, con dos pestañas:
+  **Sincronizados** (últimos 50 archivos subidos o descargados) y **Eliminados** (últimos 50
+  movidos a la papelera de Drive o de la computadora). Cada fila muestra el icono del tipo de
+  archivo al inicio, el nombre, la ruta, el tamaño y la hora. Incluye la carpeta de Drive y las
+  carpetas sincronizadas de la computadora (`Documentos`, `Imágenes`, etc.), se guarda por cuenta y
+  sobrevive al reinicio de la app.
+
 ## [1.4.5] - 2026-12-14
 
 ### Añadido

@@ -7,7 +7,7 @@ use gdl_ipc::{
     AccountInfo, ActivityItem, DeviceItem, FolderCheck, FolderItem, LocalFolder, MenuEntry,
     MirrorCheck, NotificationItem, NotificationSetting, OfflineEntry, OfflineSummary, PathStatus,
     Pref, SearchResult, ServiceError, SharedDriveItem, SharedItem, Sharing, Status, SyncErrorItem,
-    UpdateInfo, Versions,
+    SyncHistory, UpdateInfo, Versions,
 };
 use zbus::object_server::SignalEmitter;
 
@@ -62,6 +62,10 @@ impl Service {
 
     async fn activity(&self, account: &str) -> Result<Vec<ActivityItem>, ServiceError> {
         self.daemon.activity(account).await
+    }
+
+    async fn history(&self, account: &str) -> Result<SyncHistory, ServiceError> {
+        self.daemon.history(account).await
     }
 
     async fn errors(&self, account: &str) -> Result<Vec<SyncErrorItem>, ServiceError> {

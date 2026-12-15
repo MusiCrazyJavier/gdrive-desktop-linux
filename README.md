@@ -4,7 +4,7 @@
 
 # gdrive-desktop-linux
 
-![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.5-blue)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.6-blue)
 ![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Lenguaje](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
@@ -43,7 +43,7 @@ Este proyecto quiere llenar ese hueco con una app **nativa de Linux**, hecha des
 | **Sin conexión** | ✅ «Disponible sin conexión» en archivos y carpetas, y «Solo en línea» para liberar espacio al instante; los cambios hechos sin internet se suben cuando vuelve la conexión. |
 | **Sincronización** | ✅ Subida y descarga automáticas, cola que sobrevive reinicios, conflictos guardados en Lost and Found, papelera (restaurar es arrastrar de vuelta), límites de ancho de banda y pausa. |
 | **Documentos de Google** | ✅ Documentos, Hojas de cálculo y Presentaciones aparecen en la carpeta y se abren en el navegador con doble clic. |
-| **Bandeja y ventana** | ✅ Icono en la bandeja, ventana principal, actividad con progreso, búsqueda rápida, errores (avisando cuando son de otra cuenta), archivos sin conexión, Preferencias con las pestañas y el engrane como en la original, notificaciones y menú de la cuenta con foto y uso del espacio. |
+| **Bandeja y ventana** | ✅ Icono en la bandeja, ventana principal, actividad con progreso, historial de los últimos 50 archivos sincronizados y 50 eliminados con icono de tipo de archivo, búsqueda rápida, errores (avisando cuando son de otra cuenta), archivos sin conexión, Preferencias con las pestañas y el engrane como en la original, notificaciones y menú de la cuenta con foto y uso del espacio. |
 | **Primer uso** | ✅ Guía del ID de cliente dentro de la app, con botones que abren cada página de Google Cloud, Resumen de lo elegido y recorrido por la ventana principal. |
 | **Miniaturas** | ✅ Las imágenes se ven con miniatura en Dolphin y otros administradores de archivos, usando las miniaturas de Google, sin descargar los archivos. |
 | **Menú contextual** | ✅ Abrir en el navegador, copiar vínculo (con el aviso de quién puede abrir), agregar acceso directo a Drive, sincronizar una carpeta de la computadora, sin conexión / solo en línea, nuevo Documento, Hoja de cálculo o Presentación, actualizar y papelera, en Dolphin, Nautilus, Nemo, Caja, Thunar y COSMIC Files. |

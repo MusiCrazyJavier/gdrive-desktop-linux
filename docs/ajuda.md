@@ -79,6 +79,10 @@ que el dispositivo se conecte, ignorarlo o desactivar la pregunta.
 - **Actividad de sincronización:** lo que se subió, se descargó o fue a la papelera, con el menú de
   cada fila (abrir, copiar vínculo, compartir, cancelar una subida). Con las subidas en pausa, la
   cola aparece como «En pausa».
+- **Historial:** dos pestañas con los últimos 50 archivos sincronizados (subidos o descargados) y
+  los últimos 50 eliminados, con el icono del tipo de archivo al inicio, el nombre, la ruta, el
+  tamaño y la hora. Incluye lo que pasa en la carpeta de Drive y en las carpetas sincronizadas de la
+  computadora, y se guarda por cuenta aunque se reinicie la app.
 - **Unidades compartidas:** abrir cada unidad en la carpeta o en la web.
 - **Notificaciones:** el historial de avisos.
 - **Más opciones:** archivos sin conexión, lista de errores, preferencias, unidades compartidas,

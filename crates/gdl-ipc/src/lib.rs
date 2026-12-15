@@ -219,6 +219,29 @@ pub struct ActivityItem {
     pub time_ms: i64,
 }
 
+/// Uma linha da tela Historial: um item sincronizado ou eliminado.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct HistoryItem {
+    pub time_ms: i64,
+    pub name: String,
+    /// Caminho completo local ou caminho lógico no Drive.
+    pub path: String,
+    pub size: i64,
+    /// `uploaded`, `downloaded`, `drive-trash` ou `computer-trash`.
+    pub action: String,
+    pub item_id: String,
+    /// Tipo MIME quando conhecido (`application/vnd.google-apps.folder`, Documentos Google…).
+    pub mime: String,
+    pub is_dir: bool,
+}
+
+/// Resposta de `History`: os últimos 50 itens sincronizados e os últimos 50 eliminados.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct SyncHistory {
+    pub synced: Vec<HistoryItem>,
+    pub deleted: Vec<HistoryItem>,
+}
+
 /// Resposta de `AccountInfo`: a conta conectada, para o menu da conta.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct AccountInfo {
@@ -518,6 +541,8 @@ pub trait Service {
     fn account_info(&self, account: &str) -> Result<AccountInfo, ServiceError>;
     /// A atividade de sincronização, a mais recente primeiro (até 500 itens).
     fn activity(&self, account: &str) -> Result<Vec<ActivityItem>, ServiceError>;
+    /// Os últimos 50 itens sincronizados e os últimos 50 eliminados, mais recentes primeiro.
+    fn history(&self, account: &str) -> Result<SyncHistory, ServiceError>;
     fn errors(&self, account: &str) -> Result<Vec<SyncErrorItem>, ServiceError>;
     fn notifications(&self) -> Result<Vec<NotificationItem>, ServiceError>;
     fn mark_notifications_read(&self) -> Result<(), ServiceError>;

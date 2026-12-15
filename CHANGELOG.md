@@ -5,6 +5,16 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.6] - 2026-12-15
+
+### Adicionado
+
+- **Histórico de arquivos**: nova tela **Histórico** na janela principal, com duas abas:
+  **Sincronizados** (últimos 50 arquivos enviados ou baixados) e **Excluídos** (últimos 50 movidos
+  para a lixeira do Drive ou do computador). Cada linha mostra o ícone do tipo de arquivo no início,
+  o nome, o caminho, o tamanho e a hora. Inclui a pasta do Drive e as pastas sincronizadas do
+  computador (`Documentos`, `Imagens` etc.), fica guardado por conta e sobrevive ao reinício do app.
+
 ## [1.4.5] - 2026-12-14
 
 ### Adicionado

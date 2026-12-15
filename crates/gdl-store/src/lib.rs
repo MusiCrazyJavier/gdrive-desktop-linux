@@ -15,6 +15,10 @@ use rusqlite::{
     Connection, OptionalExtension, Row, TransactionBehavior, named_params, params, params_from_iter,
 };
 
+pub use history::{
+    HISTORY_COMPUTER_TRASH, HISTORY_DELETED, HISTORY_DOWNLOADED, HISTORY_DRIVE_TRASH,
+    HISTORY_SYNCED, HISTORY_UPLOADED, HistoryRecord,
+};
 pub use pending_moves::PendingMove;
 pub use types::*;
 
@@ -55,6 +59,7 @@ macro_rules! select_items {
 
 // Depois das macros, que ele usa.
 pub mod folders;
+pub mod history;
 
 // As consultas dos itens off-line escrevem `pin != 0` (`PinState::None`) por extenso: é o que
 // deixa o SQLite usar o índice parcial `items_pinned` (com um parâmetro no lugar do 0, ele não
