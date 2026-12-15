@@ -1,5 +1,22 @@
 # Novedades
 
+## [1.4.5] - 2026-12-14
+
+### Añadido
+
+- **Carpetas excluidas de la sincronización (`ExcludedFolders`)**: en **Preferencias › Mi computadora**
+  y en **Carpetas conectadas** se pueden elegir subcarpetas dentro de las carpetas sincronizadas que
+  no deben subirse ni descargarse. Los archivos locales quedan intactos; si la carpeta ya estaba en
+  Drive, se mueve a la papelera de Drive (recuperable 30 días). Quitar la exclusión vuelve a
+  sincronizar la carpeta. El ajuste se aplica sin reiniciar y no dispara la confirmación de borrado
+  masivo. Se recupera la clave `ExcludedFolders` que venía del fork anterior.
+
+### Corregido
+
+- **Seguridad de la ventana**: se evita el despacho dinámico de métodos por `Object.prototype` en
+  las pantallas de inicio y de preferencias (`ARG_ACTIONS` y `TABS` ahora son `Map`), corrigiendo
+  dos avisos `High` de CodeQL.
+
 ## [1.4.4] - 2026-12-14
 
 ### Añadido

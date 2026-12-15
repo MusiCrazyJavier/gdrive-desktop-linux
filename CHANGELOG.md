@@ -5,6 +5,23 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.5] - 2026-12-14
+
+### Adicionado
+
+- **Pastas excluídas da sincronização (`ExcludedFolders`)**: em **Preferências › Meu computador** e
+  em **Pastas conectadas** é possível escolher subpastas dentro das pastas sincronizadas que não
+  devem subir nem descer. Os arquivos locais ficam intactos; se a pasta já estava no Drive, vai para
+  a lixeira do Drive (recuperável por 30 dias). Remover a exclusão volta a sincronizar a pasta. A
+  mudança vale sem reiniciar e não aciona a confirmação de exclusão em massa. A chave
+  `ExcludedFolders` do fork anterior volta a ser reconhecida.
+
+### Corrigido
+
+- **Segurança da janela**: evita o despacho dinâmico de métodos por `Object.prototype` nas telas de
+  início e preferências (`ARG_ACTIONS` e `TABS` agora são `Map`), corrigindo dois avisos `High` do
+  CodeQL.
+
 ## [1.4.4] - 2026-12-14
 
 ### Adicionado
