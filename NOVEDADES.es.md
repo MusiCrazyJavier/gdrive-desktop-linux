@@ -1,0 +1,36 @@
+# Novedades
+
+## [1.4.4] - 2026-12-14
+
+### Añadido
+
+- **Español (México)**: la ventana, las notificaciones, la bandeja, la CLI, el menú contextual y
+  los nombres de las carpetas del montaje siguen `LANG`/`LC_ALL` cuando el sistema está en español
+  (`es`), como ya pasaba con portugués (Brasil). Las traducciones están en `locales/es-MX/`
+  (`main.ftl`, `ui.ftl` y `gerasync.ftl`).
+- **Otros administradores de archivos**: la carpeta de Drive también aparece en los favoritos de
+  los administradores GTK (Nautilus, Nemo, Caja y Thunar) y los archivos del montaje muestran
+  insignias de estado en Nautilus, Nemo y Caja, además de Dolphin.
+- **Actualizaciones propias del fork**: la app consulta y verifica las releases firmadas de
+  `MusiCrazyJavier/gdrive-desktop-linux` con una clave minisign propia.
+
+### Corregido
+
+- **Inicio**: las tarjetas alinean título, texto y botón en franjas comunes (`subgrid`), con los
+  botones centrados, aunque el texto ocupe varias líneas.
+- **Archivos sin conexión, unidades compartidas y carpetas conectadas**: el botón de acción queda
+  separado del texto y de la lista, en vez de pegado a ellos.
+- **Lugares de Dolphin**: un marcador antiguo de Google Drive actualiza el icono al identificador
+  actual de la app en vez de guardar un nombre de icono que ya no existe.
+- **Empaquetado**: `scripts/package.sh` compila e incluye los complementos de Dolphin por defecto
+  cuando no recibe `--dolphin`; los archivos `.desktop` tienen textos en español.
+- **Sincronización de carpetas**: un conflicto en modo respaldo ya no sobrescribe la versión de
+  Drive tras una edición local posterior; las descargas y subidas comprueban tamaño y md5; los
+  renombrados locales pasan por la vigilancia de actividad sospechosa; se rechazan carpetas que
+  contengan o estén dentro de la caché, configuración, estado o miniaturas de la app.
+- **MCP/D-Bus**: mover una carpeta a Drive (`MoveToDrive`) valida en el servicio que sea visible
+  dentro de la carpeta personal, y no solo en el cliente MCP.
+- **CLI**: `open-pointer` rechaza punteros de más de 64 KiB antes de leerlos.
+- **Seguridad**: dependencias actualizadas (`serde_json` 1.0.157, `url` 2.5.9, `cookie` 0.18.4 y
+  `rustix` 1.1.6); acciones de terceros fijadas a SHA en los workflows y secretos de GeraSync
+  limitados al paso de empaquetado.

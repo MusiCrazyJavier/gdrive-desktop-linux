@@ -139,7 +139,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           version=${GITHUB_REF_NAME#v}
+          notes_src=NOVEDADES.es.md
+          [ -f "$notes_src" ] || notes_src=CHANGELOG.md
           awk -v head="## [$version]" 'index($0, head) == 1 { on = 1; next } /^## \[/ { on = 0 } on' \
-            CHANGELOG.md > notes.md
-          printf '\n%s\n' "Compilação do fork MusiCrazyJavier/gdrive-desktop-linux (es-MX + integração GTK + segurança). Variante gdrive-desktop-linux." >> notes.md
-          gh release create "$GITHUB_REF_NAME" dist/* --title "gdrive-desktop-linux $GITHUB_REF_NAME (fork es-MX)" --notes-file notes.md
+            "$notes_src" > notes.md
+          if [ -s NOVEDADES.es.md ] && [ ! -s notes.md ]; then
+            awk -v head="## [$version]" 'index($0, head) == 1 { on = 1; next } /^## \[/ { on = 0 } on' \
+              CHANGELOG.md > notes.md
+          fi
+          printf '\n%s\n' "Compilación del fork MusiCrazyJavier/gdrive-desktop-linux (es-MX + integración GTK + seguridad). Variante gdrive-desktop-linux." >> notes.md
+          gh release create "$GITHUB_REF_NAME" dist/* --title "gdrive-desktop-linux $GITHUB_REF_NAME — fork en español (México)" --notes-file notes.md
