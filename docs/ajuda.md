@@ -49,6 +49,12 @@ a la papelera del sistema. Si muchos archivos desaparecen de golpe, la carpeta s
 antes. Las carpetas de red no se pueden sincronizar. La pestaña sugiere carpetas comunes (Documentos,
 Imágenes…) para agregar con un clic.
 
+En la misma pestaña, **Carpetas excluidas de la sincronización** (también en **Carpetas conectadas**)
+permite elegir subcarpetas dentro de las carpetas sincronizadas que no deben subirse ni descargarse.
+Los archivos de una carpeta excluida quedan intactos en la computadora; si esa carpeta ya estaba en
+Drive, se mueve a la papelera de Drive (recuperable por 30 días). Quitar la exclusión vuelve a
+sincronizar la carpeta desde cero.
+
 ## Papelera
 
 Borrar un archivo de la carpeta de Drive lo manda a la papelera de Drive, que lo guarda por 30 días.

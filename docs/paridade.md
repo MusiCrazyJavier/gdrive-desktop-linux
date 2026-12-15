@@ -109,6 +109,7 @@ Leyenda: HECHO, PARCIAL, FALTA. Rutas relativas a `crates/`. Resumen general: ha
 | Pestaña "Mi computadora": agregar carpeta | HECHO | `ui/screens/preferences.js` `computerTab`, `AddLocalFolder` |
 | Configurador por carpeta (cuenta, destino, tamaño, conteo) | HECHO | `addFolder` + `CheckLocalFolder` (rechazos con texto propio) |
 | Detener la sincronización con confirmación | HECHO | `folder-actions.js` `stopFolder`; los archivos quedan en ambos lados |
+| Subcarpetas excluidas de la sincronización (`ExcludedFolders`) | HECHO | `gdl-common/src/config.rs`, `gdl-folders/src/sync.rs` (`is_excluded`, barrido y papelera de Drive), `daemon/folders.rs`, `preferences.js`, `home/folders.js`; pruebas `excluded_folder_*` |
 | Fusionar con carpeta existente | HECHO | `AddLocalFolder(merge)` con la carpeta del mismo nombre en "Computadoras/<esta computadora>" |
 | Carpetas XDG sugeridas | HECHO | Paso de carpetas del primer uso, con el tamaño de cada una |
 | Carpetas conectadas bidireccionales (destino "Computadoras") | HECHO | `daemon/folders.rs`, carpetas de apoyo encontradas por `appProperties`; "Computadoras" en el montaje |
@@ -336,6 +337,7 @@ Leyenda: HECHO / PARCIAL / FALTA. Rutas relativas a la raíz del repositorio.
 | UITheme | HECHO | `ui/app.js`, `ui/screens/preferences.js`. |
 | ShowMountPointInSidebar | HECHO | `daemon.rs` `apply_sidebar`, `desktop.rs`. |
 | PromptToBackupDevices | HECHO | `daemon/devices.rs` (`devices_found`). |
+| ExcludedFolders | HECHO | `gdl-folders/src/sync.rs`, `daemon.rs` `preferences_saved`, `daemon/folders.rs` `start_folder`; aplica sin reiniciar y no cuenta en la confirmación de borrado masivo. |
 
 ### 6.17 Servidor MCP
 

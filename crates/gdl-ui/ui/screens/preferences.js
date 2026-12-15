@@ -214,6 +214,7 @@ function computerTab() {
   const noDevices = policyOn('DisableExternalMediaSync');
   ui.folders = el('ul', { class: 'local-folders' });
   ui.suggestions = el('ul', { class: 'list suggested-folders' });
+  ui.excluded = el('ul', { class: 'local-folders excluded-folders' });
   ui.devices = el('ul', { class: 'devices' });
   drawFolders();
   return [
@@ -223,6 +224,18 @@ function computerTab() {
     el('fieldset', { class: 'pref', 'data-key': 'DisableMirroredFolders', disabled },
       el('button', { class: 'tonal add-folder', onclick: pickDir(addFolder) }, t('pref-add-folder')),
       disabled ? el('span', { class: 'meta managed-note' }, t('folder-refused-folders-disabled')) : []),
+    el('h2', {}, t('pref-excluded-folders')),
+    el('p', { class: 'meta' }, t('pref-excluded-folders-text')),
+    ui.excluded,
+    el('fieldset', {
+      class: 'pref',
+      'data-key': 'ExcludedFolders',
+      disabled: form.managed.has('ExcludedFolders'),
+    },
+      el('button', { class: 'tonal add-excluded-folder', onclick: pickDir(addExcludedFolder) },
+        t('pref-add-excluded-folder')),
+      form.managed.has('ExcludedFolders')
+        ? el('span', { class: 'meta managed-note' }, t('pref-managed')) : []),
     el('h2', {}, t('pref-devices')),
     el('fieldset', { class: 'pref', 'data-key': 'DisableExternalMediaSync', disabled: noDevices },
       checkbox('PromptToBackupDevices', 'pref-ask-devices'),
@@ -235,7 +248,41 @@ function computerTab() {
 function drawFolders() {
   ui.folders?.replaceChildren(...folderItems(screen.ctx, computer.folders, computer.accounts.length > 1));
   drawSuggestions();
+  drawExcluded();
   drawDevices();
+}
+
+// As subpastas excluídas (`ExcludedFolders`) fazem parte do formulário: entram no Salvar/Cancelar
+// como as outras preferências.
+function drawExcluded() {
+  const { t } = screen.ctx;
+  const list = excludedList(form.edited.ExcludedFolders);
+  const managed = form.managed.has('ExcludedFolders');
+  ui.excluded?.replaceChildren(...(list.length
+    ? list.map((path) => el('li', { class: 'local-folder', 'data-path': path },
+      el('div', { class: 'field' },
+        el('strong', {}, folderName(path)),
+        el('span', { class: 'path' }, path)),
+      el('button', { class: 'text', disabled: managed, onclick: () => removeExcludedFolder(path) },
+        t('pref-excluded-remove'))))
+    : [el('li', { class: 'empty' }, t('pref-excluded-empty'))]));
+}
+
+function excludedList(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function addExcludedFolder(path) {
+  const list = excludedList(form.edited.ExcludedFolders);
+  if (list.includes(path)) return;
+  set({ ExcludedFolders: [...list, path] });
+  drawExcluded();
+}
+
+function removeExcludedFolder(path) {
+  const list = excludedList(form.edited.ExcludedFolders);
+  set({ ExcludedFolders: list.filter((p) => p !== path) });
+  drawExcluded();
 }
 
 // As pastas do usuário que ainda não sincronizam, cada uma com "Adicionar" (o configurador de

@@ -26,6 +26,7 @@ const EVENTS = {
   'activity-changed': { views: ['activity'] },
   'notifications-changed': { badge: true, views: ['notifications'] },
   'local-folders-changed': { views: ['start', 'folders'] },
+  'preferences-changed': { views: ['folders'] },
   'login-finished': EVERYTHING,
 };
 // Durante a sincronização os eventos chegam várias vezes por segundo: no máximo uma atualização

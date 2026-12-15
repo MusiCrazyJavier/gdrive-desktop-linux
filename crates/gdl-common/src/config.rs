@@ -119,6 +119,7 @@ preferences! {
     "DisableOnboardingDialog" => disable_onboarding_dialog: bool = false;
     "DisableSSLValidation" => disable_ssl_validation: bool = false;
     "DoNotShowNotifications" => do_not_show_notifications: Vec<String> = Vec::new();
+    "ExcludedFolders" => excluded_folders: Vec<String> = Vec::new();
     "MinFreeDiskSpaceKBytes" => min_free_disk_space_kbytes: u64 = 512_000;
     "OpenOfficeFilesInDocs" => open_office_files_in_docs: bool = true;
     "PauseSyncingOnMeteredConnection" => pause_syncing_on_metered_connection: bool = false;
@@ -458,6 +459,24 @@ mod tests {
         .unwrap();
         let (prefs, _) = load_preferences(&paths).unwrap();
         assert!(prefs.pause_syncing_on_metered_connection);
+    }
+
+    #[test]
+    fn excluded_folders_are_read_from_the_user_file() {
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = Paths::for_test(tmp.path());
+        write(
+            &paths.config_dir.join("preferences.toml"),
+            "ExcludedFolders = [\"/home/ana/Documentos/Downloads\", \"Descargas\"]\n",
+        );
+        let (prefs, _) = load_preferences(&paths).unwrap();
+        assert_eq!(
+            prefs.excluded_folders,
+            vec![
+                "/home/ana/Documentos/Downloads".to_owned(),
+                "Descargas".to_owned()
+            ]
+        );
     }
 
     #[test]

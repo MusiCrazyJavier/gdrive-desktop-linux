@@ -118,6 +118,9 @@ pub struct FolderSync {
     is_mount_point: fn(&Path) -> bool,
     screen: Option<Screen>,
     rename_screen: Option<RenameScreen>,
+    /// Subpastas (absolutas ou relativas à raiz do par) que não sobem nem descem. O que já
+    /// estava no Drive vai para a lixeira; o que está no computador fica intacto.
+    excluded_folders: Mutex<Vec<PathBuf>>,
 }
 
 impl FolderSync {
@@ -146,6 +149,7 @@ impl FolderSync {
             is_mount_point: guard::is_mount_point,
             screen: None,
             rename_screen: None,
+            excluded_folders: Mutex::default(),
         }
     }
 
@@ -165,6 +169,42 @@ impl FolderSync {
     pub fn with_rename_screen(mut self, screen: RenameScreen) -> FolderSync {
         self.rename_screen = Some(screen);
         self
+    }
+
+    /// Subpastas fora da sincronização (`ExcludedFolders`).
+    pub fn with_excluded_folders(self, paths: Vec<PathBuf>) -> FolderSync {
+        *self.excluded_folders.lock().unwrap() = paths;
+        self
+    }
+
+    /// Troca as subpastas excluídas e acorda o laço para reconciliar.
+    pub fn set_excluded_folders(&self, paths: Vec<PathBuf>) {
+        let mut current = self.excluded_folders.lock().unwrap();
+        if *current != paths {
+            *current = paths;
+            drop(current);
+            self.wake.notify_one();
+        }
+    }
+
+    /// As exclusões que valem neste par, como caminhos relativos à raiz dele.
+    fn excluded_rel_paths(&self) -> Vec<String> {
+        let local = &self.pair.local;
+        self.excluded_folders
+            .lock()
+            .unwrap()
+            .iter()
+            .filter_map(|p| excluded_rel(p, local).map(str::to_owned))
+            .collect()
+    }
+
+    fn is_excluded(&self, rel: &str) -> bool {
+        let local = &self.pair.local;
+        self.excluded_folders
+            .lock()
+            .unwrap()
+            .iter()
+            .any(|p| excluded_rel(p, local).is_some_and(|ex| inside(rel, ex)))
     }
 
     /// Grava também os documentos Google e os atalhos (o Espelho).
@@ -341,6 +381,8 @@ impl FolderSync {
             .keys()
             .chain(v.remotes.keys())
             .chain(v.bases.keys())
+            .chain(v.links.keys().filter(|rel| self.is_excluded(rel)))
+            .chain(v.link_bases.keys().filter(|rel| self.is_excluded(rel)))
             .cloned()
             .collect();
         let mut plan = vec![];
@@ -352,13 +394,18 @@ impl FolderSync {
             }
         }
         let is_delete = |a: &Action| matches!(a, Action::TrashLocal | Action::TrashRemote);
-        let deletes = plan.iter().filter(|(_, a)| is_delete(a)).count();
+        // Excluir uma pasta nas opções é uma decisão explícita: não entra na trava de exclusão
+        // em massa e é aplicada mesmo quando outra exclusão qualquer espera confirmação.
+        let deletes = plan
+            .iter()
+            .filter(|(rel, a)| is_delete(a) && !self.is_excluded(rel))
+            .count();
         // A confirmação vale para o tanto que o usuário viu, e só uma vez.
         let confirmed = self.deletes_confirmed.swap(0, Ordering::Relaxed);
         let held = guard::is_mass_delete(deletes, v.bases.len()) && deletes as u64 > confirmed;
         if held {
-            // O resto segue; as exclusões esperam o usuário.
-            plan.retain(|(_, a)| !is_delete(a));
+            // O resto segue; as exclusões esperam o usuário (exceto as pastas excluídas nas opções).
+            plan.retain(|(rel, a)| !is_delete(a) || self.is_excluded(rel));
         }
         self.set_state(match held {
             true => PairState::ConfirmDeletes(deletes as u64),
@@ -366,6 +413,11 @@ impl FolderSync {
         })?;
         for (rel, action) in plan {
             if v.gone.as_deref().is_some_and(|g| inside(&rel, g)) {
+                continue;
+            }
+            if self.is_excluded(&rel) && !matches!(action, Action::TrashRemote | Action::ForgetBase)
+            {
+                v.again = true;
                 continue;
             }
             match self.apply(&mut v, &rel, action).await {
@@ -394,7 +446,8 @@ impl FolderSync {
 
     async fn view(&self) -> Result<View> {
         let root = self.pair.local.clone();
-        let locals = tokio::task::spawn_blocking(move || scan(&root))
+        let excluded_rels = self.excluded_rel_paths();
+        let locals = tokio::task::spawn_blocking(move || scan(&root, &excluded_rels))
             .await
             .map_err(io::Error::other)??;
         let (mut remotes, mut links) = (BTreeMap::new(), BTreeMap::new());
@@ -498,9 +551,15 @@ impl FolderSync {
             .map(|(rel, item)| (&item.id, rel))
             .collect();
         for base in v.bases.values() {
+            if self.is_excluded(&base.rel_path) {
+                continue;
+            }
             let Some(&to) = remote_paths.get(&base.item_id) else {
                 continue;
             };
+            if self.is_excluded(to) {
+                continue;
+            }
             let parent_here = to
                 .rsplit_once('/')
                 .is_none_or(|(p, _)| v.locals.get(p).is_some_and(|l| l.is_dir));
@@ -536,6 +595,17 @@ impl FolderSync {
 
     /// O que fazer com um caminho.
     async fn plan(&self, v: &View, rel: &str) -> Result<Action> {
+        if self.is_excluded(rel) {
+            return Ok(
+                if v.remotes.contains_key(rel) || v.links.contains_key(rel) {
+                    Action::TrashRemote
+                } else if v.bases.contains_key(rel) || v.link_bases.contains_key(rel) {
+                    Action::ForgetBase
+                } else {
+                    Action::Nothing
+                },
+            );
+        }
         let local = v.locals.get(rel).copied();
         let remote = v.remotes.get(rel);
         let base = v.bases.get(rel);
@@ -621,10 +691,14 @@ impl FolderSync {
                 self.put(rel, &remote.expect("lado do Drive").id.0, made, None)?;
             }
             Action::TrashRemote => {
-                let r = self
-                    .client
-                    .set_trashed(&remote.expect("lado do Drive").id.0, true)
-                    .await?;
+                let id = remote
+                    .as_ref()
+                    .or_else(|| v.links.get(rel))
+                    .expect("lado do Drive")
+                    .id
+                    .0
+                    .clone();
+                let r = self.client.set_trashed(&id, true).await?;
                 self.remember(r)?;
                 self.forget(v, rel)?;
             }
@@ -878,6 +952,9 @@ impl FolderSync {
             return;
         };
         for (rel, item) in &v.links {
+            if self.is_excluded(rel) {
+                continue;
+            }
             match self.write_link(links, rel, item, v.link_bases.contains_key(rel)) {
                 Ok(true) => report.applied += 1,
                 Ok(false) => {}
@@ -887,7 +964,7 @@ impl FolderSync {
         for rel in v
             .link_bases
             .keys()
-            .filter(|rel| !v.links.contains_key(*rel))
+            .filter(|rel| !v.links.contains_key(*rel) && !self.is_excluded(rel))
         {
             let path = self.path(rel);
             let gone = match std::fs::symlink_metadata(&path) {
@@ -1111,12 +1188,22 @@ impl SessionSlot for KvSession<'_> {
 
 /// Arquivos e pastas sob `root` (sem atalhos simbólicos nem arquivos especiais), pelo caminho
 /// relativo. Uma pasta ilegível falha a varredura: ausente, ela iria para a lixeira do Drive.
-fn scan(root: &Path) -> io::Result<BTreeMap<String, Local>> {
+fn scan(root: &Path, excluded_rels: &[String]) -> io::Result<BTreeMap<String, Local>> {
     let mut out = BTreeMap::new();
     let walker = walkdir::WalkDir::new(root)
         .min_depth(1)
         .into_iter()
-        .filter_entry(|e| e.file_name().to_str().is_some_and(|n| !ignored(n)));
+        .filter_entry(|e| {
+            if !e.file_name().to_str().is_some_and(|n| !ignored(n)) {
+                return false;
+            }
+            if let Some(rel) = e.path().strip_prefix(root).ok().and_then(Path::to_str)
+                && excluded_rels.iter().any(|ex| inside(rel, ex))
+            {
+                return false;
+            }
+            true
+        });
     for entry in walker {
         let entry = entry?;
         let kind = entry.file_type();
@@ -1177,6 +1264,18 @@ fn remote_side(item: &Item) -> Side {
 
 fn last(rel: &str) -> &str {
     rel.rsplit_once('/').map_or(rel, |(_, name)| name)
+}
+
+/// A exclusão `path` como caminho relativo à raiz `local` do par; `None` se for vazia (a própria
+/// raiz) ou estiver fora dele.
+fn excluded_rel<'a>(path: &'a Path, local: &Path) -> Option<&'a str> {
+    let rel = if path.is_absolute() {
+        path.strip_prefix(local).ok()?.to_str()?
+    } else {
+        path.to_str()?
+    };
+    let rel = rel.trim_matches('/');
+    (!rel.is_empty()).then_some(rel)
 }
 
 /// `rel` é `dir` ou está abaixo dele.
@@ -1961,6 +2060,60 @@ mod tests {
             "a edição local não pode sobrescrever o original do Drive"
         );
         assert_eq!(w.read("a.txt"), b"local 2");
+    }
+
+    #[tokio::test]
+    async fn excluded_folder_is_skipped_and_trashed_on_drive_if_already_synced() {
+        let w = World::new().await;
+        w.write("manter/ok.txt", b"ok");
+        w.write("excluir/segredo.txt", b"segredo");
+        w.reconcile().await;
+
+        assert_eq!(w.fake.find_live("ok.txt").len(), 1);
+        assert_eq!(w.fake.find_live("excluir").len(), 1);
+        assert_eq!(w.fake.find_live("segredo.txt").len(), 1);
+
+        let sync = w
+            .sync_with(8)
+            .with_excluded_folders(vec![w.local.join("excluir")]);
+        w.refresh().await;
+        sync.reconcile().await.unwrap();
+
+        assert_eq!(w.fake.find_live("ok.txt").len(), 1, "o resto permanece");
+        assert!(
+            w.fake.find_live("excluir").is_empty(),
+            "a pasta excluída foi removida do Drive"
+        );
+        assert!(
+            w.local.join("excluir/segredo.txt").exists(),
+            "continua intacta no computador"
+        );
+        // O que aparece depois na pasta excluída não sobe.
+        w.write("excluir/novo.txt", b"novo");
+        w.refresh().await;
+        sync.reconcile().await.unwrap();
+        assert!(w.fake.find_live("novo.txt").is_empty());
+        assert!(w.local.join("excluir/novo.txt").exists());
+    }
+
+    #[tokio::test]
+    async fn excluded_folder_skips_mass_delete_confirmation() {
+        let w = World::new().await;
+        for i in 0..30 {
+            w.write(&format!("excluir/f{i}.txt"), b"x");
+        }
+        w.reconcile().await;
+        assert_eq!(w.fake.find_live("f0.txt").len(), 1);
+
+        let sync = w
+            .sync_with(8)
+            .with_excluded_folders(vec![w.local.join("excluir")]);
+        w.refresh().await;
+        let report = sync.reconcile().await.unwrap();
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert_eq!(sync.state().unwrap(), gdl_store::folders::PairState::Active);
+        assert!(w.fake.find_live("excluir").is_empty());
+        assert!(w.local.join("excluir/f0.txt").exists());
     }
 
     #[tokio::test]
