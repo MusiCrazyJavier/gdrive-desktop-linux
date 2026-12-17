@@ -868,8 +868,11 @@ impl Daemon {
         Ok(())
     }
 
-    /// Desmonta e para o motor (o serviço está saindo).
+    /// Desmonta e para o motor (o serviço está saindo). Durante a parada o estado continua
+    /// "conectando" e não "sem conta": uma consulta da bandeja nesse instante não pode abrir o
+    /// primeiro uso nem trocar a conta por "sem login".
     pub async fn shutdown(&self) {
+        self.resuming.store(true, Ordering::Relaxed);
         self.stop_all_accounts(SHUTDOWN_LIMIT).await;
     }
 

@@ -506,6 +506,18 @@ async fn status_reports_state_and_syncing_count() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn status_while_shutting_down_is_starting_not_signed_out() {
+    let h = Harness::new().await;
+    h.logged_in().await;
+    status_until(&h, "sincronizado", |s| s.state == "synced").await;
+
+    h.daemon.shutdown().await;
+    let status = h.proxy.status("").await.unwrap();
+    assert_eq!(status.state, "starting", "{status:?}");
+    assert_eq!(status.account, "");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn first_index_shows_account_and_items_read() {
     use futures_util::StreamExt;
 
