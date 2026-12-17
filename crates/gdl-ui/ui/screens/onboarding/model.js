@@ -85,12 +85,13 @@ export function loginFailure(error) {
 }
 
 // As linhas do passo Resumo, como `[rótulo, valor]`; o valor é texto ou `[chave]` traduzível.
-export function summaryRows({ email, mirror, mount, folders }) {
+export function summaryRows({ email, mirror, mount, folders, excluded = [] }) {
   return [
     ['onboarding-summary-account', email],
     ['onboarding-summary-mode', [mirror ? 'onboarding-summary-mirror' : 'onboarding-summary-stream']],
     ['onboarding-summary-mount', mount],
     ['onboarding-summary-folders', folders.length ? folders.join('\n') : ['onboarding-summary-no-folders']],
+    ['onboarding-summary-excluded', excluded.length ? excluded.join('\n') : ['onboarding-summary-no-excluded']],
   ];
 }
 

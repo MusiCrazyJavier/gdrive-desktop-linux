@@ -5,6 +5,13 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.11] - 2026-12-17
+
+### Corrigido
+
+- **Resumo do primeiro uso**: a tela final agora mostra também as **subpastas excluídas** escolhidas
+  antes de sincronizar (ou «Nenhuma» se não houver), além das pastas do computador.
+
 ## [1.4.10] - 2026-12-17
 
 ### Adicionado

@@ -1,5 +1,12 @@
 # Novedades
 
+## [1.4.11] - 2026-12-17
+
+### Corregido
+
+- **Resumen del primer uso**: la pantalla final ahora muestra también las **subcarpetas excluidas**
+  elegidas antes de sincronizar (o «Ninguna» si no hay), además de las carpetas de la computadora.
+
 ## [1.4.10] - 2026-12-17
 
 ### Añadido

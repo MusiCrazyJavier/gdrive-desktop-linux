@@ -329,18 +329,22 @@ const STEPS = {
     ];
   },
 
-  // O que foi escolhido: conta, modo, pasta do Drive e pastas do computador (as marcadas já foram
-  // adicionadas ao continuar no passo delas).
+  // O que foi escolhido: conta, modo, pasta do Drive, pastas do computador e subpastas excluídas
+  // (as pastas marcadas já foram adicionadas ao continuar no passo delas).
   summary({ api, t }) {
     const list = el('dl', { class: 'summary' });
-    screen.summary ??= Promise.all([api.call('status'), api.call('mirror'), api.call('local_folders')]);
+    screen.summary ??= Promise.all([
+      api.call('status'), api.call('mirror'), api.call('local_folders'), api.call('preferences'),
+    ]);
     screen.summary
-      .then(([status, mirror, folders]) => {
+      .then(([status, mirror, folders, prefs]) => {
+        const excluded = excludedList(prefValue(prefs, 'ExcludedFolders', []));
         const rows = summaryRows({
           email: status.account,
           mirror: Boolean(mirror),
           mount: mirror || status.mount_point,
           folders: folders.filter((f) => f.account === status.account).map((f) => f.path),
+          excluded,
         });
         list.replaceChildren(...rows.flatMap(([label, value]) =>
           [el('dt', {}, t(label)), el('dd', {}, Array.isArray(value) ? t(...value) : value)]));

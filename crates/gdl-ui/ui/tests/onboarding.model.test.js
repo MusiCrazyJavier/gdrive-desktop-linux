@@ -216,17 +216,25 @@ test('todo motivo do serviço vira o texto do erro; outro texto (a recusa da pol
   assert.deepEqual(loginFailure('tempo esgotado'), ['onboarding-login-failed', { error: 'tempo esgotado' }]);
 });
 
-test('o resumo mostra conta, modo, pasta do Drive e as pastas escolhidas', () => {
-  const rows = summaryRows({ email: 'eu@example.com', mirror: false, mount: '/home/eu/Google Drive', folders: ['/home/eu/Fotos'] });
+test('o resumo mostra conta, modo, pasta do Drive, pastas escolhidas e exclusões', () => {
+  const rows = summaryRows({
+    email: 'eu@example.com',
+    mirror: false,
+    mount: '/home/eu/Google Drive',
+    folders: ['/home/eu/Fotos'],
+    excluded: ['/home/eu/Fotos/privado'],
+  });
   assert.deepEqual(rows, [
     ['onboarding-summary-account', 'eu@example.com'],
     ['onboarding-summary-mode', ['onboarding-summary-stream']],
     ['onboarding-summary-mount', '/home/eu/Google Drive'],
     ['onboarding-summary-folders', '/home/eu/Fotos'],
+    ['onboarding-summary-excluded', '/home/eu/Fotos/privado'],
   ]);
-  const none = summaryRows({ email: 'eu@example.com', mirror: true, mount: '/m', folders: [] });
+  const none = summaryRows({ email: 'eu@example.com', mirror: true, mount: '/m', folders: [], excluded: [] });
   assert.deepEqual(none[1], ['onboarding-summary-mode', ['onboarding-summary-mirror']]);
   assert.deepEqual(none[3], ['onboarding-summary-folders', ['onboarding-summary-no-folders']]);
+  assert.deepEqual(none[4], ['onboarding-summary-excluded', ['onboarding-summary-no-excluded']]);
 });
 
 test('slowLogin depois de 60 s esperando o navegador', () => {
