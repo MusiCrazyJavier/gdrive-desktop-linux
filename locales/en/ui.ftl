@@ -523,6 +523,8 @@ errors-count = { $count ->
     [one] 1 item
    *[other] { $count } items
 }
+error-category-held = Files held by suspicious activity
+error-category-held-text = They will upload when you resume syncing or recognize the activity.
 error-category-quota = Storage full
 error-category-quota-text = Free up space in Google Drive or get more storage: uploads resume afterwards.
 error-category-upload-limit = Daily upload limit reached

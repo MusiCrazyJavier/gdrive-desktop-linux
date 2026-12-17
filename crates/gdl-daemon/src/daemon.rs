@@ -1745,20 +1745,16 @@ impl Daemon {
         }
         let mut summaries = Vec::with_capacity(listed.len());
         let mut accounts = Vec::with_capacity(listed.len());
-        let mut suspicious_flags = Vec::with_capacity(listed.len());
         for (email, mount_point, engine, folders) in listed {
             let mut summary = engine.summary().map_err(failed)?;
             summary.errors += folders.failure_count();
-            let suspicious = engine.suspicious_paused();
             accounts.push(AccountSummary {
                 email,
                 mount_point: mount_point.display().to_string(),
                 state: summary.state().as_str().into(),
                 pending_uploads: summary.pending_uploads,
                 errors: summary.errors,
-                suspicious,
             });
-            suspicious_flags.push(suspicious);
             summaries.push(summary);
         }
         let index = match account {
@@ -1799,7 +1795,6 @@ impl Daemon {
             errors: total(|s| s.errors),
             accounts,
             can_add_account,
-            suspicious: suspicious_flags[index],
         })
     }
 
@@ -1887,6 +1882,19 @@ impl Daemon {
                 category: f.category.as_str().into(),
                 message: f.message,
             });
+        // Envios segurados pela atividade suspeita: aparecem na lista própria (não contam como
+        // erros no estado), com as mesmas ações de abrir a pasta e tentar de novo.
+        let held = account
+            .runners
+            .held()
+            .into_iter()
+            .map(|(pair, path, rel)| SyncErrorItem {
+                item_id: folder_error_id(pair, &rel),
+                name: crate::file_name(&path),
+                path: path.display().to_string(),
+                category: "held".into(),
+                message: String::new(),
+            });
         Ok(errors
             .into_iter()
             .map(|e| {
@@ -1908,6 +1916,7 @@ impl Daemon {
                 }
             })
             .chain(folders)
+            .chain(held)
             .collect())
     }
 
@@ -2062,6 +2071,12 @@ impl Daemon {
         }
     }
 
+    /// A conta `account` está com as subidas pausadas por atividade suspeita.
+    pub async fn suspicious_activity(&self, account: &str) -> Result<bool, ServiceError> {
+        let engine = self.account_engine(account).await?;
+        Ok(engine.suspicious_paused())
+    }
+
     /// "Reconheço esta atividade": tira a pausa por atividade suspeita da conta e silencia o
     /// aviso por 1 h; os envios segurados seguem na hora. A pausa do usuário continua.
     pub async fn recognize_activity(&self, account: &str) -> Result<(), ServiceError> {
@@ -2206,8 +2221,8 @@ impl Daemon {
             let account = self.folder_account(account).await?;
             let not_found = || ServiceError::NotFound(item_id.into());
             let sync = account.runners.get(pair).ok_or_else(not_found)?;
-            // Só um caminho da lista de falhas do par: nada fora da pasta dele.
-            if !sync.has_failed(rel) {
+            // Só um caminho da lista de falhas ou de segurados do par: nada fora da pasta dele.
+            if !sync.has_failed(rel) && !sync.has_held(rel) {
                 return Err(not_found());
             }
             let path = sync.pair().local.join(rel);

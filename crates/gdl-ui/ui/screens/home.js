@@ -180,7 +180,8 @@ async function updateStatus() {
   } else if (shown && shown !== status.account) {
     status = await api.call('status');
   }
-  home.status = shownStatus(status);
+  const suspicious = await api.call('suspicious_activity').catch(() => false);
+  home.status = { ...shownStatus(status), suspicious };
   updateHeader();
 }
 

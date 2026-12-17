@@ -523,6 +523,8 @@ errors-count = { $count ->
     [one] 1 elemento
    *[other] { $count } elementos
 }
+error-category-held = Archivos en espera por actividad sospechosa
+error-category-held-text = Se subirán cuando reanudes la sincronización o reconozcas la actividad.
 error-category-quota = Almacenamiento lleno
 error-category-quota-text = Libera espacio en Google Drive u obtén más almacenamiento: las subidas se reanudan después.
 error-category-upload-limit = Se alcanzó el límite diario de subidas

@@ -30,7 +30,7 @@ export const needsSignIn = (state) => state === 'needs-sign-in';
 // o cabeçalho mostra o da própria conta.
 export function shownStatus(status) {
   const own = status.accounts.find((a) => a.email === status.account);
-  return own ? { ...status, state: own.state, suspicious: own.suspicious ?? status.suspicious } : status;
+  return own ? { ...status, state: own.state } : status;
 }
 
 // O que o menu da conta lista: as outras contas (a mostrada tem o cartão) e se cabe mais uma.

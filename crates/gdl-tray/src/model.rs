@@ -184,9 +184,12 @@ impl TrayView {
         self
     }
 
-    /// O serviço não respondeu: como sem login, mais "Iniciar o serviço".
+    /// O serviço não respondeu: como sem login, mais "Iniciar o serviço". O clique tenta subir o
+    /// serviço em vez de abrir o primeiro uso (a conta guardada pode estar lá).
     pub fn service_down(i18n: &I18n) -> TrayView {
-        signed_out(i18n, "tray-no-service", true)
+        let mut view = signed_out(i18n, "tray-no-service", true);
+        view.click = Action::StartService;
+        view
     }
 
     pub fn animated(&self) -> bool {
@@ -362,6 +365,11 @@ mod tests {
         let down = TrayView::service_down(&i18n);
         assert_eq!(labels(&down)[0], "Iniciar o serviço");
         assert_eq!(down.icon_at(0), "gdl-signed-out");
+        assert_eq!(
+            down.click,
+            Action::StartService,
+            "serviço fora do ar não abre o primeiro uso"
+        );
     }
 
     #[test]

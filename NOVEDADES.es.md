@@ -1,5 +1,19 @@
 # Novedades
 
+## [1.4.14] - 2026-12-17
+
+### Corregido
+
+- **Bandeja atascada tras actualizar (el primer uso se reabría solo)**: la bandeja anterior no
+  podía leer el `Status` con el campo nuevo y mostraba «servicio sin conexión»; al hacer clic se
+  abría el primer uso y volvía a abrirse cada vez que se cerraba. `Status` vuelve a ser compatible
+  con versiones anteriores, la bandeja comprueba la versión del servicio aunque falle el estado y,
+  sin servicio, el clic intenta iniciar el servicio en vez de abrir el primer uso.
+- **Lista de archivos retenidos**: los archivos retenidos por la vigilancia de actividad
+  sospechosa vuelven a aparecer en la lista de errores, en su propio grupo («Archivos retenidos»),
+  sin contar como errores en el estado; abren la carpeta, se pueden reintentar y desaparecen al
+  reanudar la sincronización.
+
 ## [1.4.13] - 2026-12-17
 
 ### Corregido

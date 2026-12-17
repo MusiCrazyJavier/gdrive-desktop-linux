@@ -3157,14 +3157,14 @@ async fn encrypted_burst_pauses_and_can_be_recognized() {
             "allow-sync"
         ]
     );
-    let status = h.proxy.status("").await.unwrap();
-    assert!(status.paused && status.suspicious);
+    assert!(h.proxy.status("").await.unwrap().paused);
+    assert!(h.proxy.suspicious_activity("").await.unwrap());
 
     h.daemon
         .on_desktop_action(note.id, "recognize-activity")
         .await;
-    let status = h.proxy.status("").await.unwrap();
-    assert!(!status.paused && !status.suspicious);
+    assert!(!h.proxy.status("").await.unwrap().paused);
+    assert!(!h.proxy.suspicious_activity("").await.unwrap());
 }
 
 /// O histórico guarda os três botões do aviso de atividade suspeita e a ação extra funciona
@@ -3191,15 +3191,19 @@ async fn suspicious_activity_history_offers_and_runs_the_extra_actions() {
         ["review-activity", "recognize-activity", "allow-sync"]
     );
     assert!(note.actions.iter().all(|a| a.label.len() > 5));
-    assert!(h.proxy.status("").await.unwrap().suspicious);
+    assert!(h.proxy.suspicious_activity("").await.unwrap());
 
     h.proxy
         .invoke_notification_action(note.id, "recognize-activity")
         .await
         .unwrap();
-    let status = h.proxy.status("").await.unwrap();
-    assert!(!status.paused && !status.suspicious);
-    assert_eq!(status.errors, 0, "nada de erro em massa por envio segurado");
+    assert!(!h.proxy.status("").await.unwrap().paused);
+    assert!(!h.proxy.suspicious_activity("").await.unwrap());
+    assert_eq!(
+        h.proxy.status("").await.unwrap().errors,
+        0,
+        "nada de erro em massa por envio segurado"
+    );
 }
 
 /// Pausa por atividade suspeita numa pasta do computador: os envios segurados não viram erros e,
@@ -3217,10 +3221,11 @@ async fn resume_wakes_folder_uploads_held_by_suspicious_activity() {
 
     poll_until(
         "pasta pausada por atividade suspeita",
-        || h.proxy.status(""),
-        |s| s.suspicious && s.paused,
+        || h.proxy.suspicious_activity(""),
+        |s| *s,
     )
     .await;
+    assert!(h.proxy.status("").await.unwrap().paused);
     wait_until("comparação terminou", || {
         h.fake.find_live("doc8.txt").len() == 1
     })
@@ -3236,6 +3241,15 @@ async fn resume_wakes_folder_uploads_held_by_suspicious_activity() {
         h.fake.find_live("doc9.txt").is_empty(),
         "o vigésimo arquivo ficou segurado"
     );
+    // A lista de erros mostra os segurados numa categoria própria, fora da contagem de erros.
+    let listed = h.proxy.errors("").await.unwrap();
+    let held: Vec<_> = listed.iter().filter(|e| e.category == "held").collect();
+    assert_eq!(held.len(), 1, "{listed:?}");
+    assert_eq!(held[0].name, "doc9.txt");
+    assert!(
+        held[0].item_id.starts_with("folder:") && !held[0].item_id.is_empty(),
+        "abre a pasta e tenta de novo como os outros erros"
+    );
 
     h.proxy.resume().await.unwrap();
 
@@ -3243,8 +3257,15 @@ async fn resume_wakes_folder_uploads_held_by_suspicious_activity() {
         h.fake.find_live("doc9.txt").len() == 1
     })
     .await;
+    poll_until(
+        "lista de segurados vazia",
+        || h.proxy.errors(""),
+        |errors| errors.iter().all(|e| e.category != "held"),
+    )
+    .await;
+    assert!(!h.proxy.suspicious_activity("").await.unwrap());
     let status = h.proxy.status("").await.unwrap();
-    assert!(!status.suspicious && !status.paused && status.errors == 0);
+    assert!(!status.paused && status.errors == 0);
 }
 
 /// O sinal `ActionInvoked` chega a todos os clientes D-Bus: o clique num aviso de outro app (ID que
@@ -3351,8 +3372,8 @@ async fn resume_from_another_note_keeps_the_suspicious_pause() {
     );
 
     h.proxy.allow_sync("").await.unwrap();
-    let status = h.proxy.status("").await.unwrap();
-    assert!(!status.paused && !status.suspicious);
+    assert!(!h.proxy.status("").await.unwrap().paused);
+    assert!(!h.proxy.suspicious_activity("").await.unwrap());
 }
 
 /// Os avisos que dá para desligar trazem "Não mostrar de novo", que desliga a família.

@@ -54,15 +54,17 @@ export async function render(root, ctx) {
 // Relê os erros e redesenha, se mudaram (redesenhar fecharia o menu aberto de um item).
 async function load(force = false) {
   const { api, t } = screen.ctx;
-  const [errors, status] = await Promise.all([api.call('errors'), api.call('status')]);
+  const [errors, status, suspicious] = await Promise.all([
+    api.call('errors'), api.call('status'), api.call('suspicious_activity').catch(() => false),
+  ]);
   const others = otherAccountErrors(status.accounts, status.account);
-  const shown = JSON.stringify([errors, others]);
+  const shown = JSON.stringify([errors, others, suspicious]);
   if (!force && shown === screen.shown) return;
   screen.shown = shown;
   const groups = groupErrors(errors);
   screen.main.replaceChildren(
     ...others.map(otherAccount),
-    ...(status.suspicious ? [suspiciousBanner(status)] : []),
+    ...(suspicious ? [suspiciousBanner(status)] : []),
     ...(groups.length ? groups.map(group) : [el('p', { class: 'empty' }, t('errors-empty'))]),
   );
 }

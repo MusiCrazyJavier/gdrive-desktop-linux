@@ -5,6 +5,20 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.14] - 2026-12-17
+
+### Corrigido
+
+- **Bandeja presa após atualizar (primeiro uso reabria sozinho)**: a bandeja antiga não conseguia
+  ler o `Status` com o campo novo e mostrava «serviço fora do ar»; o clique abria o primeiro uso
+  e ele voltava a cada fechamento. O `Status` voltou a ser compatível com versões anteriores, a
+  bandeja confere a versão do serviço mesmo quando o estado falha e, sem serviço, o clique tenta
+  subir o serviço em vez de abrir o primeiro uso.
+- **Lista de arquivos segurados**: os arquivos retidos pela vigilância de atividade suspeita
+  voltam a aparecer na lista de erros, num grupo próprio («Arquivos segurados»), sem contar como
+  erros no estado; abrem a pasta, podem ser tentados de novo e somem quando a sincronização
+  retoma.
+
 ## [1.4.13] - 2026-12-17
 
 ### Corrigido

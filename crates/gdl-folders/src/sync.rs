@@ -60,6 +60,9 @@ pub struct Report {
     pub applied: usize,
     /// Caminhos que falharam na última passada, com o erro; os outros seguem.
     pub failed: Vec<Failure>,
+    /// Caminhos segurados pela vigilância de atividade suspeita (não são erros: sobem quando a
+    /// pausa sair).
+    pub held: Vec<String>,
     /// Itens locais que foram para a lixeira do sistema porque saíram do Drive.
     pub trashed: usize,
 }
@@ -115,6 +118,8 @@ pub struct FolderSync {
     newly_synced: Mutex<Vec<String>>,
     /// Os caminhos que falharam na última comparação (emblema de erro e lista de erros).
     failed: Mutex<BTreeMap<String, Failure>>,
+    /// Os caminhos segurados pela vigilância de atividade suspeita na última comparação.
+    held: Mutex<BTreeSet<String>>,
     /// Avisa que `newly_synced` deixou de estar vazio.
     synced_notify: tokio::sync::Notify,
     links: Option<Links>,
@@ -152,6 +157,7 @@ impl FolderSync {
             trashed: tokio::sync::watch::Sender::new(0),
             newly_synced: Mutex::default(),
             failed: Mutex::default(),
+            held: Mutex::default(),
             synced_notify: tokio::sync::Notify::new(),
             links: None,
             is_mount_point: guard::is_mount_point,
@@ -325,6 +331,16 @@ impl FolderSync {
         self.failed.lock().unwrap().len()
     }
 
+    /// `rel` está segurado pela vigilância de atividade suspeita.
+    pub fn has_held(&self, rel: &str) -> bool {
+        self.held.lock().unwrap().contains(rel)
+    }
+
+    /// Os caminhos segurados pela vigilância de atividade suspeita, em ordem.
+    pub fn held(&self) -> Vec<String> {
+        self.held.lock().unwrap().iter().cloned().collect()
+    }
+
     /// Avisa quando a lista de caminhos com falha muda (contagem ou quais).
     pub fn failure_changes(&self) -> tokio::sync::watch::Receiver<u64> {
         self.failures_changed.subscribe()
@@ -359,6 +375,16 @@ impl FolderSync {
             self.failures_changed.send_modify(|n| *n += 1);
         }
         self.emblems_changed(changed);
+    }
+
+    /// Guarda os caminhos segurados agora (a lista própria, fora dos erros).
+    fn remember_held(&self, report: &Report) {
+        let now: BTreeSet<String> = report.held.iter().cloned().collect();
+        let mut held = self.held.lock().unwrap();
+        if *held != now {
+            *held = now;
+            self.failures_changed.send_modify(|n| *n += 1);
+        }
     }
 
     /// Avisa quem redesenha os emblemas (`take_synced`).
@@ -401,6 +427,7 @@ impl FolderSync {
         let mut report = Report::default();
         for _ in 0..MAX_PASSES {
             report.failed.clear();
+            report.held.clear();
             match self.pass(&mut report).await {
                 Ok(true) => {}
                 Ok(false) => break,
@@ -422,6 +449,7 @@ impl FolderSync {
             self.trashed.send_modify(|total| *total += report.trashed);
         }
         self.remember_failed(&report);
+        self.remember_held(&report);
         Ok(report)
     }
 
@@ -492,6 +520,7 @@ impl FolderSync {
         // tenta de novo. Listar milhares de caminhos "segurados" enchia a lista de erros.
         if matches!(e, SyncError::Held) {
             tracing::debug!(pair = self.pair.id, rel, "envio segurado pela vigia");
+            report.held.push(rel);
             return;
         }
         tracing::warn!(pair = self.pair.id, rel, "falha ao sincronizar: {e}");

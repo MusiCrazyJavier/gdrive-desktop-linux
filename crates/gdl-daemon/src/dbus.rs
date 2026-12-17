@@ -132,6 +132,10 @@ impl Service {
         self.daemon.allow_sync(account).await
     }
 
+    async fn suspicious_activity(&self, account: &str) -> Result<bool, ServiceError> {
+        self.daemon.suspicious_activity(account).await
+    }
+
     async fn list_lost_and_found(&self, account: &str) -> Result<Vec<String>, ServiceError> {
         self.daemon.lost_and_found(account).await
     }

@@ -104,9 +104,6 @@ pub struct AccountSummary {
     pub pending_uploads: u32,
     /// Erros desta conta (a lista de erros aponta os das outras).
     pub errors: u32,
-    /// Subidas pausadas por atividade suspeita nesta conta, até o usuário decidir.
-    #[serde(default)]
-    pub suspicious: bool,
 }
 
 /// Resposta de `Status`; sem conta conectada, tudo vazio. Os campos são os da conta pedida
@@ -138,9 +135,6 @@ pub struct Status {
     /// Cabe mais uma conta: menos de 4 e sem `DisableAddAccount` (esta só vale a partir da
     /// primeira conta).
     pub can_add_account: bool,
-    /// A conta pedida está com as subidas pausadas por atividade suspeita.
-    #[serde(default)]
-    pub suspicious: bool,
 }
 
 /// Resposta de `UpdateInfo`: a versão nova oferecida e onde está a atualização.
@@ -583,6 +577,8 @@ pub trait Service {
     fn recognize_activity(&self, account: &str) -> Result<(), ServiceError>;
     /// "Permitir a sincronização": desfaz a pausa por atividade suspeita da conta.
     fn allow_sync(&self, account: &str) -> Result<(), ServiceError>;
+    /// A conta está com as subidas pausadas por atividade suspeita.
+    fn suspicious_activity(&self, account: &str) -> Result<bool, ServiceError>;
     fn list_lost_and_found(&self, account: &str) -> Result<Vec<String>, ServiceError>;
     fn offline_summary(&self, account: &str) -> Result<OfflineSummary, ServiceError>;
     /// Os arquivos off-line: com `folder_id` vazio, os fixados mais altos; numa pasta, o que

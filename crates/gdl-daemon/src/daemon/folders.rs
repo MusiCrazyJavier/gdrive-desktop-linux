@@ -152,6 +152,25 @@ impl Runners {
             .collect()
     }
 
+    /// O que está segurado pela vigilância de atividade suspeita nos pares que rodam: o par, o
+    /// caminho completo e o relativo (para a lista da tela de erros, fora da contagem de erros).
+    pub(super) fn held(&self) -> Vec<(i64, PathBuf, String)> {
+        let syncs: Vec<_> = self
+            .lock()
+            .iter()
+            .map(|(id, (sync, ..))| (*id, sync.clone()))
+            .collect();
+        syncs
+            .into_iter()
+            .flat_map(|(id, sync)| {
+                let root = sync.pair().local.clone();
+                sync.held()
+                    .into_iter()
+                    .map(move |rel| (id, root.join(&rel), rel))
+            })
+            .collect()
+    }
+
     /// Quantos caminhos não sincronizaram nos pares que rodam.
     pub(super) fn failure_count(&self) -> u32 {
         self.lock()

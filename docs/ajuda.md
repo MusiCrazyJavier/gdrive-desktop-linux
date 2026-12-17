@@ -125,8 +125,9 @@ minuto), o se renombran a extensiones de archivo cifrado como `.locked`, la app 
 la cuenta y avisa. Las versiones anteriores siguen en Drive. **Revisar** abre la lista de errores,
 **Reconozco esta actividad** reanuda y no vuelve a avisar en una hora (por ejemplo, cuando tú mismo
 estás cifrando archivos) y **Permitir la sincronización** reanuda. Los mismos botones están en la
-tarjeta de Inicio y en la lista de errores mientras la pausa siga activa. Las fotos, videos, `.zip`
-y otros formatos ya comprimidos no cuentan.
+tarjeta de Inicio y en la lista de errores mientras la pausa siga activa; en esa lista, los
+archivos retenidos aparecen en su propio grupo, sin contar como errores, y desaparecen al reanudar.
+Las fotos, videos, `.zip` y otros formatos ya comprimidos no cuentan.
 
 ## Elementos recuperados
 

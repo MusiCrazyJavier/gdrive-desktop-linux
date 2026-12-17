@@ -227,18 +227,7 @@ test('notificationActions: a ação do aviso e, nas famílias ligadas que dá pa
   assert.equal(notificationActionLabel(legacy, 'allow-sync', t), 'Permitir sincronização');
 });
 
-test('shownStatus: a atividade suspeita vem da conta mostrada', () => {
-  const both = {
-    account: 'a@x.com',
-    state: 'error',
-    accounts: [
-      { email: 'a@x.com', state: 'paused', suspicious: false },
-      { email: 'b@x.com', state: 'paused', suspicious: true },
-    ],
-  };
-  assert.equal(shownStatus(both).suspicious, false);
-  assert.equal(shownStatus({ ...both, account: 'b@x.com' }).suspicious, true);
-});
+
 
 test('statusRedrawsView: a visão aberta dá lugar ao aviso quando a conta sai, e volta quando ela entra', () => {
   // Desconectar com "Arquivos off-line" aberto deixava a lista da conta que saiu na tela.

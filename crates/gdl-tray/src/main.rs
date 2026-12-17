@@ -152,17 +152,17 @@ impl App {
             self.service.verbose_logging(),
             self.service.update_info()
         );
-        // Ao achar o serviço (na partida e quando ele volta, numa atualização), confere a versão.
-        let came_back = self.status.is_none() && status.is_ok();
-        self.status = status.ok();
-        if came_back
-            && let Ok(version) = self.service.service_version().await
+        // Confere a versão do serviço mesmo quando `Status` não pôde ser lido (um serviço de
+        // outra versão pode ter mudado o contrato): sem isso a bandeja ficava presa mostrando
+        // "serviço fora do ar" e o clique abria o primeiro uso.
+        if let Ok(version) = self.service.service_version().await
             && outdated_for(&version)
         {
             tracing::info!(versao = %version, "o serviço foi atualizado; reiniciando a bandeja");
             self.restart = Some(version);
             return;
         }
+        self.status = status.ok();
         let verbose = verbose.unwrap_or(false);
         let signed_out = self.status.as_ref().is_some_and(is_signed_out);
         let view = match &self.status {
