@@ -5,6 +5,15 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.15] - 2026-12-17
+
+### Corrigido
+
+- **Bandeja e janela fecham e reabrem sozinhas após atualizar**: as duas conferem a versão do
+  serviço em cada tique do relógio, mesmo quando o estado não muda ou falha; ao detectar o
+  programa novo, a bandeja é trocada e a janela fecha e reabre as telas que estavam abertas. Não
+  fica mais uma instância antiga presa abrindo o primeiro uso depois da atualização.
+
 ## [1.4.14] - 2026-12-17
 
 ### Corrigido

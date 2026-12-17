@@ -368,10 +368,13 @@ impl Bridge {
                     if !self.is_up() {
                         let _ = self.call("status", Value::Null).await;
                     }
+                    // Confere a versão em todo tique, mesmo sem uma chamada nova: depois de uma
+                    // atualização a janela fecha e reabre no programa novo sozinha, ainda que o
+                    // contrato de `Status` tenha mudado ou o sinal de queda não chegue.
+                    if let Some(version) = self.outdated_service().await {
+                        on_outdated(version);
+                    }
                     if self.returned.swap(false, Ordering::Relaxed) {
-                        if let Some(version) = self.outdated_service().await {
-                            on_outdated(version);
-                        }
                         emit("service-up", Value::Null);
                     }
                 }
@@ -648,6 +651,35 @@ mod tests {
         let bus = PrivateBus::start();
         let alone = Bridge::new(&bus.connect().await).await.unwrap();
         assert_eq!(alone.outdated_service().await, None, "sem serviço");
+    }
+
+    /// Mesmo com a ponte já no ar e sem uma chamada nova, o relógio percebe que o serviço é de
+    /// outra versão e pede a troca da janela (é o que faz a atualização fechar e reabrir sozinha).
+    #[tokio::test]
+    async fn watch_notices_an_outdated_service_on_tick() {
+        let bus = PrivateBus::start();
+        let bridge = Arc::new(Bridge::new(&bus.connect().await).await.unwrap());
+        let service = bus.connect().await;
+        service
+            .object_server()
+            .at(OBJECT_PATH, FakeService)
+            .await
+            .unwrap();
+        service.request_name(BUS_NAME).await.unwrap();
+        assert!(bridge.call("status", Value::Null).await.is_err());
+        assert!(bridge.is_up(), "o erro de negócio não derruba a ponte");
+
+        let (outdated_tx, mut outdated) = tokio::sync::mpsc::unbounded_channel();
+        let emit: Emit = Arc::new(|_, _| {});
+        tokio::spawn(
+            bridge
+                .clone()
+                .watch(Duration::from_millis(30), emit, move |version| {
+                    let _ = outdated_tx.send(version);
+                }),
+        );
+        let got = tokio::time::timeout(Duration::from_secs(5), outdated.recv()).await;
+        assert_eq!(got.ok().flatten().as_deref(), Some("99.0.0"));
     }
 
     #[tokio::test]

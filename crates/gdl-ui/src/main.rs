@@ -228,11 +228,42 @@ async fn start(request: &str) -> zbus::Result<Option<(Bridge, Requests)>> {
     }
 }
 
-/// O serviço voltou na versão `version` (outra): troca este processo pelo programa novo (com os
-/// mesmos argumentos: a primeira tela de novo).
-fn restart_in_new_program(version: String) {
+/// A variável que leva as telas abertas para o processo novo da janela depois de uma atualização.
+const REOPEN_ENV: &str = "GDL_UI_REOPEN";
+
+/// As telas abertas agora, como pedidos `tela[:argumento]` para reabrir no programa novo.
+fn open_requests(app: &AppHandle) -> Vec<String> {
+    let mut requests: Vec<String> = app
+        .webview_windows()
+        .into_iter()
+        .map(|(label, window)| {
+            let arg = window.url().ok().and_then(|url| {
+                url.query_pairs()
+                    .find(|(key, _)| key == "arg")
+                    .map(|(_, value)| value.into_owned())
+            });
+            match arg {
+                Some(arg) => format!("{label}:{arg}"),
+                None => label,
+            }
+        })
+        .collect();
+    // A janela principal primeiro; as outras em ordem fixa.
+    requests.sort_by_key(|request| {
+        let main = request == screens::HOME || request.starts_with("home:");
+        (!main, request.clone())
+    });
+    requests
+}
+
+/// O serviço voltou na versão `version` (outra): fecha esta janela e reabre o programa novo com
+/// as mesmas telas abertas (o primeiro uso acidental não fica preso na versão antiga).
+fn restart_in_new_program(version: String, reopen: Vec<String>) {
     tracing::info!(versao = %version, "o serviço foi atualizado; reiniciando a janela");
-    let error = gdl_common::relaunch::exec_startup_exe(Some(&version));
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let reopen = reopen.join("\n");
+    let envs = [(REOPEN_ENV, reopen.as_str())];
+    let error = gdl_common::relaunch::exec_startup_exe_with(Some(&version), &args, &envs);
     tracing::error!(erro = %error, "não deu para reiniciar a janela");
 }
 
@@ -288,6 +319,15 @@ fn main() -> ExitCode {
             if let Some(request) = &screen {
                 show_request(&handle, request)?;
             }
+            // O processo antigo desta janela deixou aqui as telas que tinha abertas ao ser
+            // trocado pelo programa novo.
+            if let Ok(reopen) = std::env::var(REOPEN_ENV) {
+                for request in reopen.lines().filter(|line| !line.is_empty()) {
+                    if let Err(e) = show_request(&handle, request) {
+                        tracing::warn!(erro = %e, "tela reaberta recusada");
+                    }
+                }
+            }
             let emit: Emit = Arc::new({
                 let handle = handle.clone();
                 move |name, payload| {
@@ -304,7 +344,10 @@ fn main() -> ExitCode {
                     }
                 }
             });
-            tauri::async_runtime::spawn(bridge.watch(RECONNECT, emit, restart_in_new_program));
+            let restart_handle = handle.clone();
+            tauri::async_runtime::spawn(bridge.watch(RECONNECT, emit, move |version| {
+                restart_in_new_program(version, open_requests(&restart_handle));
+            }));
             tauri::async_runtime::spawn(async move {
                 while let Some(name) = requests.recv().await {
                     if let Err(e) = show_request(&handle, &name) {

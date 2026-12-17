@@ -1,5 +1,15 @@
 # Novedades
 
+## [1.4.15] - 2026-12-17
+
+### Corregido
+
+- **La bandeja y la ventana se cierran y reabren solas tras actualizar**: ambas comprueban la
+  versión del servicio en cada tic del reloj, aunque el estado no cambie o falle; al detectar el
+  programa nuevo, la bandeja se sustituye y la ventana se cierra y reabre las pantallas que
+  estaban abiertas. Ya no queda una instancia vieja atascada abriendo el primer uso después de
+  actualizar.
+
 ## [1.4.14] - 2026-12-17
 
 ### Corregido

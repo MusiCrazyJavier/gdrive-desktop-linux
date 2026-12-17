@@ -143,25 +143,34 @@ struct App {
 }
 
 impl App {
+    /// Se o serviço no barramento é de outra versão, pede a troca da bandeja pelo programa novo.
+    /// Feito também em cada tique do relógio: assim a bandeja fecha e reabre sozinha depois de
+    /// uma atualização, mesmo que o sinal de queda do serviço não chegue.
+    async fn restart_if_outdated(&mut self) -> bool {
+        if let Ok(version) = self.service.service_version().await
+            && outdated_for(&version)
+        {
+            tracing::info!(versao = %version, "o serviço foi atualizado; reiniciando a bandeja");
+            self.restart = Some(version);
+            return true;
+        }
+        false
+    }
+
     /// Relê o estado e atualiza o ícone, se algo visível mudou. Na primeira vez sem conta, abre
     /// o primeiro uso (salvo `DisableOnboardingDialog`).
     async fn refresh(&mut self) {
+        // Confere a versão do serviço antes de ler `Status`: um serviço de outra versão pode ter
+        // mudado o contrato, e a bandeja não pode ficar presa mostrando "serviço fora do ar".
+        if self.restart_if_outdated().await {
+            return;
+        }
         // O registro detalhado pode mudar pela janela: é lido junto, a cada vez.
         let (status, verbose, update) = tokio::join!(
             self.service.status(""),
             self.service.verbose_logging(),
             self.service.update_info()
         );
-        // Confere a versão do serviço mesmo quando `Status` não pôde ser lido (um serviço de
-        // outra versão pode ter mudado o contrato): sem isso a bandeja ficava presa mostrando
-        // "serviço fora do ar" e o clique abria o primeiro uso.
-        if let Ok(version) = self.service.service_version().await
-            && outdated_for(&version)
-        {
-            tracing::info!(versao = %version, "o serviço foi atualizado; reiniciando a bandeja");
-            self.restart = Some(version);
-            return;
-        }
         self.status = status.ok();
         let verbose = verbose.unwrap_or(false);
         let signed_out = self.status.as_ref().is_some_and(is_signed_out);
@@ -335,7 +344,11 @@ async fn run() -> Result<(), Error> {
     let mut interrupt = signal(SignalKind::interrupt())?;
     while app.restart.is_none() {
         tokio::select! {
-            _ = retry.tick(), if app.status.is_none() => app.refresh().await,
+            _ = retry.tick() => {
+                if !app.restart_if_outdated().await && app.status.is_none() {
+                    app.refresh().await;
+                }
+            }
             Some(_) = changes.next() => app.refresh().await,
             Some(_) = update_changes.next() => app.refresh().await,
             // Esquece o estado antes: a releitura pode subir o serviço novo (ativação do D-Bus),
