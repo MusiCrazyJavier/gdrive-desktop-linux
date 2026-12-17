@@ -506,6 +506,53 @@ async fn status_reports_state_and_syncing_count() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn first_index_shows_account_and_items_read() {
+    use futures_util::StreamExt;
+
+    let h = Harness::new().await;
+    let root = h.fake.root_id();
+    for n in 0..1500 {
+        h.fake.add_file(&root, &format!("f{n}.txt"), vec![1]);
+    }
+    h.fake.inject(gdl_fake_drive::Fault::DelayList(
+        std::time::Duration::from_millis(400),
+    ));
+    let mut finished = h.proxy.receive_login_finished().await.unwrap();
+    let url = h
+        .proxy
+        .begin_login("id-de-teste", "segredo", "")
+        .await
+        .unwrap();
+    reqwest::get(url).await.unwrap();
+
+    let status = tokio::time::timeout(std::time::Duration::from_secs(10), async {
+        loop {
+            let status = h.proxy.status("").await.unwrap();
+            if status.state == "indexing" && status.indexed >= 1000 {
+                return status;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+        }
+    })
+    .await
+    .expect("estado indexing com os primeiros itens lidos");
+    assert!(status.indexing);
+    assert_eq!(status.account, h.fake.email());
+    assert!(status.indexed >= 1000, "{}", status.indexed);
+
+    h.fake.clear_faults();
+    let signal = tokio::time::timeout(std::time::Duration::from_secs(10), finished.next())
+        .await
+        .expect("LoginFinished")
+        .unwrap();
+    assert!(signal.args().unwrap().ok);
+    let done = h.proxy.status("").await.unwrap();
+    assert_ne!(done.state, "indexing");
+    assert!(!done.indexing);
+    assert_eq!(done.account, h.fake.email());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn account_info_has_name_quota_and_photo() {
     let h = Harness::new().await;
     h.logged_in().await;

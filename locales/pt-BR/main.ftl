@@ -175,6 +175,7 @@ cli-status-paused = Sincronização pausada
 cli-status-offline = Sem conexão
 cli-status-last-sync = Última sincronização: { $when }
 cli-status-errors = Falhas: { $count }
+cli-status-indexing = Lendo o Drive pela primeira vez… ({ $count } itens lidos)
 cli-not-pointer = { $path } não é um ponteiro de Documento Google.
 cli-menu-link = Link do item (copie daqui: não há programa para a área de transferência)
 cli-menu-failed = Não foi possível fazer a ação
@@ -210,6 +211,11 @@ tray-error = { $count ->
 }
 tray-signed-out = Você não fez login
 tray-starting = Conectando à sua conta…
+tray-indexing = { $count ->
+    [0] Lendo o Drive pela primeira vez…
+    [one] Lendo o Drive pela primeira vez (1 item lido)…
+   *[other] Lendo o Drive pela primeira vez ({ $count } itens lidos)…
+}
 tray-accounts = Conectado com { $count } contas
 tray-no-service = O serviço do Google Drive não está rodando
 tray-open-folder = Abrir a pasta do Google Drive

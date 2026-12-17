@@ -175,6 +175,7 @@ cli-status-paused = Sincronización en pausa
 cli-status-offline = Sin conexión
 cli-status-last-sync = Última sincronización: { $when }
 cli-status-errors = Fallas: { $count }
+cli-status-indexing = Leyendo tu Drive por primera vez… ({ $count } elementos leídos)
 cli-not-pointer = { $path } no es un puntero de Documentos de Google.
 cli-menu-link = Vínculo del elemento (cópialo desde aquí: no hay programa de portapapeles)
 cli-menu-failed = No se pudo hacer eso
@@ -210,6 +211,11 @@ tray-error = { $count ->
 }
 tray-signed-out = No has iniciado sesión
 tray-starting = Conectando con tu cuenta…
+tray-indexing = { $count ->
+    [0] Leyendo tu Drive por primera vez…
+    [one] Leyendo tu Drive por primera vez (1 elemento leído)…
+   *[other] Leyendo tu Drive por primera vez ({ $count } elementos leídos)…
+}
 tray-accounts = Conectado con { $count } cuentas
 tray-no-service = El servicio de Google Drive no está en ejecución
 tray-open-folder = Abrir la carpeta de Google Drive

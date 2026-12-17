@@ -62,6 +62,34 @@ pub(crate) fn item_from_remote(r: RemoteFile, email: &str) -> Item {
 }
 
 /// Grava os itens de `corpus`, que ficam sob a raiz `root` (já gravada), e refaz os nomes locais.
+/// `progress` recebe o total de itens lidos até aqui.
+pub(crate) async fn index_corpus_with_progress<F: FnMut(u64)>(
+    store: &Store,
+    client: &DriveClient,
+    corpus: &Corpus,
+    email: &str,
+    root: ItemId,
+    progress: &mut F,
+) -> Result<()> {
+    let mut parents = BTreeSet::from([root]);
+    let mut read = 0u64;
+    client
+        .list_all(corpus, |page| {
+            let items: Vec<Item> = page
+                .into_iter()
+                .map(|r| item_from_remote(r, email))
+                .collect();
+            read += items.len() as u64;
+            parents.extend(items.iter().filter_map(|i| i.parent.clone()));
+            store.upsert_items(&items).map_err(EngineError::from)?;
+            progress(read);
+            Ok::<(), EngineError>(())
+        })
+        .await?;
+    store.recompute_local_names(&parents)?;
+    Ok(())
+}
+
 pub(crate) async fn index_corpus(
     store: &Store,
     client: &DriveClient,
@@ -69,23 +97,22 @@ pub(crate) async fn index_corpus(
     email: &str,
     root: ItemId,
 ) -> Result<()> {
-    let mut parents = BTreeSet::from([root]);
-    client
-        .list_all(corpus, |page| {
-            let items: Vec<Item> = page
-                .into_iter()
-                .map(|r| item_from_remote(r, email))
-                .collect();
-            parents.extend(items.iter().filter_map(|i| i.parent.clone()));
-            store.upsert_items(&items).map_err(EngineError::from)
-        })
-        .await?;
-    store.recompute_local_names(&parents)?;
-    Ok(())
+    let mut none = |_| {};
+    index_corpus_with_progress(store, client, corpus, email, root, &mut none).await
 }
 
 /// Grava a raiz e todos os itens do Meu Drive e dos Drives compartilhados num banco vazio.
 pub async fn initial_index(store: &Store, client: &DriveClient) -> Result<()> {
+    initial_index_with_progress(store, client, |_| {}).await
+}
+
+/// Como `initial_index`, informando a cada página quantos itens já foram lidos (para a tela de
+/// primeiro uso mostrar andamento).
+pub async fn initial_index_with_progress<F: FnMut(u64)>(
+    store: &Store,
+    client: &DriveClient,
+    mut progress: F,
+) -> Result<()> {
     // O token vem antes da listagem: o que mudar durante ela aparece na primeira consulta.
     let token = client.start_page_token().await?;
     let about = client.about().await?;
@@ -95,7 +122,15 @@ pub async fn initial_index(store: &Store, client: &DriveClient) -> Result<()> {
     store.upsert_item(&root)?;
     let root_id = root.id.0.clone();
 
-    index_corpus(store, client, &Corpus::MyDrive, &about.email, root.id).await?;
+    index_corpus_with_progress(
+        store,
+        client,
+        &Corpus::MyDrive,
+        &about.email,
+        root.id,
+        &mut progress,
+    )
+    .await?;
     sync_drive_list(store, client, None, &about.email).await?;
     store.kv_set(ACCOUNT_EMAIL, &about.email)?;
     store.kv_set(ROOT_ID, &root_id)?;
@@ -107,6 +142,20 @@ pub async fn initial_index(store: &Store, client: &DriveClient) -> Result<()> {
 mod tests {
     use super::*;
     use crate::testutil::Env;
+
+    #[tokio::test]
+    async fn initial_index_reports_items_read() {
+        let env = Env::new().await;
+        let root = env.fake.root_id();
+        for n in 0..1500 {
+            env.fake.add_file(&root, &format!("f{n}"), vec![1]);
+        }
+        let mut reads = vec![];
+        initial_index_with_progress(&env.store, &env.client, |count| reads.push(count))
+            .await
+            .unwrap();
+        assert_eq!(reads, [1000, 1500], "{reads:?}");
+    }
 
     #[tokio::test]
     async fn initial_index_builds_tree_and_names() {

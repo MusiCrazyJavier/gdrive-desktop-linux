@@ -112,9 +112,14 @@ pub struct AccountSummary {
 pub struct Status {
     pub account: String,
     pub mount_point: String,
-    /// `signed-out`, `starting` (reconectando as contas guardadas), `synced`, `syncing`, `paused`,
-    /// `offline`, `quota-full`, `error` ou `needs-sign-in`.
+    /// `signed-out`, `starting` (reconectando as contas guardadas), `indexing` (lendo o Drive
+    /// pela primeira vez), `synced`, `syncing`, `paused`, `offline`, `quota-full`, `error` ou
+    /// `needs-sign-in`.
     pub state: String,
+    /// Há uma conta sendo indexada pela primeira vez agora (mesmo que outras já estejam de pé).
+    pub indexing: bool,
+    /// Quantos itens já foram lidos nessa indexação inicial (0 fora dela).
+    pub indexed: u64,
     /// Itens subindo ou descendo agora (envios na fila e fixados por baixar).
     pub syncing: u32,
     pub pending_uploads: u32,

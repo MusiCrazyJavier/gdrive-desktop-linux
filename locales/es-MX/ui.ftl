@@ -23,6 +23,7 @@ action-resume = Reanudar
 
 header-signed-out = No has iniciado sesión
 header-starting = Conectando con tu cuenta…
+header-indexing = Leyendo tu Drive por primera vez… ({ $indexed } elementos leídos)
 header-synced = Sincronización completa
 header-error = Sincronización incompleta
 header-syncing = { $count ->
@@ -64,6 +65,7 @@ view-links = Vínculos rápidos
 
 home-signed-out = Inicia sesión para ver tus archivos y seguir la sincronización.
 home-starting = Conectando con tus cuentas. Solo tarda unos segundos.
+home-indexing = Leyendo tu Drive por primera vez… ({ $indexed } elementos leídos). Puede tardar unos minutos.
 
 card-attention = Requiere atención
 card-attention-none = Nada requiere tu atención en este momento.
@@ -323,6 +325,10 @@ onboarding-folders-title = Sincroniza carpetas de esta computadora
 onboarding-folders-text = Las carpetas que marques van a “Computadoras” en Google Drive, y los cambios se sincronizan en ambos sentidos.
 onboarding-folders-none = No se encontró ninguna de las carpetas habituales (Escritorio, Documentos, Imágenes, Videos).
 onboarding-folders-later = Puedes elegir otras carpetas después, en Preferencias > Mi computadora.
+onboarding-excluded-title = Subcarpetas excluidas de la sincronización
+onboarding-excluded-text = Si no quieres que alguna subcarpeta se suba a Google Drive, elígela antes de continuar. Se queda intacta en esta computadora y no se envía.
+onboarding-excluded-empty = Ninguna subcarpeta excluida.
+onboarding-excluded-add = Agregar carpeta excluida
 onboarding-skip = Omitir
 onboarding-back = Atrás
 onboarding-continue = Continuar
@@ -338,6 +344,8 @@ onboarding-missing-client = Llena el ID de cliente y el secreto del cliente para
 onboarding-login-failed = El inicio de sesión no funcionó: { $error }
 onboarding-waiting-title = Termina de iniciar sesión en tu navegador
 onboarding-waiting-text = Tu navegador abrió la página de inicio de sesión de Google. Inicia sesión y permite el acceso; esta ventana avanza sola. La solicitud es válida por 5 minutos.
+onboarding-indexing-title = Leyendo tu Drive por primera vez
+onboarding-indexing-text = El inicio de sesión funcionó. La app está leyendo los archivos de tu Drive; si son muchos, puede tardar unos minutos. ({ $count } elementos leídos hasta ahora)
 onboarding-waiting-other = ¿No se abrió el navegador o quieres usar otro? Genera el vínculo y pégalo donde quieras.
 onboarding-generate-link = Generar vínculo
 onboarding-link-copied = Vínculo copiado

@@ -249,6 +249,10 @@ async fn about(State(shared): Shr, Extension(me): Extension<Me>) -> Json<Value> 
 }
 
 async fn list(State(shared): Shr, Extension(me): Extension<Me>, Query(params): Params) -> Response {
+    let delay = shared.state().list_delay;
+    if let Some(delay) = delay {
+        tokio::time::sleep(delay).await;
+    }
     let clauses = match parse_query(params.get("q").map_or("", String::as_str)) {
         Ok(c) => c,
         Err(e) => return api_error(400, "invalid", &e),

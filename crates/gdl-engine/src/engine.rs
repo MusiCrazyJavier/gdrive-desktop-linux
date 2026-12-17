@@ -23,7 +23,7 @@ use crate::cache::{BlockCache, CONTENT_DIR};
 use crate::changes::ChangePoller;
 use crate::errors::{self, SyncError};
 use crate::events::{EngineEvent, SyncSummary};
-use crate::indexer::{ACCOUNT_EMAIL, START_PAGE_TOKEN, initial_index};
+use crate::indexer::{ACCOUNT_EMAIL, START_PAGE_TOKEN, initial_index_with_progress};
 use crate::kept::{Kept, KeptCopies, KeptFolder};
 use crate::pins::PinManager;
 use crate::ransomware::{
@@ -276,10 +276,20 @@ impl Engine {
         Engine { intervals, ..self }
     }
 
+    /// A conta ainda precisa da primeira leitura do Drive?
+    pub fn needs_initial_index(&self) -> Result<bool> {
+        Ok(self.store.kv_get(START_PAGE_TOKEN)?.is_none())
+    }
+
     /// Indexa o Meu Drive se a conta ainda não foi indexada.
     pub async fn ensure_indexed(&self) -> Result<()> {
-        if self.store.kv_get(START_PAGE_TOKEN)?.is_none() {
-            initial_index(&self.store, &self.client).await?;
+        self.ensure_indexed_with_progress(|_| {}).await
+    }
+
+    /// Como `ensure_indexed`, informando quantos itens já foram lidos na primeira indexação.
+    pub async fn ensure_indexed_with_progress<F: FnMut(u64)>(&self, progress: F) -> Result<()> {
+        if self.needs_initial_index()? {
+            initial_index_with_progress(&self.store, &self.client, progress).await?;
         }
         Ok(())
     }

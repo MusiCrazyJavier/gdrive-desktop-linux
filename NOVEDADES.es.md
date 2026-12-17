@@ -1,5 +1,21 @@
 # Novedades
 
+## [1.4.10] - 2026-12-17
+
+### Añadido
+
+- **Subcarpetas excluidas antes de la primera sincronización**: en el primer uso, el paso
+  **Carpetas de la computadora** permite agregar carpetas excluidas antes de continuar. Se guardan
+  en `ExcludedFolders` antes de agregar las carpetas elegidas, así que el primer escaneo ya las
+  omite y nunca se suben a Drive ni se envían después a la papelera.
+
+### Corregido
+
+- **Primera lectura del Drive (issue #6)**: al iniciar sesión por primera vez o agregar una cuenta,
+  la app muestra **Leyendo tu Drive por primera vez…** con la cantidad de elementos leídos en el
+  primer uso, la bandeja, la ventana principal y `status`/CLI, en lugar de aparecer como «Ninguna
+  cuenta conectada» mientras indexa.
+
 ## [1.4.9] - 2026-12-15
 
 ### Corregido

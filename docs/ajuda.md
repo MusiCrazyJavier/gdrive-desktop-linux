@@ -7,7 +7,9 @@
 3. Después del inicio de sesión, la carpeta `~/Google Drive` aparece con `Mi unidad` dentro, y también
    en el panel «Lugares» de Dolphin y en los favoritos de Nautilus, Nemo, Caja y Thunar (se puede
    desactivar en Preferencias). Las unidades compartidas, si la cuenta tiene alguna, quedan en
-   `~/Google Drive/Unidades compartidas`.
+   `~/Google Drive/Unidades compartidas`. La primera vez que se lee un Drive grande, la ventana, la
+   bandeja y `status` muestran **Leyendo tu Drive por primera vez…** con la cantidad de elementos
+   leídos, en lugar de aparecer como si no hubiera cuenta.
 4. El primer uso termina con un **Resumen** de lo elegido y ofrece el **recorrido** de la ventana
    principal, que también está en Preferencias.
 
@@ -51,6 +53,9 @@ Imágenes…) para agregar con un clic.
 
 En la misma pestaña, **Carpetas excluidas de la sincronización** (también en **Carpetas conectadas**)
 permite elegir subcarpetas dentro de las carpetas sincronizadas que no deben subirse ni descargarse.
+En el primer uso, el paso **Carpetas de la computadora** ofrece elegir esas subcarpetas excluidas
+antes de sincronizar: se guardan antes de agregar las carpetas, así que el primer escaneo ya las
+deja fuera y nunca se suben a Drive.
 Los archivos de una carpeta excluida quedan intactos en la computadora; si esa carpeta ya estaba en
 Drive, se mueve a la papelera de Drive (recuperable por 30 días). Quitar la exclusión vuelve a
 sincronizar la carpeta desde cero.

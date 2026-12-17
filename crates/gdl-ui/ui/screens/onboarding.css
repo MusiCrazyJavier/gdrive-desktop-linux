@@ -210,3 +210,14 @@
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
+
+.excluded-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.excluded-section .add-excluded-folder {
+  align-self: flex-start;
+}

@@ -368,6 +368,15 @@ fn hide_echo(stdin: &std::io::Stdin) -> Option<rustix::termios::Termios> {
 
 async fn status(proxy: &ServiceProxy<'_>, account: &str, i18n: &I18n) -> Res {
     let status = proxy.status(account).await?;
+    let line = |key: &str, args: &[(&str, &str)]| println!("{}", i18n.tr(key, args));
+    if status.state == "indexing" {
+        if !status.account.is_empty() {
+            line("cli-status-account", &[("account", &status.account)]);
+        }
+        let count = status.indexed.to_string();
+        line("cli-status-indexing", &[("count", &count)]);
+        return Ok(());
+    }
     if status.account.is_empty() {
         // Logo depois da partida, o serviço ainda pode estar reconectando as contas guardadas.
         let key = match status.state.as_str() {
@@ -377,7 +386,6 @@ async fn status(proxy: &ServiceProxy<'_>, account: &str, i18n: &I18n) -> Res {
         println!("{}", i18n.tr(key, &[]));
         return Ok(());
     }
-    let line = |key: &str, args: &[(&str, &str)]| println!("{}", i18n.tr(key, args));
     line("cli-status-account", &[("account", &status.account)]);
     line("cli-status-mount", &[("path", &status.mount_point)]);
     let pending = status.pending_uploads.to_string();

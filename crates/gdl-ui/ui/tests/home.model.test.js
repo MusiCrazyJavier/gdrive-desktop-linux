@@ -150,6 +150,12 @@ test('conectando as contas salvas: aviso próprio, sem Pausar nem entrar', () =>
   assert.deepEqual(header, { title: ['header-starting', { count: 0 }], subtitle: null, pause: null, signIn: false });
 });
 
+test('primeira leitura do Drive: aviso com itens lidos, sem Pausar nem entrar', () => {
+  const header = headerFor(status('indexing', { indexed: 1200 }), now, 'pt-BR');
+  assert.deepEqual(header, { title: ['header-indexing', { indexed: 1200 }], subtitle: null, pause: null, signIn: false });
+  assert.equal(texts(pt, status('indexing', { indexed: 1200 }))[0], 'Lendo o Drive pela primeira vez… (1200 itens lidos)');
+});
+
 test('o cabeçalho mostra o estado da própria conta, não o pior entre elas', () => {
   const both = { account: 'a@x', state: 'error', accounts: accounts(['a@x'], ['b@x', 'error']) };
   assert.equal(shownStatus(both).state, 'synced');

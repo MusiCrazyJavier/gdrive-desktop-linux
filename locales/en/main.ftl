@@ -175,6 +175,7 @@ cli-status-paused = Syncing paused
 cli-status-offline = No connection
 cli-status-last-sync = Last sync: { $when }
 cli-status-errors = Failures: { $count }
+cli-status-indexing = Reading your Drive for the first time… ({ $count } items read)
 cli-not-pointer = { $path } isn't a Google Docs pointer.
 cli-menu-link = Item link (copy it from here: there is no clipboard program)
 cli-menu-failed = Couldn't do that
@@ -210,6 +211,11 @@ tray-error = { $count ->
 }
 tray-signed-out = You are not signed in
 tray-starting = Connecting to your account…
+tray-indexing = { $count ->
+    [0] Reading your Drive for the first time…
+    [one] Reading your Drive for the first time (1 item read)…
+   *[other] Reading your Drive for the first time ({ $count } items read)…
+}
 tray-accounts = Connected with { $count } accounts
 tray-no-service = The Google Drive service is not running
 tray-open-folder = Open the Google Drive folder

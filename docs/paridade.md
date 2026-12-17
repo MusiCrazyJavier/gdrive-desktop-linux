@@ -157,6 +157,8 @@ Frontend: `crates/gdl-ui/ui/` (JS puro). Bandeja: `crates/gdl-tray/src/{model,ma
 | Actividad: menú por fila (abrir en el gestor, abrir en la web, copiar vínculo, cancelar subida) | HECHO | `activity.js` `rowMenu` |
 | Actividad: "Compartir" (solo después de la subida) | HECHO | `rowActions` en el menú de la fila: "Compartir" solo en un elemento que ya está en Drive |
 | Historial: últimos 50 sincronizados y últimos 50 eliminados con icono de tipo de archivo | HECHO | `gdl-store/src/history.rs` (`sync_history`), `gdl-folders/src/sync.rs`, `gdl-engine/src/activity.rs`, `home/history.js`; visible en las tres variantes de idioma |
+| Primera lectura del Drive con estado y elementos leídos | HECHO | `Status::indexing/indexed`, `gdl-engine/src/indexer.rs` (`initial_index_with_progress`), `daemon.rs` (`mount_account`), bandeja, primer uso y CLI; prueba `first_index_shows_account_and_items_read` |
+| Exclusiones elegidas antes de la primera sincronización | HECHO | `onboarding.js` paso Carpetas de la computadora: guarda `ExcludedFolders` antes de `add_local_folder` |
 | Vista Carpetas conectadas | HECHO | Vista con las filas de `folderRows` y el mismo menú de Preferencias |
 | Vista Archivos sin conexión | HECHO | `home/offline.js` + pantalla `offline.js` |
 | Vista Compartidos conmigo | HECHO | `home/shared.js` (Agregar acceso directo / Abrir en la web) |

@@ -5,6 +5,22 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.10] - 2026-12-17
+
+### Adicionado
+
+- **Subpastas excluídas antes da primeira sincronização**: no primeiro uso, o passo **Pastas do
+  computador** permite adicionar pastas excluídas antes de continuar. Elas são gravadas em
+  `ExcludedFolders` antes de adicionar as pastas escolhidas, então a primeira varredura já as
+  deixa de fora e nunca sobem para o Drive nem vão depois para a lixeira.
+
+### Corrigido
+
+- **Primeira leitura do Drive (issue #6)**: ao entrar pela primeira vez ou adicionar uma conta, o
+  app mostra **Lendo o Drive pela primeira vez…** com a quantidade de itens lidos no primeiro uso,
+  na bandeja, na janela principal e em `status`/CLI, em vez de aparecer como «Nenhuma conta
+  conectada» enquanto indexa.
+
 ## [1.4.9] - 2026-12-15
 
 ### Corrigido

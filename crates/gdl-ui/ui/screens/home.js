@@ -228,14 +228,18 @@ async function showView() {
   for (const button of ui.nav.querySelectorAll('button')) {
     button.classList.toggle('active', button.dataset.view === home.view);
   }
-  // Sem conta de pé: reconectando as guardadas só avisa; sem nenhuma, oferece o login.
+  // Sem conta de pé: reconectando as guardadas ou lendo o Drive pela primeira vez só avisa; sem
+  // nenhuma, oferece o login.
   const state = home.status?.state;
   if (withoutAccount(state)) {
+    const message = state === 'indexing'
+      ? t('home-indexing', { indexed: home.status.indexed ?? 0 })
+      : t(`home-${state}`);
     ui.main.replaceChildren(
       el(
         'div',
         { class: 'card signed-out' },
-        el('p', {}, t(`home-${state}`)),
+        el('p', {}, message),
         state === 'signed-out'
           ? el('button', { class: 'filled', onclick: () => api.openScreen('onboarding') }, t('sign-in'))
           : [],

@@ -1,8 +1,8 @@
 //! Estado do serviço: a conta conectada (motor e montagem), o login e a saída da conta.
 
-use std::collections::{BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Component, Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, RwLock};
 use std::time::Duration;
 
@@ -378,6 +378,8 @@ pub struct Daemon {
     /// Contas guardadas que não subiram nesta partida (e se ficam ao lado): continuam no
     /// arquivo, para a próxima tentar de novo.
     not_started: Mutex<Vec<SavedAccount>>,
+    /// E-mails das contas que estão na primeira leitura do Drive, com os itens já lidos.
+    indexing: Mutex<BTreeMap<String, Arc<AtomicU64>>>,
     /// Há contas guardadas e elas ainda não terminaram de reconectar: sem nenhuma de pé, o
     /// estado é "conectando", não "sem conta" (que levaria a bandeja ao primeiro uso).
     resuming: AtomicBool,
@@ -447,6 +449,7 @@ impl Daemon {
             paused: AtomicBool::new(false),
             devices: devices::Devices::load(config.paths.data_dir.join("devices")),
             not_started: Mutex::default(),
+            indexing: Mutex::default(),
             // `DisableLocalizedVirtualFolders`: as pastas da montagem ficam com os nomes em inglês.
             layout: if prefs.disable_localized_virtual_folders {
                 Layout::new(&I18n::new("en_US"))
@@ -1380,7 +1383,49 @@ impl Daemon {
         if self.paused.load(Ordering::SeqCst) {
             engine.pause();
         }
-        engine.ensure_indexed().await.map_err(failed)?;
+        let needs_index = engine.needs_initial_index().map_err(failed)?;
+        let counter = if needs_index {
+            let counter = Arc::new(AtomicU64::new(0));
+            self.indexing
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(email.to_owned(), counter.clone());
+            self.emit_status_changed().await;
+            Some(counter)
+        } else {
+            None
+        };
+        let indexed = match &counter {
+            Some(counter) => {
+                // Avisa a bandeja e o primeiro uso do andamento enquanto a leitura demora.
+                let daemon = self.clone();
+                let ticker = tokio::spawn(async move {
+                    loop {
+                        tokio::time::sleep(Duration::from_millis(300)).await;
+                        daemon.emit_status_changed().await;
+                    }
+                });
+                let shared = counter.clone();
+                let result = engine
+                    .ensure_indexed_with_progress(|read| {
+                        shared.store(read, Ordering::Relaxed);
+                    })
+                    .await;
+                ticker.abort();
+                result
+            }
+            None => engine.ensure_indexed().await,
+        };
+        if let Err(e) = indexed {
+            if counter.is_some() {
+                self.indexing
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .remove(email);
+                self.emit_status_changed().await;
+            }
+            return Err(failed(e));
+        }
         folders::look_for_computers(&engine).await;
 
         let chosen = engine.store().kv_get(MOUNT_POINT).map_err(failed)?;
@@ -1443,6 +1488,10 @@ impl Daemon {
     async fn register_account(&self, account: Account, moved: bool) {
         let mount_point = account.mount_point.clone();
         let email = account.email.clone();
+        self.indexing
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(&email);
         self.accounts.lock().await.push(account);
         self.apply_sidebar(&mount_point);
         self.apply_baloo(&mount_point);
@@ -1633,6 +1682,17 @@ impl Daemon {
         ServiceError::NotLoggedIn(self.i18n.tr("not-logged-in", &[]))
     }
 
+    /// A conta em indexação inicial (a pedida, se estiver; senão a primeira) e os itens lidos.
+    fn indexing_snapshot(&self, account: &str) -> Option<(String, u64)> {
+        let map = self.indexing.lock().unwrap_or_else(|e| e.into_inner());
+        let found = if account.is_empty() {
+            map.iter().next()
+        } else {
+            map.get_key_value(account).or_else(|| map.iter().next())
+        }?;
+        Some((found.0.clone(), found.1.load(Ordering::Relaxed)))
+    }
+
     /// O estado da conta `account` (vazio: a primeira, com `state` sendo o pior entre todas) e a
     /// lista de contas.
     pub async fn status(&self, account: &str) -> Result<Status, ServiceError> {
@@ -1648,6 +1708,17 @@ impl Daemon {
             .collect();
         let can_add_account = self.add_account_refusal(listed.len()).is_none();
         if listed.is_empty() {
+            if let Some((email, indexed)) = self.indexing_snapshot(account) {
+                return Ok(Status {
+                    account: email,
+                    state: "indexing".into(),
+                    indexing: true,
+                    indexed,
+                    remaining_secs: -1,
+                    can_add_account,
+                    ..Status::default()
+                });
+            }
             let state = if self.resuming.load(Ordering::Relaxed) {
                 SyncState::Starting
             } else {
@@ -1696,10 +1767,13 @@ impl Daemon {
             true => summaries.iter().map(count).sum(),
             false => count(summary),
         };
+        let indexing = self.indexing_snapshot(account);
         Ok(Status {
             account: accounts[index].email.clone(),
             mount_point: accounts[index].mount_point.clone(),
             state: state.as_str().into(),
+            indexing: indexing.is_some(),
+            indexed: indexing.map_or(0, |(_, count)| count),
             syncing: total(|s| s.syncing),
             remaining_secs: summary.remaining_secs.map_or(-1, |s| s as i64),
             pending_uploads: total(|s| s.pending_uploads),

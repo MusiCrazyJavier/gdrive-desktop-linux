@@ -6,6 +6,7 @@ import { formatAgo, formatDuration, formatSize } from '../../format.js';
 const TITLES = {
   'signed-out': 'header-signed-out',
   starting: 'header-starting',
+  indexing: 'header-indexing',
   synced: 'header-synced',
   error: 'header-error',
   syncing: 'header-syncing',
@@ -43,8 +44,9 @@ export function accountMenuFor(status) {
   };
 }
 
-// Ainda sem conta de pé: nenhuma conectada, ou o serviço reconectando as guardadas.
-export const withoutAccount = (state) => state === 'signed-out' || state === 'starting';
+// Ainda sem conta de pé: nenhuma conectada, o serviço reconectando as guardadas ou lendo o Drive
+// pela primeira vez.
+export const withoutAccount = (state) => state === 'signed-out' || state === 'starting' || state === 'indexing';
 
 // Sem conta de pé, o aviso substitui a visão aberta; com a conta de volta, a visão é lida de novo.
 export const statusRedrawsView = (before, after) =>
@@ -53,7 +55,8 @@ export const statusRedrawsView = (before, after) =>
 // `{ title, subtitle, pause, signIn }` do cabeçalho; `pause` é a chave do botão (ou `null` sem
 // conta ou com a conta precisando entrar de novo, caso em que `signIn` pede o botão de entrar).
 export function headerFor(status, now, locale) {
-  const title = [TITLES[status.state] ?? 'header-synced', { count: status.syncing }];
+  const title = [TITLES[status.state] ?? 'header-synced',
+    status.state === 'indexing' ? { indexed: status.indexed ?? 0 } : { count: status.syncing }];
   if (withoutAccount(status.state)) return { title, subtitle: null, pause: null, signIn: false };
   let subtitle;
   if (status.state === 'syncing' && status.remaining_secs >= 0) {

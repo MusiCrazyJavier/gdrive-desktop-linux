@@ -23,6 +23,7 @@ action-resume = Retomar
 
 header-signed-out = Você não fez login
 header-starting = Conectando à sua conta…
+header-indexing = Lendo o Drive pela primeira vez… ({ $indexed } itens lidos)
 header-synced = Sincronização concluída
 header-error = Sincronização incompleta
 header-syncing = { $count ->
@@ -64,6 +65,7 @@ view-links = Links rápidos
 
 home-signed-out = Faça login para ver seus arquivos e acompanhar a sincronização.
 home-starting = Conectando às suas contas. Isso leva só alguns segundos.
+home-indexing = Lendo o Drive pela primeira vez… ({ $indexed } itens lidos). Isso pode levar alguns minutos.
 
 card-attention = Precisa de atenção
 card-attention-none = Nada precisa da sua atenção agora.
@@ -323,6 +325,10 @@ onboarding-folders-title = Sincronize pastas deste computador
 onboarding-folders-text = As pastas marcadas vão para "Computadores" no Google Drive, e as mudanças seguem nos dois sentidos.
 onboarding-folders-none = Nenhuma das pastas de sempre (Área de trabalho, Documentos, Imagens, Vídeos) foi encontrada.
 onboarding-folders-later = Você pode escolher outras pastas depois, em Preferências > Meu computador.
+onboarding-excluded-title = Subpastas excluídas da sincronização
+onboarding-excluded-text = Se você não quiser que alguma subpasta vá para o Google Drive, escolha-a antes de continuar. Ela fica intacta neste computador e não é enviada.
+onboarding-excluded-empty = Nenhuma subpasta excluída.
+onboarding-excluded-add = Adicionar pasta excluída
 onboarding-skip = Pular
 onboarding-back = Voltar
 onboarding-continue = Continuar
@@ -338,6 +344,8 @@ onboarding-missing-client = Preencha o Client ID e a chave secreta para continua
 onboarding-login-failed = O login não deu certo: { $error }
 onboarding-waiting-title = Termine o login no navegador
 onboarding-waiting-text = O navegador abriu na página de login do Google. Entre na conta e autorize o acesso; esta janela segue sozinha. O pedido vale por 5 minutos.
+onboarding-indexing-title = Lendo o Drive pela primeira vez
+onboarding-indexing-text = O login funcionou. O app está lendo os arquivos do seu Drive; se forem muitos, pode levar alguns minutos. ({ $count } itens lidos até agora)
 onboarding-waiting-other = O navegador não abriu, ou você quer usar outro? Gere o link e cole onde preferir.
 onboarding-generate-link = Gerar link
 onboarding-link-copied = Link copiado

@@ -90,6 +90,10 @@ impl TrayView {
             "signed-out" => return signed_out(i18n, "tray-signed-out", false),
             "syncing" => (Icon::Syncing, i18n.tr_count("tray-syncing", pending)),
             "starting" => (Icon::Syncing, i18n.tr("tray-starting", &[])),
+            "indexing" => (
+                Icon::Syncing,
+                i18n.tr_count("tray-indexing", status.indexed),
+            ),
             "paused" => (still("gdl-paused"), i18n.tr_count("tray-paused", pending)),
             "offline" => (still("gdl-offline"), i18n.tr_count("tray-offline", pending)),
             "quota-full" => (still("gdl-error"), i18n.tr("tray-quota-full", &[])),
@@ -358,6 +362,18 @@ mod tests {
         let down = TrayView::service_down(&i18n);
         assert_eq!(labels(&down)[0], "Iniciar o serviço");
         assert_eq!(down.icon_at(0), "gdl-signed-out");
+    }
+
+    #[test]
+    fn indexing_shows_progress_without_asking_to_sign_in() {
+        let i18n = I18n::new("pt_BR");
+        let mut status = status("indexing", 0, 0);
+        status.indexed = 1500;
+        let view = TrayView::from_status(&status, false, &i18n);
+        assert_eq!(view.icon_at(0), "gdl-syncing-1");
+        assert!(view.tooltip.contains("1500"), "{}", view.tooltip);
+        assert!(view.click != Action::Open("onboarding"));
+        assert!(!is_signed_out(&status));
     }
 
     #[test]

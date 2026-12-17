@@ -23,6 +23,7 @@ action-resume = Resume
 
 header-signed-out = You are not signed in
 header-starting = Connecting to your account…
+header-indexing = Reading your Drive for the first time… ({ $indexed } items read)
 header-synced = Sync complete
 header-error = Sync incomplete
 header-syncing = { $count ->
@@ -64,6 +65,7 @@ view-links = Quick links
 
 home-signed-out = Sign in to see your files and follow the sync.
 home-starting = Connecting to your accounts. This only takes a few seconds.
+home-indexing = Reading your Drive for the first time… ({ $indexed } items read). This may take a few minutes.
 
 card-attention = Needs attention
 card-attention-none = Nothing needs your attention right now.
@@ -323,6 +325,10 @@ onboarding-folders-title = Sync folders from this computer
 onboarding-folders-text = The folders you check go to "Computers" in Google Drive, and changes sync both ways.
 onboarding-folders-none = None of the usual folders (Desktop, Documents, Pictures, Videos) was found.
 onboarding-folders-later = You can choose other folders later, in Preferences > My computer.
+onboarding-excluded-title = Subfolders excluded from sync
+onboarding-excluded-text = If you do not want a subfolder to go to Google Drive, choose it before continuing. It stays intact on this computer and is not uploaded.
+onboarding-excluded-empty = No excluded subfolders.
+onboarding-excluded-add = Add excluded folder
 onboarding-skip = Skip
 onboarding-back = Back
 onboarding-continue = Continue
@@ -338,6 +344,8 @@ onboarding-missing-client = Fill in the Client ID and the client secret to conti
 onboarding-login-failed = Sign-in did not work: { $error }
 onboarding-waiting-title = Finish signing in in your browser
 onboarding-waiting-text = Your browser opened the Google sign-in page. Sign in and allow access; this window moves on by itself. The request is valid for 5 minutes.
+onboarding-indexing-title = Reading your Drive for the first time
+onboarding-indexing-text = Sign-in worked. The app is reading the files in your Drive; if there are many, it may take a few minutes. ({ $count } items read so far)
 onboarding-waiting-other = Browser did not open, or want to use another one? Generate the link and paste it wherever you like.
 onboarding-generate-link = Generate link
 onboarding-link-copied = Link copied

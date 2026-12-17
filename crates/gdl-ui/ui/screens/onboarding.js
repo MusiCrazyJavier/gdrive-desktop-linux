@@ -19,7 +19,11 @@ function loginMode(arg) {
 
 // `picked`: as pastas marcadas no passo de pastas, sincronizadas ao concluir; `suggested`: a
 // conferência delas (feita uma vez: ela percorre a pasta inteira).
-const screen = { root: null, ctx: null, state: null, listening: null, picked: new Set(), suggested: null, summary: null, loginStarted: null, slowTimer: null };
+const screen = { root: null, ctx: null, state: null, listening: null, picked: new Set(), suggested: null, summary: null, loginStarted: null, slowTimer: null, indexing: null, progress: null, excluded: null, excludedDirty: false, saving: false };
+
+function excludedList(value) {
+  return Array.isArray(value) ? value : [];
+}
 
 export async function render(root, ctx) {
   const css = stylesheet('screens/onboarding.css');
@@ -27,10 +31,29 @@ export async function render(root, ctx) {
   screen.listening ??= ctx.api.on('login-finished', async ({ ok, error }) => {
     // A pasta do Drive existe a partir do login.
     const mount = ok ? (await ctx.api.call('status').catch(() => null))?.mount_point : undefined;
+    screen.indexing = null;
+    screen.progress = null;
     dispatch({ type: 'login-finished', ok, error, mount });
   });
+  // Depois que o navegador aprova, o serviço lê o Drive pela primeira vez; mostra o andamento no
+  // lugar da espera pelo navegador (inclusive ao adicionar outra conta, com outra já conectada).
+  screen.listeningStatus ??= ctx.api.on('status-changed', async () => {
+    if (screen.state?.step !== 'waiting') return;
+    const status = await ctx.api.call('status', { account: '' }).catch(() => null);
+    if (!status) return;
+    if (status.indexing) {
+      const first = screen.indexing == null;
+      screen.indexing = status.indexed;
+      if (first) draw(false);
+      else if (screen.progress) {
+        screen.progress.textContent = screen.ctx.t('onboarding-indexing-text', { count: status.indexed });
+      }
+    }
+  });
+  const prefs = await ctx.api.call('preferences').catch(() => []);
+  if (screen.excluded == null) screen.excluded = excludedList(prefValue(prefs, 'ExcludedFolders', []));
   if (!screen.state) {
-    const [status, prefs] = await Promise.all([ctx.api.call('status'), ctx.api.call('preferences')]);
+    const status = await ctx.api.call('status').catch(() => ({}));
     screen.state = firstState({
       official: ctx.official,
       signedIn: status.state !== 'signed-out',
@@ -45,9 +68,16 @@ export async function render(root, ctx) {
 }
 
 function dispatch(event) {
-  // Concluir no passo de pastas sincroniza as marcadas antes de fechar a janela.
-  if (event.type === 'continue' && screen.state.step === 'folders' && screen.picked.size && !event.added) {
-    addPicked().then(() => dispatch({ ...event, added: true }));
+  // Concluir no passo de pastas grava as exclusões e sincroniza as marcadas antes de fechar a
+  // janela: o primeiro escaneio já deixa as subpastas excluídas de fora.
+  if (event.type === 'continue' && screen.state.step === 'folders' && !event.added
+      && (screen.picked.size || screen.excludedDirty)) {
+    if (screen.saving) return;
+    screen.saving = true;
+    addPicked().then((ok) => {
+      screen.saving = false;
+      if (ok) dispatch({ ...event, added: true });
+    });
     return;
   }
   const before = screen.state.step;
@@ -75,12 +105,39 @@ function beginLogin() {
     .catch((e) => dispatch({ type: 'login-finished', ok: false, error: errorText(e) }));
 }
 
-function addPicked() {
+async function addPicked() {
   const { api, t } = screen.ctx;
+  if (screen.excludedDirty) {
+    try {
+      await api.call('set_preferences', {
+        values: [['ExcludedFolders', JSON.stringify(excludedList(screen.excluded))]],
+      });
+      screen.excludedDirty = false;
+    } catch (error) {
+      toastError(error);
+      return false;
+    }
+  }
   const adding = [...screen.picked].map((path) =>
     api.call('add_local_folder', { path, merge: true }).catch(refusalToast(t)));
   screen.picked.clear();
-  return Promise.all(adding);
+  await Promise.all(adding);
+  return true;
+}
+
+async function pickExcluded() {
+  const { api, t } = screen.ctx;
+  const dir = await api.pickFolder(t('pref-pick-folder')).catch(() => null);
+  if (!dir || excludedList(screen.excluded).includes(dir)) return;
+  screen.excluded = [...excludedList(screen.excluded), dir];
+  screen.excludedDirty = true;
+  draw(false);
+}
+
+function removeExcluded(path) {
+  screen.excluded = excludedList(screen.excluded).filter((p) => p !== path);
+  screen.excludedDirty = true;
+  draw(false);
 }
 
 // Desenha o passo atual; o foco vai para o primeiro campo (ou para Continuar) só ao trocar de
@@ -205,6 +262,16 @@ const STEPS = {
   },
 
   waiting({ api, t, official }, state) {
+    const indexing = screen.indexing != null;
+    if (indexing) {
+      screen.progress = el('p', { class: 'indexing-progress', role: 'status' },
+        t('onboarding-indexing-text', { count: screen.indexing }));
+      return [
+        title(t('onboarding-indexing-title')),
+        screen.progress,
+      ];
+    }
+    screen.progress = null;
     const generate = el('button', {
       class: 'tonal generate-link',
       disabled: !state.url,
@@ -304,11 +371,27 @@ const STEPS = {
         screen.suggested = null;
         toastError(error);
       });
+    const excluded = excludedList(screen.excluded);
+    const excludedListEl = el('ul', { class: 'local-folders excluded-folders' },
+      ...(excluded.length
+        ? excluded.map((path) => el('li', { class: 'local-folder', 'data-path': path },
+          el('div', { class: 'field' },
+            el('strong', {}, folderName(path)),
+            el('span', { class: 'path' }, path)),
+          el('button', { class: 'text', onclick: () => removeExcluded(path) },
+            t('pref-excluded-remove'))))
+        : [el('li', { class: 'empty' }, t('onboarding-excluded-empty'))]));
     return [
       title(t('onboarding-folders-title')),
       el('p', {}, t('onboarding-folders-text')),
       list,
       el('p', { class: 'meta' }, t('onboarding-folders-later')),
+      el('div', { class: 'excluded-section' },
+        el('h2', {}, t('onboarding-excluded-title')),
+        el('p', { class: 'meta' }, t('onboarding-excluded-text')),
+        excludedListEl,
+        el('button', { class: 'tonal add-excluded-folder', onclick: pickExcluded },
+          t('onboarding-excluded-add'))),
     ];
   },
 };
