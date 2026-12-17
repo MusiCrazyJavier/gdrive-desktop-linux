@@ -3157,12 +3157,94 @@ async fn encrypted_burst_pauses_and_can_be_recognized() {
             "allow-sync"
         ]
     );
-    assert!(h.proxy.status("").await.unwrap().paused);
+    let status = h.proxy.status("").await.unwrap();
+    assert!(status.paused && status.suspicious);
 
     h.daemon
         .on_desktop_action(note.id, "recognize-activity")
         .await;
-    assert!(!h.proxy.status("").await.unwrap().paused);
+    let status = h.proxy.status("").await.unwrap();
+    assert!(!status.paused && !status.suspicious);
+}
+
+/// O histórico guarda os três botões do aviso de atividade suspeita e a ação extra funciona
+/// também pela janela (não só pela área de trabalho), sem sobrar erro de envio segurado.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn suspicious_activity_history_offers_and_runs_the_extra_actions() {
+    const SUSPICIOUS: &str = "Atividade suspeita nos arquivos";
+    let h = Harness::new().await;
+    h.logged_in().await;
+    write_encrypted_burst(h.drive()).await;
+    wait_until("aviso de atividade suspeita", || {
+        h.notes().iter().any(|n| n.summary == SUSPICIOUS)
+    })
+    .await;
+
+    let listed = h.proxy.notifications().await.unwrap();
+    let note = listed
+        .iter()
+        .find(|n| n.kind == "suspicious-activity")
+        .unwrap();
+    let keys: Vec<_> = note.actions.iter().map(|a| a.key.as_str()).collect();
+    assert_eq!(
+        keys,
+        ["review-activity", "recognize-activity", "allow-sync"]
+    );
+    assert!(note.actions.iter().all(|a| a.label.len() > 5));
+    assert!(h.proxy.status("").await.unwrap().suspicious);
+
+    h.proxy
+        .invoke_notification_action(note.id, "recognize-activity")
+        .await
+        .unwrap();
+    let status = h.proxy.status("").await.unwrap();
+    assert!(!status.paused && !status.suspicious);
+    assert_eq!(status.errors, 0, "nada de erro em massa por envio segurado");
+}
+
+/// Pausa por atividade suspeita numa pasta do computador: os envios segurados não viram erros e,
+/// ao retomar pelo botão do cabeçalho, a comparação é acordada e o arquivo sobe.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn resume_wakes_folder_uploads_held_by_suspicious_activity() {
+    let h = Harness::new().await;
+    h.logged_in().await;
+    let docs = local_folder(&h, "Documentos");
+    write_encrypted_burst(docs.clone()).await;
+    h.proxy
+        .add_local_folder("", docs.to_str().unwrap(), false)
+        .await
+        .unwrap();
+
+    poll_until(
+        "pasta pausada por atividade suspeita",
+        || h.proxy.status(""),
+        |s| s.suspicious && s.paused,
+    )
+    .await;
+    wait_until("comparação terminou", || {
+        h.fake.find_live("doc8.txt").len() == 1
+    })
+    .await;
+    tokio::time::sleep(Duration::from_millis(200)).await;
+    assert_eq!(
+        h.proxy.status("").await.unwrap().errors,
+        0,
+        "envios segurados não enchem a lista de erros"
+    );
+    // Ordem alfabética: doc0…doc8 sobem primeiro e doc9 é o vigésimo, que fica segurado.
+    assert!(
+        h.fake.find_live("doc9.txt").is_empty(),
+        "o vigésimo arquivo ficou segurado"
+    );
+
+    h.proxy.resume().await.unwrap();
+
+    wait_until("arquivo segurado depois de retomar", || {
+        h.fake.find_live("doc9.txt").len() == 1
+    })
+    .await;
+    let status = h.proxy.status("").await.unwrap();
+    assert!(!status.suspicious && !status.paused && status.errors == 0);
 }
 
 /// O sinal `ActionInvoked` chega a todos os clientes D-Bus: o clique num aviso de outro app (ID que
@@ -3268,8 +3350,9 @@ async fn resume_from_another_note_keeps_the_suspicious_pause() {
         "a suspeita continua"
     );
 
-    h.daemon.run_action("", "allow-sync").await.unwrap();
-    assert!(!h.proxy.status("").await.unwrap().paused);
+    h.proxy.allow_sync("").await.unwrap();
+    let status = h.proxy.status("").await.unwrap();
+    assert!(!status.paused && !status.suspicious);
 }
 
 /// Os avisos que dá para desligar trazem "Não mostrar de novo", que desliga a família.

@@ -37,7 +37,7 @@ pub const ALLOW_SYNC: &str = "allow-sync";
 pub const OPEN_FOLDERS: &str = "open-folders";
 /// Ação do aviso de conta sem login que abre a janela no login dela.
 pub const SIGN_IN: &str = "sign-in";
-/// Ação do aviso de atividade suspeita que abre a janela na Atividade (os envios seguem pausados).
+/// Ação do aviso de atividade suspeita que abre a lista de erros (os envios seguem pausados).
 pub const REVIEW_ACTIVITY: &str = "review-activity";
 /// "Eu reconheço esta atividade": retoma e não avisa de novo por 1 h.
 pub const RECOGNIZE_ACTIVITY: &str = "recognize-activity";
@@ -315,7 +315,7 @@ pub fn for_event(event: &EngineEvent, i18n: &I18n) -> Option<Notification> {
     })
 }
 
-/// Os botões a mais que o aviso mostra na área de trabalho (o histórico guarda só o principal).
+/// Os botões a mais que o aviso mostra na área de trabalho e no histórico.
 pub fn extra_actions(note: &Notification, i18n: &I18n) -> Vec<(&'static str, String)> {
     let mut actions = match note.kind_id {
         // "Permitir sincronização" retoma a conta, com a vigia ainda ligada.

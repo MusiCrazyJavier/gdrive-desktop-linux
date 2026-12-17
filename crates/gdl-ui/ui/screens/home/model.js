@@ -30,7 +30,7 @@ export const needsSignIn = (state) => state === 'needs-sign-in';
 // o cabeçalho mostra o da própria conta.
 export function shownStatus(status) {
   const own = status.accounts.find((a) => a.email === status.account);
-  return own ? { ...status, state: own.state } : status;
+  return own ? { ...status, state: own.state, suspicious: own.suspicious ?? status.suspicious } : status;
 }
 
 // O que o menu da conta lista: as outras contas (a mostrada tem o cartão) e se cabe mais uma.
@@ -137,11 +137,36 @@ export function splitArg(arg) {
   return at < 0 ? [arg, ''] : [arg.slice(0, at), arg.slice(at + 1)];
 }
 
-// Os botões de um aviso da lista: a ação dele e, se a família pode ser desligada e ainda está
-// ligada (`mutable`), "Não mostrar de novo".
+// Os botões de um aviso da lista: todas as ações que o serviço mandou (a principal e as extras,
+// como "Reconheço esta atividade") e, se a família pode ser desligada e ainda está ligada
+// (`mutable`), "Não mostrar de novo". Histórico antigo do aviso de atividade suspeita não tem
+// `actions`: reconstrói os três botões pela família.
 export function notificationActions(n, mutable) {
   const keys = [];
-  if (n.action_key) keys.push(n.action_key);
-  if (mutable.has(n.kind)) keys.push('mute');
+  if (Array.isArray(n.actions) && n.actions.length) {
+    for (const action of n.actions) {
+      if (action?.key && !keys.includes(action.key)) keys.push(action.key);
+    }
+  } else {
+    if (n.action_key) keys.push(n.action_key);
+    if (n.kind === 'suspicious-activity') {
+      for (const key of ['recognize-activity', 'allow-sync']) {
+        if (!keys.includes(key)) keys.push(key);
+      }
+    }
+  }
+  if (mutable.has(n.kind) && !keys.includes('mute')) keys.push('mute');
   return keys;
+}
+
+// O rótulo do botão `key` de um aviso: o que o serviço guardou ou, nas entradas antigas, o texto
+// do idioma.
+export function notificationActionLabel(n, key, t) {
+  if (key === 'mute') return t('notification-mute');
+  const action = (n.actions ?? []).find((a) => a.key === key);
+  if (action?.label) return action.label;
+  if (key === 'recognize-activity') return t('suspicious-recognize');
+  if (key === 'allow-sync') return t('suspicious-allow');
+  if (key === 'review-activity') return t('suspicious-review');
+  return n.action_label || key;
 }

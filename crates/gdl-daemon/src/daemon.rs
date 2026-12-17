@@ -914,12 +914,12 @@ impl Daemon {
         if self.muted(note.kind_id) {
             return;
         }
-        let id = self.history.push(note);
+        let extra = notify::extra_actions(note, &self.i18n);
+        let id = self.history.push(note, &extra);
         self.emit_notifications_changed().await;
         let Some(notifier) = self.notifier.get() else {
             return;
         };
-        let extra = notify::extra_actions(note, &self.i18n);
         let named = self.with_account_name(note).await;
         self.showing.send_modify(|n| *n += 1);
         let _showing = Showing(&self.showing);
@@ -981,20 +981,22 @@ impl Daemon {
             START_UPDATE => return self.start_update(),
             // "Depois": o aviso só fecha; a oferta volta na consulta depois de `every`.
             LATER => return Ok(()),
-            // Só o aviso de atividade suspeita libera a suspeita da conta dele; a pausa do usuário
-            // é do app inteiro, como "Retomar" no menu, e não desfaz a suspeita de nenhuma conta.
-            RESUME | ALLOW_SYNC => {
+            // "Permitir sincronização" desfaz também a pausa por atividade suspeita.
+            ALLOW_SYNC => return self.allow_sync(account).await,
+            // "Retomar" do aviso de gravação pausada: a pausa do usuário é do app inteiro, como
+            // "Retomar" no menu, e não desfaz a suspeita de nenhuma conta.
+            RESUME => {
                 let engine = self.account_engine(account).await?;
-                if key == ALLOW_SYNC {
-                    engine.resume();
-                } else {
-                    engine.resume_keeping_suspicious();
-                }
+                engine.resume_keeping_suspicious();
+                self.wake_folders(account).await;
                 if self.paused.swap(false, Ordering::SeqCst) {
-                    for other in self.accounts.lock().await.iter() {
+                    let accounts = self.accounts.lock().await;
+                    for other in accounts.iter() {
                         other.engine.resume_keeping_suspicious();
+                        other.folders.wake_all();
                     }
                 }
+                self.emit_status_changed().await;
                 return Ok(());
             }
             // A tela de login da conta é da janela; o serviço só pede para abri-la.
@@ -1015,15 +1017,17 @@ impl Daemon {
             }
             SEND_CRASH_REPORT => return self.send_crash_report(),
             OPEN_RELEASE => return self.open_release(),
-            REVIEW_ACTIVITY | OPEN_WINDOW => {
+            // "Revisar" abre a lista de erros, onde ficam os envios segurados e os botões da
+            // atividade suspeita; clicar no corpo do aviso abre a janela principal.
+            REVIEW_ACTIVITY => {
+                self.open_screen("errors".into());
+                return Ok(());
+            }
+            OPEN_WINDOW => {
                 self.open_screen("home".into());
                 return Ok(());
             }
-            RECOGNIZE_ACTIVITY => {
-                let engine = self.account_engine(account).await?;
-                engine.recognize_activity(gdl_common::time::now_ms());
-                return Ok(());
-            }
+            RECOGNIZE_ACTIVITY => return self.recognize_activity(account).await,
             OPEN_LOST_FOUND => KeptFolder::LostAndFound,
             OPEN_CANCELED => KeptFolder::CanceledUploads,
             _ => return Err(ServiceError::InvalidArgs(key.into())),
@@ -1061,7 +1065,12 @@ impl Daemon {
             .history
             .get(id)
             .ok_or_else(|| ServiceError::NotFound(id.to_string()))?;
-        if key.is_empty() || note.action_key != key {
+        let known = note.actions.iter().any(|a| a.key == key)
+            || (note.actions.is_empty() && note.action_key == key)
+            // Histórico antigo do aviso de atividade suspeita, salvo só com a ação principal.
+            || (note.kind == "suspicious-activity"
+                && matches!(key, RECOGNIZE_ACTIVITY | ALLOW_SYNC | REVIEW_ACTIVITY));
+        if key.is_empty() || !known {
             return Err(ServiceError::InvalidArgs(key.into()));
         }
         self.run_action(&note.account, key).await?;
@@ -1736,16 +1745,20 @@ impl Daemon {
         }
         let mut summaries = Vec::with_capacity(listed.len());
         let mut accounts = Vec::with_capacity(listed.len());
+        let mut suspicious_flags = Vec::with_capacity(listed.len());
         for (email, mount_point, engine, folders) in listed {
             let mut summary = engine.summary().map_err(failed)?;
             summary.errors += folders.failure_count();
+            let suspicious = engine.suspicious_paused();
             accounts.push(AccountSummary {
                 email,
                 mount_point: mount_point.display().to_string(),
                 state: summary.state().as_str().into(),
                 pending_uploads: summary.pending_uploads,
                 errors: summary.errors,
+                suspicious,
             });
+            suspicious_flags.push(suspicious);
             summaries.push(summary);
         }
         let index = match account {
@@ -1786,6 +1799,7 @@ impl Daemon {
             errors: total(|s| s.errors),
             accounts,
             can_add_account,
+            suspicious: suspicious_flags[index],
         })
     }
 
@@ -2018,14 +2032,60 @@ impl Daemon {
 
     /// Pausa ou retoma todas as contas.
     pub async fn set_paused(&self, paused: bool) -> Result<(), ServiceError> {
-        let accounts = self.accounts.lock().await;
-        if accounts.is_empty() {
-            return Err(self.not_logged_in());
-        }
-        for account in accounts.iter() {
-            apply_paused(&account.engine, paused);
+        {
+            let accounts = self.accounts.lock().await;
+            if accounts.is_empty() {
+                return Err(self.not_logged_in());
+            }
+            for account in accounts.iter() {
+                apply_paused(&account.engine, paused);
+                if !paused {
+                    account.folders.wake_all();
+                }
+            }
         }
         self.paused.store(paused, Ordering::SeqCst);
+        self.emit_status_changed().await;
+        Ok(())
+    }
+
+    /// Acorda os pares da conta `account` (vazio, a primeira) para compararem agora.
+    async fn wake_folders(&self, account: &str) {
+        let accounts = self.accounts.lock().await;
+        let found = if account.is_empty() {
+            accounts.first()
+        } else {
+            accounts.iter().find(|a| a.email == account)
+        };
+        if let Some(account) = found {
+            account.folders.wake_all();
+        }
+    }
+
+    /// "Reconheço esta atividade": tira a pausa por atividade suspeita da conta e silencia o
+    /// aviso por 1 h; os envios segurados seguem na hora. A pausa do usuário continua.
+    pub async fn recognize_activity(&self, account: &str) -> Result<(), ServiceError> {
+        let engine = self.account_engine(account).await?;
+        engine.recognize_activity(gdl_common::time::now_ms());
+        self.wake_folders(account).await;
+        self.emit_status_changed().await;
+        Ok(())
+    }
+
+    /// "Permitir a sincronização": desfaz a pausa por atividade suspeita (e a do usuário, como
+    /// "Retomar") da conta e acorda os pares dela.
+    pub async fn allow_sync(&self, account: &str) -> Result<(), ServiceError> {
+        let engine = self.account_engine(account).await?;
+        engine.resume();
+        self.wake_folders(account).await;
+        if self.paused.swap(false, Ordering::SeqCst) {
+            let accounts = self.accounts.lock().await;
+            for other in accounts.iter() {
+                other.engine.resume_keeping_suspicious();
+                other.folders.wake_all();
+            }
+        }
+        self.emit_status_changed().await;
         Ok(())
     }
 

@@ -167,6 +167,8 @@ impl Bridge {
             "unpin" => j!(s.unpin(a.str("path")?)),
             "pause" => j!(s.pause()),
             "resume" => j!(s.resume()),
+            "recognize_activity" => j!(s.recognize_activity(a.account())),
+            "allow_sync" => j!(s.allow_sync(a.account())),
             "list_lost_and_found" => j!(s.list_lost_and_found(a.account())),
             "offline_summary" => j!(s.offline_summary(a.account())),
             "offline_items" => j!(s.offline_items(a.account(), a.str("folder_id")?)),

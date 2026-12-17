@@ -76,6 +76,11 @@ impl FolderSync {
                     Ok(EngineEvent::ItemsChanged { .. }) | Err(broadcast::error::RecvError::Lagged(_)) => {
                         due.get_or_insert_with(Instant::now);
                     }
+                    // A pausa saiu (usuário, conexão limitada ou atividade suspeita): os envios
+                    // segurados pela vigia podem seguir agora, sem esperar a comparação periódica.
+                    Ok(EngineEvent::SyncStateChanged(summary)) if !summary.paused => {
+                        due.get_or_insert_with(Instant::now);
+                    }
                     Ok(_) => {}
                     // A conta saiu: o par para com ela.
                     Err(broadcast::error::RecvError::Closed) => break,

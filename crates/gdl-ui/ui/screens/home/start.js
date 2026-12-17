@@ -1,7 +1,7 @@
 // Início: cartões do que precisa de atenção, dos arquivos off-line, dos compartilhados, do estado
 // da sincronização e do Gemini (na web).
 
-import { card, el } from '../../components.js';
+import { attempt, card, el } from '../../components.js';
 import { foldersCard } from '../preferences/folders.js';
 import { drivesCard, headerFor, offlineText } from './model.js';
 import { currentAccount } from '../../state.js';
@@ -25,8 +25,28 @@ function extras(api) {
   return cached.data;
 }
 
+// Atividade suspeita: as três decisões ficam aqui também, fora do aviso da área de trabalho;
+// "Revisar" abre a lista de erros (onde os envios segurados aparecem com os mesmos botões).
+function suspiciousCard({ status, t, api }) {
+  const action = (method) => attempt(api.call(method, { account: status.account }));
+  return el(
+    'section',
+    { class: 'card suspicious' },
+    el('h2', {}, t('suspicious-title')),
+    el('p', {}, t('suspicious-text')),
+    el(
+      'div',
+      { class: 'card-actions' },
+      el('button', { class: 'text', onclick: () => api.openScreen('errors') }, t('suspicious-review')),
+      el('button', { class: 'text', onclick: () => action('recognize_activity') }, t('suspicious-recognize')),
+      el('button', { class: 'text', onclick: () => action('allow_sync') }, t('suspicious-allow')),
+    ),
+  );
+}
+
 function attention({ status, t, api }) {
   const title = t('card-attention');
+  if (status.suspicious) return suspiciousCard({ status, t, api });
   if (status.state === 'quota-full') {
     return card(title, el('p', {}, t('header-quota-detail')), t('storage-manage'), () => api.openLink('storage'));
   }

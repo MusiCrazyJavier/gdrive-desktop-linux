@@ -62,7 +62,27 @@ async function load(force = false) {
   const groups = groupErrors(errors);
   screen.main.replaceChildren(
     ...others.map(otherAccount),
+    ...(status.suspicious ? [suspiciousBanner(status)] : []),
     ...(groups.length ? groups.map(group) : [el('p', { class: 'empty' }, t('errors-empty'))]),
+  );
+}
+
+// Aviso de atividade suspeita no topo da lista de erros: os botões decidem o que fazer com os
+// envios segurados sem precisar da notificação.
+function suspiciousBanner(status) {
+  const { api, t } = screen.ctx;
+  const action = (method) => attempt(api.call(method, { account: status.account }), () => load(true));
+  return el(
+    'div',
+    { class: 'banner info suspicious-activity', role: 'status' },
+    el('h2', {}, t('suspicious-title')),
+    el('p', {}, t('suspicious-text')),
+    el(
+      'div',
+      { class: 'row-actions' },
+      el('button', { class: 'text', onclick: () => action('recognize_activity') }, t('suspicious-recognize')),
+      el('button', { class: 'text', onclick: () => action('allow_sync') }, t('suspicious-allow')),
+    ),
   );
 }
 

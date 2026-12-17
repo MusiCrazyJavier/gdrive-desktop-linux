@@ -124,6 +124,14 @@ impl Service {
         self.daemon.set_paused(false).await
     }
 
+    async fn recognize_activity(&self, account: &str) -> Result<(), ServiceError> {
+        self.daemon.recognize_activity(account).await
+    }
+
+    async fn allow_sync(&self, account: &str) -> Result<(), ServiceError> {
+        self.daemon.allow_sync(account).await
+    }
+
     async fn list_lost_and_found(&self, account: &str) -> Result<Vec<String>, ServiceError> {
         self.daemon.lost_and_found(account).await
     }

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { I18n, parseFtl } from '../i18n.js';
 import { formatSize } from '../format.js';
-import { notificationActions, accountMenuFor, drivesCard, headerFor, rowActions, offlineText, paginate, shownStatus, sortRows, splitArg, statusRedrawsView } from '../screens/home/model.js';
+import { notificationActions, notificationActionLabel, accountMenuFor, drivesCard, headerFor, rowActions, offlineText, paginate, shownStatus, sortRows, splitArg, statusRedrawsView } from '../screens/home/model.js';
 
 const load = (lang) =>
   new I18n(
@@ -205,6 +205,39 @@ test('notificationActions: a ação do aviso e, nas famílias ligadas que dá pa
   assert.deepEqual(notificationActions({ kind: 'resume-syncing', action_key: 'resume' }, mutable), ['resume', 'mute']);
   assert.deepEqual(notificationActions({ kind: 'quota-full', action_key: '' }, mutable), []);
   assert.deepEqual(notificationActions({ kind: 'lost-and-found', action_key: 'open-lost-found' }, mutable), ['open-lost-found']);
+  // Atividade suspeita: os três botões guardados no histórico aparecem fora da notificação.
+  const suspicious = {
+    kind: 'suspicious-activity',
+    action_key: 'review-activity',
+    action_label: 'Revisar',
+    actions: [
+      { key: 'review-activity', label: 'Revisar' },
+      { key: 'recognize-activity', label: 'Reconozco esta actividad' },
+      { key: 'allow-sync', label: 'Permitir la sincronización' },
+    ],
+  };
+  const t = (key, args) => pt.t(key, args);
+  assert.deepEqual(notificationActions(suspicious, mutable), ['review-activity', 'recognize-activity', 'allow-sync']);
+  assert.equal(notificationActionLabel(suspicious, 'recognize-activity', t), 'Reconozco esta actividad');
+  assert.equal(notificationActionLabel(suspicious, 'mute', t), 'Não mostrar de novo');
+  // Histórico antigo (só com a ação principal) também oferece reconhecer e permitir.
+  const legacy = { kind: 'suspicious-activity', action_key: 'review-activity', action_label: 'Verificar' };
+  assert.deepEqual(notificationActions(legacy, mutable), ['review-activity', 'recognize-activity', 'allow-sync']);
+  assert.equal(notificationActionLabel(legacy, 'recognize-activity', t), 'Eu reconheço esta atividade');
+  assert.equal(notificationActionLabel(legacy, 'allow-sync', t), 'Permitir sincronização');
+});
+
+test('shownStatus: a atividade suspeita vem da conta mostrada', () => {
+  const both = {
+    account: 'a@x.com',
+    state: 'error',
+    accounts: [
+      { email: 'a@x.com', state: 'paused', suspicious: false },
+      { email: 'b@x.com', state: 'paused', suspicious: true },
+    ],
+  };
+  assert.equal(shownStatus(both).suspicious, false);
+  assert.equal(shownStatus({ ...both, account: 'b@x.com' }).suspicious, true);
 });
 
 test('statusRedrawsView: a visão aberta dá lugar ao aviso quando a conta sai, e volta quando ela entra', () => {

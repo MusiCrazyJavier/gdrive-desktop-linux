@@ -28,3 +28,27 @@
 .other-account {
   border-radius: var(--md-shape-medium);
 }
+
+.suspicious-activity {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  border-radius: var(--md-shape-medium);
+}
+
+.suspicious-activity h2 {
+  margin: 0;
+  font: var(--md-title-medium);
+}
+
+.suspicious-activity p {
+  margin: 0;
+}
+
+.suspicious-activity .row-actions {
+  justify-content: flex-start;
+}
+
+.suspicious-activity button {
+  margin-left: 0;
+}

@@ -127,6 +127,8 @@ pub struct FolderSync {
     excluded_folders: Mutex<Vec<PathBuf>>,
     /// Muda a cada linha nova do histórico persistente (a tela Historial atualiza).
     history_changed: tokio::sync::watch::Sender<u64>,
+    /// Muda quando a lista de caminhos com falha muda (o serviço reemite `StatusChanged`).
+    failures_changed: tokio::sync::watch::Sender<u64>,
 }
 
 impl FolderSync {
@@ -157,6 +159,7 @@ impl FolderSync {
             rename_screen: None,
             excluded_folders: Mutex::default(),
             history_changed: tokio::sync::watch::Sender::new(0),
+            failures_changed: tokio::sync::watch::Sender::new(0),
         }
     }
 
@@ -322,6 +325,11 @@ impl FolderSync {
         self.failed.lock().unwrap().len()
     }
 
+    /// Avisa quando a lista de caminhos com falha muda (contagem ou quais).
+    pub fn failure_changes(&self) -> tokio::sync::watch::Receiver<u64> {
+        self.failures_changed.subscribe()
+    }
+
     /// "Tentar de novo": compara agora, sem esperar a próxima mudança.
     pub fn retry(&self) {
         self.wake.notify_one();
@@ -347,6 +355,9 @@ impl FolderSync {
             *failed = now;
             changed
         };
+        if !changed.is_empty() {
+            self.failures_changed.send_modify(|n| *n += 1);
+        }
         self.emblems_changed(changed);
     }
 
@@ -476,6 +487,13 @@ impl FolderSync {
     }
 
     fn failed(&self, report: &mut Report, rel: String, e: SyncError) {
+        // Envio segurado pela vigia de atividade suspeita não é falha do arquivo: a pausa já
+        // aparece no estado e no aviso da conta, e a próxima comparação (quando a pausa sair)
+        // tenta de novo. Listar milhares de caminhos "segurados" enchia a lista de erros.
+        if matches!(e, SyncError::Held) {
+            tracing::debug!(pair = self.pair.id, rel, "envio segurado pela vigia");
+            return;
+        }
         tracing::warn!(pair = self.pair.id, rel, "falha ao sincronizar: {e}");
         let category = folder_category(match &e {
             SyncError::Drive(e) => ErrorCategory::of(e),
@@ -1757,12 +1775,16 @@ mod tests {
         let sync = w.sync_with(8).with_screen(Arc::new(screen));
 
         w.refresh().await;
-        sync.reconcile().await.unwrap();
+        let report = sync.reconcile().await.unwrap();
         assert!(
             w.fake.find_live("a.txt").is_empty(),
             "a vigia segurou o envio"
         );
         assert_eq!(*screened.lock().unwrap(), [("a.txt".to_owned(), true)]);
+        assert!(
+            report.failed.is_empty() && sync.failure_count() == 0,
+            "envio segurado não vira erro em massa: {report:?}"
+        );
 
         allowed.store(true, std::sync::atomic::Ordering::SeqCst);
         sync.reconcile().await.unwrap();
@@ -1874,15 +1896,21 @@ mod tests {
         let sync = w.sync_with(1);
         w.fake
             .inject(gdl_fake_drive::Fault::QuotaExceeded { times: 1000 });
+        let changed = sync.failure_changes();
 
         let report = sync.reconcile().await.unwrap();
         assert!(report.failed.iter().any(|f| f.rel == "x.txt"), "{report:?}");
         assert!(sync.has_failed("x.txt"));
         assert!(!sync.has_failed("outro.txt"));
+        assert!(changed.has_changed().unwrap(), "a lista de erros avisou");
 
         w.fake.clear_faults();
         sync.reconcile().await.unwrap();
         assert!(!sync.has_failed("x.txt"));
+        assert!(
+            changed.has_changed().unwrap(),
+            "a lista de erros esvaziou e avisou"
+        );
     }
 
     #[tokio::test]

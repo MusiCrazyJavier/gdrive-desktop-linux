@@ -5,6 +5,23 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.13] - 2026-12-17
+
+### Corrigido
+
+- **Atividade suspeita fora do aviso**: os três botões (**Verificar**, **Eu reconheço esta
+  atividade** e **Permitir sincronização**) agora também ficam no cartão do Início e nos botões
+  da lista de erros, com os rótulos completos. O aviso guarda todas as ações no histórico e a
+  janela consegue executá-las (antes só a ação principal funcionava).
+- **«Verificar» útil**: o botão do aviso abre a lista de erros em vez de só abrir o Início.
+- **Retomar de verdade**: retomar pelo cabeçalho, reconhecer a atividade ou permitir a
+  sincronização acorda na hora as pastas do computador, em vez de esperar a comparação periódica
+  de uma hora.
+- **Sem erros em massa de envio segurado**: arquivos segurados pela vigia de atividade suspeita
+  não entram mais na lista de erros; a pausa aparece pelo estado e pelo cartão próprios, e os
+  envios seguem quando a pausa sai. A lista de erros também se atualiza sozinha quando uma
+  comparação muda.
+
 ## [1.4.12] - 2026-12-17
 
 ### Corrigido

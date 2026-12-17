@@ -165,6 +165,13 @@ impl Runners {
         self.get(id).inspect(|sync| sync.retry()).is_some()
     }
 
+    /// Acorda todos os pares agora (a pausa por atividade suspeita acabou, por exemplo).
+    pub(super) fn wake_all(&self) {
+        for (sync, ..) in self.lock().values() {
+            sync.retry();
+        }
+    }
+
     pub(super) fn set_excluded_folders(&self, paths: Vec<PathBuf>) {
         for (sync, ..) in self.lock().values() {
             sync.set_excluded_folders(paths.clone());
@@ -297,6 +304,23 @@ impl Daemon {
                         })
                         .await;
                 }
+            }
+        });
+        // A lista de falhas do par muda depois de cada comparação (inclusive ao tentar de novo):
+        // o estado e a lista de erros precisam ser relidos sem esperar outro evento.
+        let mut failures = sync.failure_changes();
+        let daemon = Arc::downgrade(self);
+        let until = stop.clone();
+        tokio::spawn(async move {
+            loop {
+                tokio::select! {
+                    () = until.cancelled() => break,
+                    changed = failures.changed() => if changed.is_err() { break },
+                }
+                let Some(daemon) = daemon.upgrade() else {
+                    break;
+                };
+                daemon.emit_status_changed().await;
             }
         });
         self.forward_folder_states(sync.clone(), stop.clone());

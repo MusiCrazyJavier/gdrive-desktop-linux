@@ -74,6 +74,11 @@ card-attention-errors = { $count ->
    *[other] { $count } itens não foram sincronizados.
 }
 card-attention-open = Ver a lista de erros
+suspicious-title = Atividade suspeita nos arquivos
+suspicious-text = Muitos arquivos foram alterados de um jeito que lembra um vírus que cifra arquivos. Os envios desta conta foram pausados; as versões anteriores continuam no Drive.
+suspicious-review = Verificar
+suspicious-recognize = Eu reconheço esta atividade
+suspicious-allow = Permitir sincronização
 card-offline = Arquivos disponíveis off-line
 card-offline-text = { $count ->
     [0] Nenhum item off-line

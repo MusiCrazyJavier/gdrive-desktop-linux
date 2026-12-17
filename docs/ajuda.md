@@ -122,10 +122,11 @@ leer el contenido; las demás carpetas excluidas siguen como estaban. Desinstala
 
 Si muchos archivos se reescriben de un modo que recuerda a un virus que cifra archivos (veinte en un
 minuto), o se renombran a extensiones de archivo cifrado como `.locked`, la app pausa las subidas de
-la cuenta y avisa. Las versiones anteriores siguen en Drive. En el aviso: **Revisar** abre la ventana
-principal, **Reconozco esta actividad** reanuda y no vuelve a avisar en una hora (por ejemplo, cuando
-tú mismo estás cifrando archivos) y **Permitir sincronización** reanuda. Las fotos, videos, `.zip` y
-otros formatos ya comprimidos no cuentan.
+la cuenta y avisa. Las versiones anteriores siguen en Drive. **Revisar** abre la lista de errores,
+**Reconozco esta actividad** reanuda y no vuelve a avisar en una hora (por ejemplo, cuando tú mismo
+estás cifrando archivos) y **Permitir la sincronización** reanuda. Los mismos botones están en la
+tarjeta de Inicio y en la lista de errores mientras la pausa siga activa. Las fotos, videos, `.zip`
+y otros formatos ya comprimidos no cuentan.
 
 ## Elementos recuperados
 

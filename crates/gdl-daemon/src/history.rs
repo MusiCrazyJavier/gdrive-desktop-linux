@@ -7,7 +7,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use gdl_common::fs::write_atomic;
 use gdl_common::time::now_ms;
-use gdl_ipc::NotificationItem;
+use gdl_ipc::{NotificationAction, NotificationItem};
 use serde::{Deserialize, Serialize};
 
 use crate::lock;
@@ -63,7 +63,8 @@ impl History {
     }
 
     /// Acrescenta o aviso no topo, no lugar do anterior da mesma chave, e devolve o ID dele.
-    pub fn push(&self, note: &Notification) -> u64 {
+    /// `extra` são os botões a mais do aviso, na ordem em que aparecem na área de trabalho.
+    pub fn push(&self, note: &Notification, extra: &[(&'static str, String)]) -> u64 {
         let mut saved = self.saved();
         let slot = note.slot();
         if slot.is_some() {
@@ -77,6 +78,19 @@ impl History {
             .map_or_else(Default::default, |(key, label)| {
                 (key.to_string(), label.clone())
             });
+        let mut actions: Vec<NotificationAction> = note
+            .action
+            .as_ref()
+            .map(|(key, label)| NotificationAction {
+                key: (*key).to_string(),
+                label: label.clone(),
+            })
+            .into_iter()
+            .collect();
+        actions.extend(extra.iter().map(|(key, label)| NotificationAction {
+            key: (*key).to_string(),
+            label: label.clone(),
+        }));
         saved.entries.push_front(Entry {
             item: NotificationItem {
                 id,
@@ -87,6 +101,7 @@ impl History {
                 read: false,
                 action_key,
                 action_label,
+                actions,
                 account: note.account.clone(),
             },
             replaces_key: slot,
@@ -202,12 +217,15 @@ mod tests {
         let path = tmp.path().join("state/notifications.json");
         let history = History::load(path.clone());
         for n in 0..105 {
-            history.push(&note(n));
+            history.push(&note(n), &[]);
         }
-        let with_action = history.push(&Notification {
-            action: Some(("resume", "Retomar".into())),
-            ..note(105)
-        });
+        let with_action = history.push(
+            &Notification {
+                action: Some(("resume", "Retomar".into())),
+                ..note(105)
+            },
+            &[("recognize-activity", "Reconheço esta atividade".into())],
+        );
 
         let items = history.items();
         assert_eq!(items.len(), MAX_ENTRIES);
@@ -216,6 +234,18 @@ mod tests {
         assert_eq!(
             (items[0].action_key.as_str(), items[0].action_label.as_str()),
             ("resume", "Retomar")
+        );
+        assert_eq!(
+            items[0]
+                .actions
+                .iter()
+                .map(|a| (a.key.as_str(), a.label.as_str()))
+                .collect::<Vec<_>>(),
+            [
+                ("resume", "Retomar"),
+                ("recognize-activity", "Reconheço esta atividade")
+            ],
+            "todos os botões do aviso ficam no histórico"
         );
         assert_eq!(items[0].kind, "offline");
         assert_eq!(items[99].title, "aviso 6");
@@ -231,7 +261,7 @@ mod tests {
         assert_eq!(reloaded.len(), MAX_ENTRIES - 1);
         assert!(reloaded[0].read && !reloaded[1].read);
         assert!(
-            again.push(&note(200)) > with_action,
+            again.push(&note(200), &[]) > with_action,
             "os IDs não se repetem, nem o de um aviso dispensado"
         );
 
@@ -249,11 +279,11 @@ mod tests {
             replaces_key: Some(key.into()),
             ..note(n)
         };
-        history.push(&keyed("upload-failed:a.txt", 1));
-        let first = history.push(&note(2));
+        history.push(&keyed("upload-failed:a.txt", 1), &[]);
+        let first = history.push(&note(2), &[]);
         history.set_desktop_id(first, 7);
-        history.push(&keyed("upload-failed:b.txt", 3));
-        let latest = history.push(&keyed("upload-failed:a.txt", 4));
+        history.push(&keyed("upload-failed:b.txt", 3), &[]);
+        let latest = history.push(&keyed("upload-failed:a.txt", 4), &[]);
 
         let titles: Vec<_> = history.items().into_iter().map(|i| i.title).collect();
         assert_eq!(titles, ["aviso 4", "aviso 3", "aviso 2"]);
@@ -272,9 +302,9 @@ mod tests {
             account: account.into(),
             ..note(n)
         };
-        history.push(&offline("a@example.com", 1));
-        history.push(&offline("b@example.com", 2));
-        history.push(&offline("a@example.com", 3));
+        history.push(&offline("a@example.com", 1), &[]);
+        history.push(&offline("b@example.com", 2), &[]);
+        history.push(&offline("a@example.com", 3), &[]);
 
         let titles: Vec<_> = history.items().into_iter().map(|i| i.title).collect();
         assert_eq!(titles, ["aviso 3", "aviso 2"]);

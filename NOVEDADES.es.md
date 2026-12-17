@@ -1,5 +1,22 @@
 # Novedades
 
+## [1.4.13] - 2026-12-17
+
+### Corregido
+
+- **Actividad sospechosa fuera de la notificación**: los tres botones (**Revisar**, **Reconozco
+  esta actividad** y **Permitir la sincronización**) ahora también están en la tarjeta de Inicio y
+  en la lista de errores, con las etiquetas completas. El aviso guarda todas sus acciones en el
+  historial y la ventana puede ejecutarlas (antes solo funcionaba la acción principal).
+- **«Revisar» útil**: el botón del aviso abre la lista de errores en vez de solo abrir Inicio.
+- **Reanudar de verdad**: reanudar desde el encabezado, reconocer la actividad o permitir la
+  sincronización despiertan al instante las carpetas de la computadora, sin esperar la comparación
+  periódica de una hora.
+- **Sin errores masivos de envío retenido**: los archivos retenidos por la vigilancia de actividad
+  sospechosa ya no llenan la lista de errores; la pausa se muestra en su tarjeta y los envíos
+  siguen cuando termina. La lista de errores también se actualiza sola cuando cambia una
+  comparación.
+
 ## [1.4.12] - 2026-12-17
 
 ### Corregido

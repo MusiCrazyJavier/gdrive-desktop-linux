@@ -446,8 +446,12 @@ impl Engine {
         self.update_pause(|r| r.suspicious = false);
     }
 
-    fn is_suspicious_paused(&self) -> bool {
+    pub fn suspicious_paused(&self) -> bool {
         lock(&self.pause_reasons).suspicious
+    }
+
+    fn is_suspicious_paused(&self) -> bool {
+        self.suspicious_paused()
     }
 
     /// Confere uma gravação fechada (`name`, conteúdo em `path`): `ransomware::THRESHOLD`

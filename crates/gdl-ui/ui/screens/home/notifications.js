@@ -2,7 +2,7 @@
 
 import { attempt, el, icon, toast, toastError } from '../../components.js';
 import { formatAgo } from '../../format.js';
-import { notificationActions } from './model.js';
+import { notificationActionLabel, notificationActions } from './model.js';
 
 export async function render({ api, t, locale, home }) {
   const [items, settings] = await Promise.all([api.call('notifications'), api.call('notification_settings')]);
@@ -15,9 +15,9 @@ export async function render({ api, t, locale, home }) {
   const button = (n, key) => key === 'mute'
     ? el('button', { class: 'text mute', onclick: () =>
         attempt(api.call('set_notification_enabled', { kind: n.kind, enabled: false }), () => toast(t('notification-muted'))) },
-      t('notification-mute'))
+      notificationActionLabel(n, key, t))
     : el('button', { class: 'text', onclick: () =>
-        api.call('invoke_notification_action', { id: n.id, key }).catch(toastError) }, n.action_label);
+        api.call('invoke_notification_action', { id: n.id, key }).catch(toastError) }, notificationActionLabel(n, key, t));
   return el(
     'ul',
     { class: 'list' },

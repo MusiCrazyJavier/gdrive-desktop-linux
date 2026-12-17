@@ -74,6 +74,11 @@ card-attention-errors = { $count ->
    *[other] { $count } items could not be synced.
 }
 card-attention-open = See the error list
+suspicious-title = Suspicious activity in your files
+suspicious-text = Many files changed in a way that looks like a virus encrypting them. Uploads for this account are paused; previous versions are still in Drive.
+suspicious-review = Review
+suspicious-recognize = I recognize this activity
+suspicious-allow = Allow syncing
 card-offline = Files available offline
 card-offline-text = { $count ->
     [0] No offline items

@@ -104,6 +104,9 @@ pub struct AccountSummary {
     pub pending_uploads: u32,
     /// Erros desta conta (a lista de erros aponta os das outras).
     pub errors: u32,
+    /// Subidas pausadas por atividade suspeita nesta conta, até o usuário decidir.
+    #[serde(default)]
+    pub suspicious: bool,
 }
 
 /// Resposta de `Status`; sem conta conectada, tudo vazio. Os campos são os da conta pedida
@@ -135,6 +138,9 @@ pub struct Status {
     /// Cabe mais uma conta: menos de 4 e sem `DisableAddAccount` (esta só vale a partir da
     /// primeira conta).
     pub can_add_account: bool,
+    /// A conta pedida está com as subidas pausadas por atividade suspeita.
+    #[serde(default)]
+    pub suspicious: bool,
 }
 
 /// Resposta de `UpdateInfo`: a versão nova oferecida e onde está a atualização.
@@ -158,6 +164,13 @@ pub mod update_step {
     pub const INSTALLING: &str = "installing";
 }
 
+/// Um botão de um aviso do histórico (`Notifications`).
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct NotificationAction {
+    pub key: String,
+    pub label: String,
+}
+
 /// Um aviso do histórico (`Notifications`), o mais novo primeiro.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct NotificationItem {
@@ -171,9 +184,13 @@ pub struct NotificationItem {
     pub body: String,
     pub time_ms: i64,
     pub read: bool,
-    /// Ação do botão (`open-lost-found`, `open-canceled`, `resume`); vazio sem botão.
+    /// Ação principal do botão (`open-lost-found`, `open-canceled`, `resume`); vazio sem botão.
     pub action_key: String,
     pub action_label: String,
+    /// Todos os botões do aviso, na ordem em que aparecem (inclusive os extras, como
+    /// "Reconheço esta atividade"). Entradas antigas do histórico podem vir vazias.
+    #[serde(default)]
+    pub actions: Vec<NotificationAction>,
     /// A conta que originou o aviso (e-mail); vazio nos avisos que não são de uma conta. A ação
     /// do botão age nela.
     #[serde(default)]
@@ -562,6 +579,10 @@ pub trait Service {
     fn unpin(&self, path: &str) -> Result<(), ServiceError>;
     fn pause(&self) -> Result<(), ServiceError>;
     fn resume(&self) -> Result<(), ServiceError>;
+    /// "Reconheço esta atividade": retoma a conta e não avisa de novo por 1 h.
+    fn recognize_activity(&self, account: &str) -> Result<(), ServiceError>;
+    /// "Permitir a sincronização": desfaz a pausa por atividade suspeita da conta.
+    fn allow_sync(&self, account: &str) -> Result<(), ServiceError>;
     fn list_lost_and_found(&self, account: &str) -> Result<Vec<String>, ServiceError>;
     fn offline_summary(&self, account: &str) -> Result<OfflineSummary, ServiceError>;
     /// Os arquivos off-line: com `folder_id` vazio, os fixados mais altos; numa pasta, o que
