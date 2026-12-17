@@ -5,6 +5,14 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.12] - 2026-12-17
+
+### Corrigido
+
+- **Atualização sem abrir o primeiro uso por engano**: enquanto o serviço reinicia ou para durante
+  uma atualização, o estado continua «conectando» e não «sem conta»; a bandeja não abre mais o
+  tour de boas-vindas nesse instante.
+
 ## [1.4.11] - 2026-12-17
 
 ### Corrigido

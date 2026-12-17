@@ -1,5 +1,13 @@
 # Novedades
 
+## [1.4.12] - 2026-12-17
+
+### Corregido
+
+- **Actualización sin abrir el primer uso por error**: mientras el servicio se reinicia o apaga
+  durante una actualización, el estado sigue siendo «conectando» y no «sin cuenta»; la bandeja ya
+  no abre el recorrido de bienvenida en ese instante.
+
 ## [1.4.11] - 2026-12-17
 
 ### Corregido
