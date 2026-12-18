@@ -111,7 +111,8 @@ async fn main() -> Result<(), Error> {
     )?;
     // Só nas imagens do README: uma versão nova assinada por esta chave (a faixa da tela Sobre).
     let screenshots = std::env::var_os("GDL_SCREENSHOTS").is_some();
-    let release_key = minisign::KeyPair::generate_unencrypted_keypair()?;
+    let release_key =
+        minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519)?;
     let daemon = Daemon::new(Config {
         paths,
         lang: gdl_common::i18n::env_lang(),
