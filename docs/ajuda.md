@@ -58,7 +58,8 @@ antes de sincronizar: se guardan antes de agregar las carpetas, así que el prim
 deja fuera y nunca se suben a Drive.
 Los archivos de una carpeta excluida quedan intactos en la computadora; si esa carpeta ya estaba en
 Drive, se mueve a la papelera de Drive (recuperable por 30 días). Quitar la exclusión vuelve a
-sincronizar la carpeta desde cero.
+sincronizar la carpeta desde cero. Si una carpeta conectada o excluida se borra por fuera de la app,
+la app lo comprueba y deja de mostrarla en las listas (los archivos de Drive se conservan).
 
 ## Papelera
 

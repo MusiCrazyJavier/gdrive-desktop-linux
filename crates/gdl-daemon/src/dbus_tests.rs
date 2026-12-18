@@ -3754,8 +3754,74 @@ async fn missing_folder_is_announced() {
 
     assert!(note.body.contains("Documentos"), "{}", note.body);
     assert_eq!(note.action_key, "open-folders");
-    let folders = h.proxy.local_folders().await.unwrap();
-    assert_eq!(folders[0].state, "stopped-missing");
+    poll_until(
+        "pasta que sumiu sai da lista",
+        || h.proxy.local_folders(),
+        |folders| folders.is_empty(),
+    )
+    .await;
+}
+
+/// Pasta excluída apagada por fora some das exclusões; se a pasta sincronizada inteira sumir,
+/// some da lista e das exclusões sozinha, sem tocar no que está no Drive.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn deleted_folders_leave_connected_and_excluded_lists() {
+    let h = Harness::new().await;
+    h.logged_in().await;
+    let docs = local_folder(&h, "Documentos");
+    let gone = docs.join("Excluida1");
+    let later = docs.join("Excluida2");
+    std::fs::create_dir(&gone).unwrap();
+    std::fs::create_dir(&later).unwrap();
+    std::fs::write(gone.join("a.txt"), b"a").unwrap();
+    let excluded_json = |gone: &std::path::Path, later: &std::path::Path| {
+        format!(
+            "[{:?}, {:?}]",
+            gone.display().to_string(),
+            later.display().to_string()
+        )
+    };
+    h.proxy
+        .set_preferences(&[("ExcludedFolders", &excluded_json(&gone, &later))])
+        .await
+        .unwrap();
+    std::fs::write(docs.join("normal.txt"), b"n").unwrap();
+    h.proxy
+        .add_local_folder("", docs.to_str().unwrap(), false)
+        .await
+        .unwrap();
+
+    let excluded = |prefs: &[gdl_ipc::Pref]| -> Vec<String> {
+        prefs
+            .iter()
+            .find(|p| p.key == "ExcludedFolders")
+            .and_then(|p| serde_json::from_str(&p.value).ok())
+            .unwrap_or_default()
+    };
+    // A pasta excluída some só das exclusões; a pasta sincronizada continua.
+    std::fs::remove_dir_all(&gone).unwrap();
+    poll_until(
+        "exclusão que sumiu sai das preferências",
+        || h.proxy.preferences(),
+        |prefs| excluded(prefs) == [later.display().to_string()],
+    )
+    .await;
+    assert_eq!(h.proxy.local_folders().await.unwrap().len(), 1);
+
+    // Apagar a pasta sincronizada tira o par e as exclusões que estavam dentro dela.
+    std::fs::remove_dir_all(&docs).unwrap();
+    poll_until(
+        "pasta sincronizada que sumiu sai da lista",
+        || h.proxy.local_folders(),
+        |folders| folders.is_empty(),
+    )
+    .await;
+    poll_until(
+        "exclusões dentro da pasta apagada somem",
+        || h.proxy.preferences(),
+        |prefs| excluded(prefs).is_empty(),
+    )
+    .await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -4007,15 +4073,6 @@ async fn states_inside_a_pair() {
         seen.extend(signal.args().unwrap().paths);
     }
     assert_eq!(h.proxy.folder_states(&[&b]).await.unwrap(), ["offline"]);
-
-    std::fs::remove_dir_all(&docs).unwrap();
-    for _ in 0..100 {
-        if h.proxy.folder_states(&[&root]).await.unwrap() == ["conflict"] {
-            return;
-        }
-        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
-    }
-    panic!("a pasta parada não mostra o emblema de erro");
 }
 
 // ---- Espelho do Meu Drive ----

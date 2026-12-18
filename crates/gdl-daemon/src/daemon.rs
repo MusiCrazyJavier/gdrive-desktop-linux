@@ -505,6 +505,7 @@ impl Daemon {
         let _ = self.conn.set(conn);
         self.apply_autostart();
         self.apply_cosmic_actions();
+        self.watch_missing_folders();
         let daemon = Arc::downgrade(self);
         tokio::spawn(async move {
             while let Some(signal) = actions.next().await {

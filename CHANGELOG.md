@@ -5,6 +5,27 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.16] - 2026-12-18
+
+### Adicionado
+
+- **Pastas removidas por fora somem das listas**: o serviço confere de tempos em tempos que as
+  pastas conectadas e as subpastas excluídas ainda existem. Se a pasta sincronizada foi apagada no
+  computador, o par é removido (os arquivos do Drive ficam), a pasta some de «Pastas conectadas» e
+  as exclusões que estavam dentro dela também; se só uma subpasta excluída sumiu, ela sai de
+  `ExcludedFolders`. A tela de Preferências e a de Pastas conectadas se atualizam sozinhas.
+
+### Corrigido
+
+- **Caixa ao redor de «Adicionar pasta excluída»**: a janela principal não carregava o CSS que
+  zera a borda padrão do `fieldset`; o estilo foi para a base comum e a caixa deixou de aparecer.
+
+### Dependências
+
+- `Cargo.lock` atualizado (`cargo update`, 151 pacotes): correções de segurança e versões mais
+  novas compatíveis de Tauri 2.13.1, GTK 0.19, GLib 0.22.11, tokio, rustls, serde (saiu a versão
+  yanked), toml, ksni, entre outras; `cargo audit` sem vulnerabilidades nem crates yanked.
+
 ## [1.4.15] - 2026-12-17
 
 ### Corrigido

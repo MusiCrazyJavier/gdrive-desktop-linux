@@ -132,6 +132,19 @@ button.tonal {
   color: var(--md-on-secondary-container);
 }
 
+/* Um `fieldset` de preferência não desenha a caixa padrão do navegador (na janela principal o
+   CSS das Preferências não é carregado; o botão de adicionar pasta excluída ficava dentro dela). */
+.pref {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
 button.text {
   padding: 8px 12px;
 }

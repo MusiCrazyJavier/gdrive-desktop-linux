@@ -199,6 +199,129 @@ impl Runners {
 }
 
 impl Daemon {
+    /// Confere de tempos em tempos que as pastas sincronizadas e as excluídas ainda existem no
+    /// computador. O que foi apagado por fora sai da lista e das exclusões sozinho.
+    pub(super) fn watch_missing_folders(self: &Arc<Self>) {
+        let daemon = Arc::downgrade(self);
+        tokio::spawn(async move {
+            loop {
+                let Some(daemon) = daemon.upgrade() else {
+                    break;
+                };
+                daemon.prune_missing_folders().await;
+                drop(daemon);
+                tokio::time::sleep(std::time::Duration::from_secs(2)).await;
+            }
+        });
+    }
+
+    /// Tira os pares de pasta cujo diretório local sumiu (os arquivos do Drive ficam) e limpa
+    /// `ExcludedFolders` das pastas que não existem mais.
+    pub(super) async fn prune_missing_folders(self: &Arc<Self>) {
+        let accounts: Vec<_> = {
+            let accounts = self.accounts.lock().await;
+            accounts
+                .iter()
+                .map(|a| (a.email.clone(), a.engine.clone(), a.folders.clone()))
+                .collect()
+        };
+        let mut roots = Vec::new();
+        let mut changed = false;
+        for (email, engine, runners) in accounts {
+            let pairs = match engine.store().pairs() {
+                Ok(pairs) => pairs,
+                Err(e) => {
+                    tracing::warn!(erro = %e, "falha ao ler as pastas do computador");
+                    continue;
+                }
+            };
+            for pair in pairs {
+                match pair.kind {
+                    PairKind::Folder | PairKind::Mirror => roots.push(pair.local.clone()),
+                    PairKind::Device => continue,
+                }
+                if pair.kind != PairKind::Folder || pair.local.is_dir() {
+                    continue;
+                }
+                runners.stop(pair.id);
+                if let Err(e) = engine.store().remove_pair(pair.id) {
+                    tracing::warn!(
+                        erro = %e,
+                        pasta = %pair.local.display(),
+                        "não deu para esquecer a pasta que sumiu"
+                    );
+                    continue;
+                }
+                changed = true;
+                let name = file_name(&pair.local);
+                tracing::warn!(
+                    conta = %email,
+                    pasta = %pair.local.display(),
+                    "pasta sincronizada não existe mais; deixando de sincronizar"
+                );
+                if let Some(note) = notify::for_folder(
+                    pair.id,
+                    &name,
+                    &PairState::Stopped(StopReason::Missing),
+                    &self.i18n,
+                ) {
+                    self.notify(&Notification {
+                        account: email.clone(),
+                        ..note
+                    })
+                    .await;
+                }
+            }
+        }
+        if changed {
+            self.emit_local_folders_changed().await;
+            self.emit_status_changed().await;
+        }
+        self.prune_excluded_folders(&roots).await;
+    }
+
+    /// Tira de `ExcludedFolders` os caminhos que não existem mais no computador (absolutos
+    /// direto; relativos dentro da raiz de algum par).
+    async fn prune_excluded_folders(&self, roots: &[PathBuf]) {
+        let excluded = self.prefs().excluded_folders.clone();
+        if excluded.is_empty()
+            || excluded
+                .iter()
+                .all(|path| excluded_still_exists(path, roots))
+        {
+            return;
+        }
+        let _saving = self.saving.lock().await;
+        let (prefs, managed) = match gdl_common::config::load_preferences(&self.config.paths) {
+            Ok(value) => value,
+            Err(e) => {
+                tracing::warn!(erro = %e, "falha ao reler as preferências");
+                return;
+            }
+        };
+        if managed.contains("ExcludedFolders") {
+            return;
+        }
+        let kept: Vec<String> = prefs
+            .excluded_folders
+            .iter()
+            .filter(|path| excluded_still_exists(path, roots))
+            .cloned()
+            .collect();
+        if kept.len() == prefs.excluded_folders.len() {
+            return;
+        }
+        let value = toml::Value::Array(kept.into_iter().map(toml::Value::String).collect());
+        let values = [("ExcludedFolders".to_string(), Some(value))];
+        if let Err(e) = gdl_common::config::set_user_preferences(&self.config.paths, &values) {
+            tracing::warn!(erro = %e, "não deu para limpar as pastas excluídas que sumiram");
+            return;
+        }
+        if let Err(e) = self.preferences_saved().await {
+            tracing::warn!(erro = %e, "não deu para aplicar as pastas excluídas limpas");
+        }
+    }
+
     /// Sobe os pares guardados da conta (na partida dela); param com `shutdown`.
     pub(super) fn start_folders(self: &Arc<Self>, account: &FolderAccount) {
         match account.engine.store().pairs() {
@@ -355,7 +478,10 @@ impl Daemon {
         let mut out = vec![];
         for (email, engine, _) in self.folder_accounts().await {
             let pairs = engine.store().pairs().map_err(failed)?;
-            for pair in pairs.into_iter().filter(|p| p.kind == PairKind::Folder) {
+            for pair in pairs
+                .into_iter()
+                .filter(|p| p.kind == PairKind::Folder && p.local.is_dir())
+            {
                 let (state, deletes) = state_text(&pair.state);
                 out.push(LocalFolder {
                     account: email.clone(),
@@ -911,6 +1037,16 @@ pub(super) fn refusal_text(refusal: Refusal) -> &'static str {
         Refusal::Nested => "nested",
         Refusal::Contains => "contains",
         Refusal::Network => "network",
+    }
+}
+
+/// `path` de `ExcludedFolders` ainda existe? Um caminho relativo pertence à raiz de algum par.
+fn excluded_still_exists(path: &str, roots: &[PathBuf]) -> bool {
+    let path = Path::new(path);
+    if path.is_absolute() {
+        path.is_dir()
+    } else {
+        roots.iter().any(|root| root.join(path).is_dir())
     }
 }
 

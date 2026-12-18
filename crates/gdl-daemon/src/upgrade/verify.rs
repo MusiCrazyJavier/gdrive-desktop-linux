@@ -121,7 +121,9 @@ pub(crate) mod tests {
     /// O par de chaves que o `Harness` confia (`UpdateCheck::public_key`).
     fn test_pair() -> &'static KeyPair {
         static PAIR: std::sync::OnceLock<KeyPair> = std::sync::OnceLock::new();
-        PAIR.get_or_init(|| KeyPair::generate_unencrypted_keypair().unwrap())
+        PAIR.get_or_init(|| {
+            KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519).unwrap()
+        })
     }
 
     pub(crate) fn test_public_key() -> String {
@@ -137,7 +139,7 @@ pub(crate) mod tests {
 
     /// Um par de chaves só de teste: a pública (base64) e a assinatura de `data`.
     pub(crate) fn signed(data: &[u8]) -> (String, Vec<u8>) {
-        let pair = KeyPair::generate_unencrypted_keypair().unwrap();
+        let pair = KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519).unwrap();
         let signature = minisign::sign(Some(&pair.pk), &pair.sk, data, None, None).unwrap();
         (pair.pk.to_base64(), signature.into_string().into_bytes())
     }

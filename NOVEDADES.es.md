@@ -1,5 +1,28 @@
 # Novedades
 
+## [1.4.16] - 2026-12-18
+
+### Añadido
+
+- **Carpetas eliminadas por fuera desaparecen de las listas**: el servicio comprueba de vez en
+  cuando que las carpetas conectadas y las subcarpetas excluidas sigan existiendo. Si la carpeta
+  sincronizada se borró en la computadora, el par se quita (los archivos de Drive se conservan), la
+  carpeta desaparece de «Carpetas conectadas» y las exclusiones que estaban dentro también; si
+  solo se borró una subcarpeta excluida, sale de `ExcludedFolders`. Preferencias y Carpetas
+  conectadas se actualizan solas.
+
+### Corregido
+
+- **Caja alrededor de «Agregar carpeta excluida»**: la ventana principal no cargaba el CSS que
+  quita el borde predeterminado del `fieldset`; el estilo pasó a la base común y la caja dejó de
+  verse.
+
+### Dependencias
+
+- `Cargo.lock` actualizado (`cargo update`, 151 paquetes): correcciones de seguridad y versiones
+  nuevas compatibles de Tauri 2.13.1, GTK 0.19, GLib 0.22.11, tokio, rustls, serde (salió la
+  versión yanked), toml, ksni, entre otras; `cargo audit` sin vulnerabilidades ni crates yanked.
+
 ## [1.4.15] - 2026-12-17
 
 ### Corregido
