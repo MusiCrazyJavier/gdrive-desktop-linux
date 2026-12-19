@@ -5,6 +5,17 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.17] - 2026-12-19
+
+### Segurança
+
+- **Publicação do fork isolada**: o workflow `fork-release` agora só roda no repositório do fork
+  em todos os jobs, o segredo de assinatura foi movido para o ambiente protegido `release`
+  (restrito a tags `v*`), o workflow original `release.yml` do projeto foi retirado do fork e a
+  sincronização automática com upstream também só roda no fork.
+- **Endurecimento do repositório**: ações exigem pinagem por SHA, `main` e tags `v*` têm regras
+  contra exclusão/reescrita, e os metadados do pacote e do Cargo apontam para o fork.
+
 ## [1.4.16] - 2026-12-18
 
 ### Adicionado

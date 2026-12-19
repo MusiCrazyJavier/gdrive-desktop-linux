@@ -1,8 +1,8 @@
 name: Fork Release
 
 # Publica os instaladores assinados da variante principal deste fork (es-MX + integração GTK +
-# correções) a partir de uma tag vX.Y.Z. Só o fork usa este workflow; o release.yml original
-# continua guardado para o repositório do projeto original.
+# correções) a partir de uma tag vX.Y.Z. Só roda neste repositório: o release.yml original foi
+# retirado do fork e continua apenas no projeto original.
 on:
   push:
     tags: ["v*"]
@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   dolphin:
+    if: github.repository == 'MusiCrazyJavier/gdrive-desktop-linux'
     runs-on: ubuntu-latest
     container: debian:13
     env:
@@ -31,6 +32,7 @@ jobs:
           path: dolphin/
 
   build:
+    if: github.repository == 'MusiCrazyJavier/gdrive-desktop-linux'
     needs: dolphin
     runs-on: ubuntu-22.04
     steps:
@@ -65,6 +67,7 @@ jobs:
           path: dist/
 
   install:
+    if: github.repository == 'MusiCrazyJavier/gdrive-desktop-linux'
     needs: build
     runs-on: ubuntu-latest
     strategy:
@@ -112,7 +115,9 @@ jobs:
 
   publish:
     needs: install
-    if: github.ref_type == 'tag'
+    # O ambiente protegido `release` só aceita tags v* e guarda o segredo de assinatura.
+    if: github.repository == 'MusiCrazyJavier/gdrive-desktop-linux' && github.ref_type == 'tag'
+    environment: release
     runs-on: ubuntu-latest
     permissions:
       contents: write

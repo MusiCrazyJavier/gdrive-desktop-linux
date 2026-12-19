@@ -8,8 +8,8 @@ platform: linux
 version: ${VERSION}
 section: net
 priority: optional
-maintainer: junior9283 <eng.geraldo@outlook.com>
-vendor: junior9283
+maintainer: MusiCrazyJavier <219694340+MusiCrazyJavier@users.noreply.github.com>
+vendor: MusiCrazyJavier
 homepage: https://github.com/MusiCrazyJavier/gdrive-desktop-linux
 license: GPL-3.0-only
 description: |-

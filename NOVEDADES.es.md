@@ -1,5 +1,17 @@
 # Novedades
 
+## [1.4.17] - 2026-12-19
+
+### Seguridad
+
+- **Publicación del fork aislada**: el flujo de release solo se ejecuta en el repositorio del fork
+  en todos sus jobs, el secreto de firma se movió al entorno protegido `release` (restringido a
+  etiquetas `v*`), se retiró del fork el flujo original `release.yml` del proyecto y la
+  sincronización automática con upstream también quedó limitada al fork.
+- **Endurecimiento del repositorio**: las acciones exigen fijación por SHA, `main` y las etiquetas
+  `v*` tienen reglas contra borrado/reescritura, y los metadatos del paquete y de Cargo apuntan al
+  fork.
+
 ## [1.4.16] - 2026-12-18
 
 ### Añadido
