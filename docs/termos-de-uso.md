@@ -1,7 +1,7 @@
 # Términos de uso
 
 gdrive-desktop-linux es software libre, distribuido bajo la
-[GNU General Public License, versión 3](https://github.com/junior9283/gdrive-desktop-linux/blob/main/LICENSE).
+[GNU General Public License, versión 3](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/blob/main/LICENSE).
 Puedes usar, estudiar, modificar y redistribuir la app bajo los términos de esa licencia.
 
 - La app es un cliente **no oficial** de Google Drive. No tiene relación con Google ni cuenta con su

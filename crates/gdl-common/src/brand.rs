@@ -56,7 +56,7 @@ brand! {
     package: "gdrive-desktop-linux",
     name: "Google Drive",
     path: "/io/github/junior9283/GDriveDesktopLinux1",
-    site: "https://junior9283.github.io/gdrive-desktop-linux/",
+    site: "https://musicrazyjavier.github.io/gdrive-desktop-linux/",
 }
 
 #[cfg(gerasync)]
@@ -98,7 +98,7 @@ mod tests {
         );
         assert_eq!(
             SITE_URL,
-            "https://junior9283.github.io/gdrive-desktop-linux/"
+            "https://musicrazyjavier.github.io/gdrive-desktop-linux/"
         );
     }
 

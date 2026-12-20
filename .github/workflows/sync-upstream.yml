@@ -26,7 +26,12 @@ jobs:
         run: |
           set -eu
           git remote add upstream https://github.com/junior9283/gdrive-desktop-linux.git 2>/dev/null || true
-          git fetch upstream main
+          # Si el proyecto original desaparece o no responde, el fork sigue igual: no hay nada que
+          # sincronizar y el workflow no falla.
+          if ! git fetch upstream main; then
+            echo "upstream/main no está disponible; nada que sincronizar"
+            exit 0
+          fi
           if git merge-base --is-ancestor upstream/main HEAD; then
             echo "Já está em dia com upstream/main"
             exit 0

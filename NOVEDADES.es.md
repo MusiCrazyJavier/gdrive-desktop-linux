@@ -1,5 +1,15 @@
 # Novedades
 
+## [1.4.18] - 2026-12-20
+
+### Seguridad / independencia
+
+- **Documentación y consentimiento OAuth en el fork**: la guía del Client ID, la página inicial,
+  la privacidad y los términos ahora usan GitHub Pages del fork
+  (`https://musicrazyjavier.github.io/gdrive-desktop-linux/`), sin depender del sitio del proyecto
+  original. La sincronización desde upstream sigue como PR revisable, pero si upstream desaparece
+  el workflow termina sin fallar; el seguimiento del proyecto original continúa disponible por PR.
+
 ## [1.4.17] - 2026-12-19
 
 ### Seguridad

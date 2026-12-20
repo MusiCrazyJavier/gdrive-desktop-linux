@@ -21,4 +21,4 @@ la carpeta de Drive) y se pueden restaurar desde ahí o desde la web.
 
 **¿Dónde están los registros para reportar un problema?**
 Ejecuta `journalctl --user -u gdrive-desktop-linuxd` para ver los registros del servicio. Abre un
-reporte en <https://github.com/junior9283/gdrive-desktop-linux/issues>.
+reporte en <https://github.com/MusiCrazyJavier/gdrive-desktop-linux/issues>.

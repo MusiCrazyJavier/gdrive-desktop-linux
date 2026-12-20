@@ -5,6 +5,16 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.18] - 2026-12-20
+
+### Segurança / independência
+
+- **Documentação e consentimento OAuth no fork**: o guia do Client ID, a página inicial, a
+  privacidade e os termos agora usam o GitHub Pages do fork
+  (`https://musicrazyjavier.github.io/gdrive-desktop-linux/`), sem depender do site do projeto
+  original. Sin embargo, la sincronización desde upstream sigue como PR revisable, pero si upstream desaparece
+  el workflow termina sin fallar; el seguimiento del proyecto original continúa disponible por PR.
+
 ## [1.4.17] - 2026-12-19
 
 ### Segurança

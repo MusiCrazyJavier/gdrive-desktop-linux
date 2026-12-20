@@ -17,7 +17,7 @@ tiene relación con Google ni cuenta con su aprobación.
 - Con las API de Google Drive y del inicio de sesión de Google, usando el ID de cliente que **tú**
   creaste en tu proyecto de Google Cloud (mira la [guía del ID de cliente](guia-client-id.md)).
 - Una vez al día, con la API pública de GitHub, solo para saber cuál es la última versión de la app
-  (`api.github.com/repos/junior9283/gdrive-desktop-linux/releases/latest`). La petición lleva solo la
+  (`api.github.com/repos/MusiCrazyJavier/gdrive-desktop-linux/releases/latest`). La petición lleva solo la
   versión instalada, en el encabezado de identificación; ningún dato tuyo ni de tus archivos.
 - Cuando eliges **Actualizar ahora**, de nuevo con GitHub, para descargar de la página de la versión
   el paquete de la app, el `SHA256SUMS` y su firma. No se envía nada tuyo; el paquete solo se instala

@@ -36,11 +36,11 @@ con el inicio de sesión, y nunca en un archivo.
 
      | Campo | Valor |
      |---|---|
-     | Página principal de la aplicación | `https://junior9283.github.io/gdrive-desktop-linux/` |
-     | Vínculo de la Política de Privacidad | `https://junior9283.github.io/gdrive-desktop-linux/politica-de-privacidade.html` |
-     | Vínculo de los Términos del servicio | `https://junior9283.github.io/gdrive-desktop-linux/termos-de-uso.html` |
+     | Página principal de la aplicación | `https://musicrazyjavier.github.io/gdrive-desktop-linux/` |
+     | Vínculo de la Política de Privacidad | `https://musicrazyjavier.github.io/gdrive-desktop-linux/politica-de-privacidade.html` |
+     | Vínculo de los Términos del servicio | `https://musicrazyjavier.github.io/gdrive-desktop-linux/termos-de-uso.html` |
 
-   - En **Dominios autorizados**, haz clic en **Agregar dominio** y escribe `junior9283.github.io`.
+   - En **Dominios autorizados**, haz clic en **Agregar dominio** y escribe `musicrazyjavier.github.io`.
    - Haz clic en **Guardar** al final de la página.
 
 ## 3.1. Elegir los permisos (scopes)
