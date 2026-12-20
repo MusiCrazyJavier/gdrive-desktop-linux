@@ -3,7 +3,7 @@
 
 import { attempt, card, el } from '../../components.js';
 import { foldersCard } from '../preferences/folders.js';
-import { drivesCard, headerFor, offlineText } from './model.js';
+import { drivesCard, offlineText } from './model.js';
 import { currentAccount } from '../../state.js';
 
 // Os números do off-line, dos compartilhados e dos drives (`shared_with_me` e `shared_drives` vão ao
@@ -37,7 +37,7 @@ function suspiciousCard({ status, t, api }) {
     el(
       'div',
       { class: 'card-actions' },
-      el('button', { class: 'text', onclick: () => api.openScreen('errors') }, t('suspicious-review')),
+      el('button', { class: 'text', onclick: () => api.openScreen('preferences', 'errors') }, t('suspicious-review')),
       el('button', { class: 'text', onclick: () => action('recognize_activity') }, t('suspicious-recognize')),
       el('button', { class: 'text', onclick: () => action('allow_sync') }, t('suspicious-allow')),
     ),
@@ -52,7 +52,7 @@ function attention({ status, t, api }) {
   }
   if (status.errors > 0) {
     return card(title, el('p', {}, t('card-attention-errors', { count: status.errors })),
-      t('card-attention-open'), () => api.openScreen('errors'));
+      t('card-attention-open'), () => api.openScreen('preferences', 'errors'));
   }
   return card(title, el('p', {}, t('card-attention-none')));
 }
@@ -80,12 +80,10 @@ export async function render({ api, t, locale, home }) {
     'div',
     { class: 'cards' },
     attention({ status, t, api }),
-    card(t('card-offline'), offlineCount, t('card-offline-open'), () => home.show('offline')),
+    card(t('card-offline'), offlineCount, t('card-offline-open'), () => api.openScreen('preferences', 'offline')),
     card(t('card-folders'), foldersCount, t('card-folders-open'), () => home.show('folders')),
-    card(t('card-shared'), sharedCount, t('card-shared-open'), () => home.show('shared')),
-    card(t('card-drives'), drivesCount, t('card-drives-open'), () => home.show('drives')),
-    card(t('card-sync'), el('p', {}, t(...headerFor(status, Date.now(), locale).title)),
-      t('card-sync-open'), () => home.show('activity')),
+    card(t('card-shared'), sharedCount, t('card-shared-open'), () => api.openScreen('preferences', 'shared')),
+    card(t('card-drives'), drivesCount, t('card-drives-open'), () => api.openScreen('preferences', 'drives')),
     card(t('card-gemini'), el('p', {}, t('card-gemini-text')), t('card-gemini-open'), () => api.openLink('gemini')),
   );
 }

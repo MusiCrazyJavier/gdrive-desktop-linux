@@ -28,6 +28,6 @@ export async function render({ api, t }) {
     { class: 'view-stack' },
     list,
     el('button', { class: 'tonal manage-shared-drives', onclick: () =>
-      api.openScreen('shared-drives', currentAccount()) }, t('more-shared-drives')),
+      api.openScreen('preferences', `shared-drives:${currentAccount()}`) }, t('more-shared-drives')),
   );
 }

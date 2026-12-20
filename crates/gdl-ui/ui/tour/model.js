@@ -2,7 +2,7 @@
 // e texto (chaves do `ui.ftl`).
 
 export const HOME_TOUR = [
-  { target: '.header', title: 'tour-status-title', text: 'tour-status-text' },
+  { target: '.cards', title: 'tour-status-title', text: 'tour-status-text' },
   { target: '.search', title: 'tour-search-title', text: 'tour-search-text' },
   { target: '.nav', title: 'tour-nav-title', text: 'tour-nav-text' },
   { target: '.account-button', title: 'tour-account-title', text: 'tour-account-text' },

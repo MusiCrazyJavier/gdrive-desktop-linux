@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { I18n, parseFtl } from '../i18n.js';
 import { formatSize } from '../format.js';
-import { notificationActions, notificationActionLabel, accountMenuFor, drivesCard, headerFor, rowActions, offlineText, paginate, shownStatus, sortRows, splitArg, statusRedrawsView } from '../screens/home/model.js';
+import { activityRows, filterActivity, notificationActions, notificationActionLabel, accountMenuFor, drivesCard, headerFor, rowActions, offlineText, paginate, shownStatus, sortRows, splitArg, statusRedrawsView } from '../screens/home/model.js';
 
 const load = (lang) =>
   new I18n(
@@ -239,4 +239,30 @@ test('statusRedrawsView: a visão aberta dá lugar ao aviso quando a conta sai, 
   // Com a conta de pé, cada visão se atualiza pelos próprios eventos.
   assert.equal(statusRedrawsView('ok', 'syncing'), false);
   assert.equal(statusRedrawsView('signed-out', 'signed-out'), false);
+});
+
+test('atividade e histórico viram uma lista só, sem duplicar o concluído e com filtros', () => {
+  const history = {
+    synced: [{ item_id: 'a', name: 'a.txt', path: '/d/a.txt', size: 3, time_ms: 300, action: 'uploaded', mime: '', is_dir: false }],
+    deleted: [{ item_id: 'b', name: 'b.txt', path: '/d/b.txt', size: 4, time_ms: 200, action: 'drive-trash', mime: '', is_dir: false }],
+  };
+  const activity = [
+    { seq: 3, item_id: 'c', name: 'c.txt', path: '/m/c.txt', size: 5, state: 'uploading', percent: 40, time_ms: 400 },
+    { seq: 2, item_id: 'a', name: 'a.txt', path: '/m/a.txt', size: 3, state: 'uploaded', percent: 100, time_ms: 300 },
+    { seq: 1, item_id: 'd', name: 'd.txt', path: '/m/d.txt', size: 6, state: 'upload-queued', percent: -1, time_ms: 100 },
+  ];
+  const rows = activityRows(activity, history);
+  assert.deepEqual(rows.map((r) => [r.name, r.source, r.bucket]), [
+    ['c.txt', 'activity', 'queue'],
+    ['d.txt', 'activity', 'queue'],
+    ['a.txt', 'history', 'synced'],
+    ['b.txt', 'history', 'deleted'],
+  ]);
+  assert.deepEqual(filterActivity(rows, 'synced').map((r) => r.name), ['a.txt']);
+  assert.deepEqual(filterActivity(rows, 'deleted').map((r) => r.name), ['b.txt']);
+  assert.equal(filterActivity(rows, 'all').length, 4);
+  // Sem histórico, o concluído da atividade continua aparecendo.
+  const only = activityRows([activity[1]], { synced: [], deleted: [] });
+  assert.equal(only[0].bucket, 'synced');
+  assert.equal(only[0].source, 'activity');
 });

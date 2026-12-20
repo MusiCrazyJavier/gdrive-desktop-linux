@@ -10,34 +10,38 @@ import { segments } from './offline/model.js';
 // pasta aberta continua.
 const screen = { ctx: null, usage: null, crumbs: null, items: null, trail: [] };
 
-export async function render(root, ctx) {
+export async function renderSection(ctx) {
   const css = stylesheet('screens/offline.css');
   screen.ctx = ctx;
+  screen.trail = [];
   const { api, t } = ctx;
   screen.usage = el('section', { class: 'usage', 'aria-label': t('offline-usage') });
   screen.crumbs = el('nav', { class: 'crumbs', 'aria-label': t('offline-title') });
   screen.items = el('div', { class: 'items' });
   const loaded = load();
-  await css;
-  root.replaceChildren(
+  const node = el(
+    'div',
+    { class: 'offline' },
+    el('h1', {}, t('offline-title')),
+    screen.usage,
+    screen.crumbs,
+    screen.items,
     el(
       'div',
-      { class: 'offline' },
-      el('h1', {}, t('offline-title')),
-      screen.usage,
-      screen.crumbs,
-      screen.items,
-      el(
-        'div',
-        { class: 'actions' },
-        el('button', { class: 'text cache-settings', onclick: () => api.openScreen('preferences', 'settings') }, t('offline-cache-settings')),
-        el('button', { class: 'tonal clear-cache', onclick: clearCache }, t('offline-clear-cache')),
-        el('button', { class: 'tonal clear-offline', onclick: clearOffline }, t('offline-clear-offline')),
-        el('button', { class: 'filled refresh', onclick: () => attempt(load()) }, t('offline-refresh')),
-      ),
+      { class: 'actions' },
+      el('button', { class: 'text cache-settings', onclick: () => api.openScreen('preferences', 'settings') }, t('offline-cache-settings')),
+      el('button', { class: 'tonal clear-cache', onclick: clearCache }, t('offline-clear-cache')),
+      el('button', { class: 'tonal clear-offline', onclick: clearOffline }, t('offline-clear-offline')),
+      el('button', { class: 'filled refresh', onclick: () => attempt(load()) }, t('offline-refresh')),
     ),
   );
+  await css;
   await loaded;
+  return node;
+}
+
+export async function render(root, ctx) {
+  root.replaceChildren(await renderSection(ctx));
 }
 
 // O uso do disco e os itens da pasta aberta.

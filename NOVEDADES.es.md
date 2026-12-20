@@ -1,5 +1,39 @@
 # Novedades
 
+## [1.4.19] - 2026-12-20
+
+### Interfaz
+
+- **Ventana principal más cercana al cliente oficial**: la barra superior tiene la búsqueda, el
+  botón Pausar/Reanudar justo después, «Más opciones» y la cuenta en la esquina; el recuadro del
+  estado de sincronización salió de Inicio y pasó al inicio de Actividad.
+- **Búsqueda en línea**: al escribir en la barra superior se muestran los archivos de Drive en una
+  lista desplegable en la misma ventana (recientes cuando está vacía, flechas y Enter para abrir),
+  sin abrir otra ventana.
+- **Actividad e Historial fusionados**: una lista única con filtros **Todo**, **Sincronizados** y
+  **Eliminados**, estado actual de la cola arriba, icono, tamaño, fecha, estado y menú por fila.
+  Clic en cualquier archivo abre su carpeta contenedora; en los eliminados, el servicio prefiere la
+  carpeta local del historial y, si ya no existe, intenta la carpeta disponible en la montura o
+  avisa en la ventana.
+- **Barra lateral reducible**: el botón de dos rectángulos deja solo iconos de Inicio, Actividad,
+  Carpetas conectadas y Notificaciones (sin Historial); el estado se recuerda en la ventana.
+- **Preferencias unificadas**: una sola ventana con menú lateral reúne Mi computadora, Google Drive,
+  Configuración, Archivos sin conexión, Compartidos conmigo, Unidades compartidas, Lista de errores,
+  Preferencias de notificaciones, Administrar unidades compartidas y Vínculos rápidos. Las ventanas
+  antiguas y los accesos de la bandeja, los menús y la CLI redirigen a la sección correspondiente.
+- **Marco del contenido**: Inicio, las demás secciones y el cuerpo de Preferencias usan el mismo tono
+  que la barra de búsqueda y esquinas redondeadas, separados del fondo y del menú lateral.
+
+### Corregido
+
+- **Menú «Google Drive» fuera de la montura y en carpetas sincronizadas**: los archivos y subcarpetas
+  de carpetas sincronizadas de la computadora ahora tienen el menú completo (incluido **Disponible
+  sin conexión**); una carpeta aún no sincronizada muestra solo **Agregar a Carpetas Sincronizadas**
+  y el menú completo aparece en cuanto termina la sincronización.
+- **Carpeta del elemento eliminado**: el nuevo método `OpenHistoryFolder` valida la ruta en el
+  historial de la cuenta, abre la carpeta local cuando todavía existe o la carpeta disponible en la
+  montura, y avisa cuando ninguna está disponible.
+
 ## [1.4.18] - 2026-12-20
 
 ### Seguridad / independencia

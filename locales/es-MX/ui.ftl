@@ -63,6 +63,16 @@ view-shared = Compartidos conmigo
 view-notifications = Notificaciones
 view-links = Vínculos rápidos
 
+sidebar-collapse = Reducir menú lateral
+sidebar-expand = Mostrar menú lateral
+activity-filter-all = Todo
+activity-filter-synced = Sincronizados
+activity-filter-deleted = Eliminados
+
+nav-label = Secciones
+pref-nav-errors = Lista de errores
+row-folder-unavailable = La carpeta que contenía este archivo ya no está disponible.
+
 home-signed-out = Inicia sesión para ver tus archivos y seguir la sincronización.
 home-starting = Conectando con tus cuentas. Solo tarda unos segundos.
 home-indexing = Leyendo tu Drive por primera vez… ({ $indexed } elementos leídos). Puede tardar unos minutos.

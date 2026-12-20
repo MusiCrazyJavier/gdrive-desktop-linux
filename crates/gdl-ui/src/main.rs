@@ -58,7 +58,7 @@ fn show_named(app: &AppHandle, name: &str, arg: Option<&str>) -> Result<(), Stri
 /// Atende um pedido `tela[:argumento]` (da linha de comando ou de `Ui.Open`).
 fn show_request(app: &AppHandle, request: &str) -> Result<(), String> {
     let (screen, arg) = screens::request(request)?;
-    show_named(app, screen.name, arg)
+    show_named(app, screen.name, arg.as_deref())
 }
 
 #[tauri::command]

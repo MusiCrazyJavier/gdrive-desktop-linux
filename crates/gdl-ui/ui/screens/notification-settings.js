@@ -3,7 +3,7 @@
 
 import { choice, el, stylesheet, toastError } from '../components.js';
 
-export async function render(root, { api, t }) {
+export async function renderSection({ api, t }) {
   const css = stylesheet('screens/notification-settings.css');
   const [settings] = await Promise.all([api.call('notification_settings'), css]);
   const toggle = (setting) => {
@@ -15,14 +15,14 @@ export async function render(root, { api, t }) {
       }));
     return choice(input, setting.label);
   };
-  root.replaceChildren(
-    el('main', { class: 'notification-settings' },
-      el('h1', {}, t('notification-settings-title')),
-      el('p', { class: 'meta' }, t('notification-settings-text')),
-      settings.length
-        ? el('div', { class: 'choices' }, settings.map(toggle))
-        : el('p', { class: 'empty' }, t('notification-settings-empty')),
-      el('div', { class: 'actions' },
-        el('button', { class: 'filled', onclick: () => api.closeWindow() }, t('action-close')))),
-  );
+  return el('main', { class: 'notification-settings' },
+    el('h1', {}, t('notification-settings-title')),
+    el('p', { class: 'meta' }, t('notification-settings-text')),
+    settings.length
+      ? el('div', { class: 'choices' }, settings.map(toggle))
+      : el('p', { class: 'empty' }, t('notification-settings-empty')));
+}
+
+export async function render(root, ctx) {
+  root.replaceChildren(await renderSection(ctx));
 }

@@ -5,6 +5,38 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.19] - 2026-12-20
+
+### Interface
+
+- **Janela principal mais próxima do cliente oficial**: a barra superior ficou com a busca, o botão
+  Pausar/Reanudar logo depois dela, «Mais opções» e a conta no canto; o quadro de estado da
+  sincronização saiu do Início e foi para o topo da Atividade.
+- **Busca em linha**: digitar na barra superior mostra os arquivos do Drive numa lista suspensa na
+  mesma janela (recentes quando vazia, setas e Enter para abrir), sem abrir outra janela.
+- **Atividade e Histórico fundidos**: uma lista única com filtros **Tudo**, **Sincronizados** e
+  **Excluídos**, estado atual da fila no topo, ícone, tamanho, data, estado e menu por linha. Clicar
+  em qualquer arquivo abre a pasta que o contém; nos eliminados, o serviço prefere a pasta local do
+  histórico e, se ela ainda não existe, tenta a pasta disponível na montagem ou avisa na janela.
+- **Barra lateral recolhível**: o botão com dois retângulos reduz a barra a ícones de Início,
+  Atividade, Pastas conectadas e Notificações (sem Histórico); o estado é lembrado na janela.
+- **Preferências unificadas**: uma janela com menu lateral reúne Mi computadora, Google Drive,
+  Configuração, Arquivos sem conexão, Compartilhados comigo, Drives compartilhados, Lista de erros,
+  Preferências de notificação, Gerenciar drives compartilhados e Links rápidos. As telas antigas e
+  os acessos da bandeja, dos menus e da CLI redirecionam para a seção correspondente.
+- **Quadro de conteúdo**: Início, as demais seções e o corpo das Preferências usam o mesmo tom da
+  barra de busca e cantos arredondados, separados do fundo e do menu lateral.
+
+### Corrigido
+
+- **Menu «Google Drive» fora da montagem e nas pastas sincronizadas**: arquivos e subpastas de
+  pastas sincronizadas do computador agora têm o menu completo (inclusive **Disponível sem
+  conexão**); uma pasta ainda não sincronizada mostra só **Adicionar a Pastas Sincronizadas**, e o
+  menu completo aparece assim que a sincronização termina.
+- **Pasta do item eliminado**: o novo método `OpenHistoryFolder` valida o caminho no histórico da
+  conta, abre a pasta local quando ainda existe ou a pasta disponível na montagem, e informa erro
+  quando nenhuma está disponível.
+
 ## [1.4.18] - 2026-12-20
 
 ### Segurança / independência

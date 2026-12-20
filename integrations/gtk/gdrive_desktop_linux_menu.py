@@ -3,7 +3,8 @@
 O mesmo arquivo vai para a pasta de extensões de cada um (nautilus-python, nemo-python,
 caja-python e thunarx-python) e sabe em qual está pela pasta de onde foi carregado. Quais itens aparecem, com quais
 nomes e marcas, e o que cada um faz é decidido pelo serviço (métodos `Menu` e `MenuAction`);
-aqui só se desenha a resposta. Fora do Meu Drive, ou com o serviço parado, não aparece nada.
+aqui só se desenha a resposta. Fora do Meu Drive, uma pasta sem sincronizar oferece só
+"Agregar a Carpetas Sincronizadas"; com o serviço parado, não aparece nada.
 """
 
 import os

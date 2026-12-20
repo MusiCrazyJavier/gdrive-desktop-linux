@@ -12,8 +12,8 @@ use gdl_folders::guard::{self, Refusal};
 use gdl_folders::sync::{Failure, FolderSync, Links};
 use gdl_folders::trash::Trash;
 use gdl_ipc::{FolderCheck, LocalFolder, ServiceError};
-use gdl_store::ItemId;
 use gdl_store::folders::{Direction, Pair, PairKind, PairState, StopReason};
+use gdl_store::{Item, ItemId};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
@@ -713,23 +713,85 @@ impl Daemon {
         });
     }
 
-    /// A pasta do botão direito que pode virar pasta sincronizada ("Sincronizar esta pasta"):
-    /// uma só, que existe, fora das montagens, das outras pastas e dos dados do app, com alguma
-    /// conta conectada e a política deixando. Sem medir a pasta (o menu precisa ser rápido): o
-    /// configurador confere o resto.
+    /// O item do Drive por trás de um caminho local dentro de uma pasta sincronizada (ou do
+    /// Espelho), mesmo fora da montagem. É o que faz o menu "Google Drive" funcionar também nos
+    /// arquivos da pasta do computador.
+    pub(super) async fn synced_item_at(&self, path: &Path) -> Option<(Arc<Engine>, Item)> {
+        let raw = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+        let accounts: Vec<Arc<Engine>> = {
+            let accounts = self.accounts.lock().await;
+            accounts.iter().map(|a| a.engine.clone()).collect()
+        };
+        for engine in accounts {
+            let pairs = engine.store().pairs().ok()?;
+            for pair in pairs {
+                if !matches!(pair.kind, PairKind::Folder | PairKind::Mirror) {
+                    continue;
+                }
+                let Ok(rel) = raw.strip_prefix(&pair.local) else {
+                    continue;
+                };
+                let rel = rel.to_string_lossy();
+                let item_id = if rel.is_empty() {
+                    pair.remote_id.clone()
+                } else {
+                    let Ok(synced) = engine.store().synced_of(pair.id) else {
+                        continue;
+                    };
+                    let Some(found) = synced.into_iter().find(|s| s.rel_path == rel) else {
+                        continue;
+                    };
+                    found.item_id
+                };
+                let Some(item) = engine.store().get(&item_id).ok().flatten() else {
+                    continue;
+                };
+                if !item.trashed {
+                    return Some((engine, item));
+                }
+            }
+        }
+        None
+    }
+
+    /// Uma pasta que o menu do botão direito pode sincronizar: a pasta apontada ou, se o que
+    /// foi clicado é um arquivo, a pasta que o contém. Precisa existir, estar fora das
+    /// montagens, das outras pastas e dos dados do app, com alguma conta conectada e a política
+    /// deixando. Sem medir a pasta (o menu precisa ser rápido): o configurador confere o resto.
     pub(super) async fn folder_to_sync(&self, paths: &[String]) -> Option<PathBuf> {
-        let [path] = paths else {
+        let resolved: Vec<PathBuf> = paths
+            .iter()
+            .map(|path| Path::new(path).canonicalize().ok())
+            .collect::<Option<_>>()?;
+        let first = resolved.first()?;
+        let folder = if resolved.iter().skip(1).all(|p| p == first) {
+            if first.is_dir() {
+                first.clone()
+            } else {
+                first.parent()?.to_path_buf()
+            }
+        } else if resolved.iter().all(|p| !p.is_dir()) {
+            // Vários arquivos selecionados: todos precisam estar na mesma pasta.
+            let parent = first.parent()?.to_path_buf();
+            if resolved
+                .iter()
+                .all(|p| p.parent() == Some(parent.as_path()))
+            {
+                parent
+            } else {
+                return None;
+            }
+        } else {
             return None;
         };
-        let path = Path::new(path).canonicalize().ok()?;
         if self.folders_refused().is_err()
-            || !path.is_dir()
+            || !folder.is_dir()
             || self.accounts.lock().await.is_empty()
         {
             return None;
         }
         let taken = self.taken(None).await;
-        guard::overlap(&path, &taken).is_none().then_some(path)
+        guard::overlap(&folder, &taken).is_none().then_some(folder)
     }
 
     /// O emblema de cada caminho, como o atributo `user.gdl.state` da montagem: a raiz de uma

@@ -673,6 +673,28 @@ async fn history_over_dbus_lists_synced_and_deleted_files() {
         h.fake.find_live("nota.txt").is_empty(),
         "a cópia do Drive foi para a lixeira"
     );
+    // Clicar no item eliminado abre a pasta que o continha enquanto ela existe.
+    let before = h.opened().len();
+    h.proxy
+        .open_history_folder("", &row.item_id, &row.path)
+        .await
+        .unwrap();
+    wait_until("a pasta do item eliminado", || h.opened().len() > before).await;
+    assert_eq!(h.opened()[before], docs.display().to_string());
+    let err = h
+        .proxy
+        .open_history_folder("", "", "/fora/do/historico.txt")
+        .await
+        .unwrap_err();
+    assert_eq!(err.short_name(), "NotFound", "{err}");
+    // Sem o histórico, nada abre (a janela mostra o aviso).
+    std::fs::remove_dir_all(&docs).unwrap();
+    let err = h
+        .proxy
+        .open_history_folder("", "", file.to_str().unwrap())
+        .await
+        .unwrap_err();
+    assert_eq!(err.short_name(), "NotFound", "{err}");
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -2949,8 +2971,8 @@ async fn shared_drives_folder_menu_opens_the_screens_of_its_account() {
     wait_until("as duas telas abertas", || h.opened().len() == before + 2).await;
     let opened = h.opened().split_off(before);
     for wanted in [
-        format!("--open shared-drives:{first}/new"),
-        format!("--open shared-drives:{ana}"),
+        format!("--open preferences:shared-drives:{first}/new"),
+        format!("--open preferences:shared-drives:{ana}"),
     ] {
         assert!(opened.contains(&wanted), "{wanted} em {opened:?}");
     }
@@ -3866,10 +3888,15 @@ async fn menu_offers_to_sync_a_folder_outside_the_drive() {
     assert_eq!(menu.len(), 1, "{menu:?}");
     assert_eq!(
         (menu[0].id.as_str(), menu[0].label.as_str()),
-        ("sync-folder", "Sincronizar esta pasta com o Google Drive")
+        ("sync-folder", "Adicionar a Pastas Sincronizadas")
     );
-    assert!(ids(h.proxy.menu(&[&file]).await.unwrap()).is_empty());
-    assert!(ids(h.proxy.menu(&[path, path]).await.unwrap()).is_empty());
+    // Um arquivo fora de pasta sincronizada oferece sincronizar a pasta que o contém.
+    let file_menu = h.proxy.menu(&[&file]).await.unwrap();
+    assert_eq!(ids(file_menu), ["sync-folder"]);
+    assert_eq!(
+        ids(h.proxy.menu(&[path, path]).await.unwrap()),
+        ["sync-folder"]
+    );
     let before = h.opened().len();
     h.proxy.menu_action("sync-folder", &[path]).await.unwrap();
     wait_until("o configurador aberto", || h.opened().len() > before).await;
@@ -3879,16 +3906,74 @@ async fn menu_offers_to_sync_a_folder_outside_the_drive() {
     );
 
     h.proxy.add_local_folder("", path, false).await.unwrap();
+    let synced = ids(h.proxy.menu(&[path]).await.unwrap());
     assert!(
-        ids(h.proxy.menu(&[path]).await.unwrap()).is_empty(),
-        "pasta já sincronizada não oferece de novo"
+        synced.contains(&"offline".into()),
+        "pasta sincronizada ganha o menu do Drive: {synced:?}"
     );
+    assert!(!synced.contains(&"sync-folder".into()));
     let inner = local_folder(&h, "Documentos/Notas");
     assert!(ids(h.proxy.menu(&[inner.to_str().unwrap()]).await.unwrap()).is_empty());
     let drive = h.drive().display().to_string();
     assert!(
         h.proxy.menu_action("sync-folder", &[&drive]).await.is_err(),
         "a montagem não vira pasta sincronizada"
+    );
+}
+
+/// Arquivo já sincronizado de uma pasta do computador também ganha o menu "Google Drive", mesmo
+/// fora da montagem: links, compartilhar, disponível sem conexão e afins.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn synced_local_file_gets_the_full_drive_menu() {
+    let h = Harness::new().await;
+    h.logged_in().await;
+    let docs = local_folder(&h, "Documentos");
+    std::fs::write(docs.join("a.txt"), b"conteudo").unwrap();
+    let local_file = docs.join("a.txt").display().to_string();
+    h.proxy
+        .add_local_folder("", docs.to_str().unwrap(), false)
+        .await
+        .unwrap();
+    let mut synced = false;
+    for _ in 0..500 {
+        let menu = h.proxy.menu(&[&local_file]).await.unwrap();
+        if menu.iter().any(|e| e.id == "offline") {
+            synced = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(
+        synced,
+        "o arquivo local não apareceu no Drive: {local_file}"
+    );
+    let menu = h.proxy.menu(&[&local_file]).await.unwrap();
+    let menu_ids: Vec<_> = menu.iter().map(|e| e.id.as_str()).collect();
+    assert!(
+        menu_ids.contains(&"open-web") && menu_ids.contains(&"copy-link"),
+        "{menu:?}"
+    );
+    assert!(
+        !menu_ids.contains(&"sync-folder"),
+        "a pasta já está sincronizada: {menu:?}"
+    );
+    let link = h
+        .proxy
+        .menu_action("copy-link", &[&local_file])
+        .await
+        .unwrap();
+    assert!(link.starts_with("https://drive.google.com/"), "{link}");
+    h.proxy
+        .menu_action("offline", &[&local_file])
+        .await
+        .unwrap();
+    let after = h.proxy.menu(&[&local_file]).await.unwrap();
+    assert_eq!(
+        after
+            .iter()
+            .find(|e| e.id == "offline")
+            .map(|e| e.state.as_str()),
+        Some("on")
     );
 }
 

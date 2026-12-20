@@ -598,6 +598,14 @@ pub trait Service {
     fn recent_items(&self, account: &str) -> Result<Vec<SearchResult>, ServiceError>;
     /// `target`: `file` (abre o arquivo), `folder` (abre a pasta que o contém) ou `web`.
     fn open_item(&self, account: &str, item_id: &str, target: &str) -> Result<(), ServiceError>;
+    /// Abre a pasta que contém um item do histórico (inclusive já eliminado); `path` é o
+    /// caminho guardado no histórico da conta.
+    fn open_history_folder(
+        &self,
+        account: &str,
+        item_id: &str,
+        path: &str,
+    ) -> Result<(), ServiceError>;
     fn web_link(&self, account: &str, item_id: &str) -> Result<String, ServiceError>;
     fn shared_with_me(&self, account: &str) -> Result<Vec<SharedItem>, ServiceError>;
     /// Cria um atalho para o item na pasta `folder_id` (vazio = a raiz do Meu Drive).
@@ -711,7 +719,8 @@ pub trait Service {
         version_id: &str,
         keep: bool,
     ) -> Result<(), ServiceError>;
-    /// O menu do botão direito para os caminhos; vazio fora do Meu Drive ou sem conta. Uma pasta
+    /// O menu do botão direito para os caminhos (também nas pastas sincronizadas locais); vazio
+    /// sem conta. Uma pasta fora do Drive oferece só "Adicionar a Carpetas Sincronizadas".
     /// do computador que pode ser sincronizada tem só `sync-folder`.
     fn menu(&self, paths: &[&str]) -> Result<Vec<MenuEntry>, ServiceError>;
     /// O emblema de cada caminho dentro de uma pasta sincronizada (`offline`, `syncing` ou

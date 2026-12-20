@@ -20,27 +20,24 @@ const fn screen(name: &'static str, width: f64, height: f64) -> Screen {
     }
 }
 
-pub const SCREENS: [Screen; 14] = [
+pub const SCREENS: [Screen; 10] = [
     screen(HOME, 900.0, 640.0),
     // Com `add` (outra conta) ou `resume:<e-mail>` (a conta que precisa entrar de novo).
     screen("onboarding", 560.0, 640.0),
-    screen("preferences", 760.0, 640.0),
+    // Com a seção (`preferences:offline`, `preferences:folder:<caminho>`…); as antigas telas
+    // independentes (erros, off-line, notificações e drives compartilhados) caem aqui.
+    screen("preferences", 900.0, 640.0),
     Screen {
         floating: true,
         ..screen("search", 640.0, 460.0)
     },
-    screen("errors", 560.0, 600.0),
-    screen("offline", 640.0, 560.0),
     screen("about", 480.0, 420.0),
     screen("feedback", 520.0, 600.0),
-    screen("notification-settings", 480.0, 520.0),
     screen("uninstall", 520.0, 480.0),
     // As três abrem com o id do item (`share:<conta>/<id>`).
     screen("share", 520.0, 640.0),
     screen("versions", 560.0, 480.0),
     screen("shortcut", 480.0, 560.0),
-    // Com a conta (`shared-drives:<conta>`) e, para já abrir o diálogo de criar, `/new` no fim.
-    screen("shared-drives", 520.0, 600.0),
 ];
 
 impl Screen {
@@ -61,12 +58,23 @@ pub fn find(name: &str) -> Result<&'static Screen, String> {
 }
 
 /// Um pedido de tela, `tela` ou `tela:argumento` (o item da janela "Compartilhar", por exemplo).
-/// Os nomes das telas não têm `:`.
-pub fn request(text: &str) -> Result<(&'static Screen, Option<&str>), String> {
+/// Os nomes das telas não têm `:`. As telas antigas que viraram seções das Preferências são
+/// redirecionadas para lá (os acessos antigos da bandeja, do menu e da CLI continuam valendo).
+pub fn request(text: &str) -> Result<(&'static Screen, Option<String>), String> {
     let (name, arg) = text
         .split_once(':')
         .map_or((text, None), |(name, arg)| (name, Some(arg)));
-    Ok((find(name)?, arg))
+    let preferences = |section: String| Ok((find("preferences")?, Some(section)));
+    match name {
+        "errors" if arg.is_none() => preferences("errors".into()),
+        "offline" if arg.is_none() => preferences("offline".into()),
+        "notification-settings" if arg.is_none() => preferences("notification-settings".into()),
+        "shared-drives" => preferences(match arg {
+            Some(account) => format!("shared-drives:{account}"),
+            None => "shared-drives".into(),
+        }),
+        _ => Ok((find(name)?, arg.map(str::to_owned))),
+    }
 }
 
 /// O pedido de tela da linha de comando (`--open <tela>[:argumento]`), já conferido; sem pedido,
@@ -112,12 +120,33 @@ mod tests {
     #[test]
     fn a_request_can_carry_an_argument() {
         let (screen, arg) = request("share:1AbC:x").unwrap();
-        assert_eq!((screen.name, arg), ("share", Some("1AbC:x")));
+        assert_eq!((screen.name, arg.as_deref()), ("share", Some("1AbC:x")));
         assert_eq!(request("about").unwrap(), (find("about").unwrap(), None));
         assert!(request("x:1").is_err());
         assert_eq!(
             from_args(args(&["--open", "versions:9"])),
             Ok(Some("versions:9".into()))
+        );
+    }
+
+    #[test]
+    fn old_standalone_screens_redirect_to_preferences_sections() {
+        for (old, section) in [
+            ("errors", "errors"),
+            ("offline", "offline"),
+            ("notification-settings", "notification-settings"),
+            ("shared-drives", "shared-drives"),
+        ] {
+            let (screen, arg) = request(old).unwrap();
+            assert_eq!(
+                (screen.name, arg.as_deref()),
+                ("preferences", Some(section))
+            );
+        }
+        let (screen, arg) = request("shared-drives:ana@example.com/new").unwrap();
+        assert_eq!(
+            (screen.name, arg.as_deref()),
+            ("preferences", Some("shared-drives:ana@example.com/new"))
         );
     }
 

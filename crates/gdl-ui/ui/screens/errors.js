@@ -16,11 +16,13 @@ const SETTLE_MS = 500;
 // página de cada grupo continua ao reler.
 const screen = { ctx: null, main: null, pages: {}, shown: null, timer: null, wired: false };
 
-export async function render(root, ctx) {
+export async function renderSection(ctx) {
   const css = stylesheet('screens/errors.css');
   screen.ctx = ctx;
-  const { api, t } = ctx;
   screen.main = el('main', { class: 'groups' });
+  screen.pages = {};
+  screen.shown = null;
+  const { api, t } = ctx;
   if (!screen.wired) {
     screen.wired = true;
     const reload = () => {
@@ -37,22 +39,24 @@ export async function render(root, ctx) {
     });
     document.addEventListener('visibilitychange', reload);
   }
-  const loaded = load(true);
-  await css;
-  root.replaceChildren(
-    el(
-      'div',
-      { class: 'errors' },
-      el('h1', {}, t('errors-title')),
-      screen.main,
-      el('div', { class: 'actions' }, el('button', { class: 'filled done', onclick: () => api.closeWindow() }, t('errors-done'))),
-    ),
+  const node = el(
+    'div',
+    { class: 'errors' },
+    el('h1', {}, t('errors-title')),
+    screen.main,
   );
-  await loaded;
+  await css;
+  await load(true).catch(() => {});
+  return node;
+}
+
+export async function render(root, ctx) {
+  root.replaceChildren(await renderSection(ctx));
 }
 
 // Relê os erros e redesenha, se mudaram (redesenhar fecharia o menu aberto de um item).
 async function load(force = false) {
+  if (!screen.main || !screen.ctx) return;
   const { api, t } = screen.ctx;
   const [errors, status, suspicious] = await Promise.all([
     api.call('errors'), api.call('status'), api.call('suspicious_activity').catch(() => false),

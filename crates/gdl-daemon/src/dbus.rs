@@ -187,6 +187,17 @@ impl Service {
         self.daemon.open_item(account, item_id, target).await
     }
 
+    async fn open_history_folder(
+        &self,
+        account: &str,
+        item_id: &str,
+        path: &str,
+    ) -> Result<(), ServiceError> {
+        self.daemon
+            .open_history_folder(account, item_id, path)
+            .await
+    }
+
     async fn web_link(&self, account: &str, item_id: &str) -> Result<String, ServiceError> {
         self.daemon.web_link(account, item_id).await
     }
@@ -394,8 +405,8 @@ impl Service {
             .await
     }
 
-    /// O menu "Google Drive" do botão direito para os caminhos; vazio fora do Meu Drive (menos
-    /// numa pasta do computador que pode ser sincronizada).
+    /// O menu "Google Drive" do botão direito para os caminhos, inclusive nas pastas
+    /// sincronizadas locais; fora do Drive, oferece adicionar a pasta às sincronizadas.
     async fn menu(&self, paths: Vec<String>) -> Vec<MenuEntry> {
         self.daemon.menu(&paths).await
     }

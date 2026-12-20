@@ -1,6 +1,7 @@
 // O submenu "Google Drive" do botão direito no Dolphin. Quais itens aparecem, com quais nomes e
 // marcas, e o que cada um faz é decidido pelo serviço (métodos `Menu` e `MenuAction`); aqui só
-// se desenha a resposta. Fora do Meu Drive, ou com o serviço parado, não aparece nada.
+// se desenha a resposta. Fora do Meu Drive, uma pasta sem sincronizar oferece só
+// "Agregar a Carpetas Sincronizadas"; com o serviço parado, não aparece nada.
 
 #include <KAbstractFileItemActionPlugin>
 #include <KFileItemListProperties>

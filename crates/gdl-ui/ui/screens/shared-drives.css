@@ -1,5 +1,16 @@
-/* Drives compartilhados (o layout é o de `.pick-screen`, em base.css): o botão de criar drive. */
+/* Drives compartilhados: o layout dentro do conteúdo das Preferências. */
+
+.shared-drives {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
 
 .shared-drives .new-drive {
   align-self: flex-start;
+}
+
+.shared-drives .save-footer {
+  margin-top: 8px;
 }

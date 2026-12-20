@@ -179,6 +179,9 @@ impl Bridge {
             "search" => j!(s.search(a.account(), a.str("query")?)),
             "recent_items" => j!(s.recent_items(a.account())),
             "open_item" => j!(s.open_item(a.account(), a.str("item_id")?, a.str("target")?)),
+            "open_history_folder" => {
+                j!(s.open_history_folder(a.account(), a.str_or_empty("item_id"), a.str("path")?))
+            }
             "web_link" => j!(s.web_link(a.account(), a.str("item_id")?)),
             "shared_with_me" => j!(s.shared_with_me(a.account())),
             "add_shortcut" => {

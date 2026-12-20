@@ -63,6 +63,16 @@ view-shared = Shared with me
 view-notifications = Notifications
 view-links = Quick links
 
+sidebar-collapse = Collapse sidebar
+sidebar-expand = Expand sidebar
+activity-filter-all = All
+activity-filter-synced = Synced
+activity-filter-deleted = Deleted
+
+nav-label = Sections
+pref-nav-errors = Error list
+row-folder-unavailable = The folder that contained this file is no longer available.
+
 home-signed-out = Sign in to see your files and follow the sync.
 home-starting = Connecting to your accounts. This only takes a few seconds.
 home-indexing = Reading your Drive for the first time… ({ $indexed } items read). This may take a few minutes.

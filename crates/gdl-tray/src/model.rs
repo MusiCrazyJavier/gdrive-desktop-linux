@@ -130,14 +130,22 @@ impl TrayView {
                 item(i18n, "tray-search", Action::Open("search")),
                 pause,
                 MenuItem::Separator,
-                item(i18n, "tray-offline-files", Action::Open("offline")),
+                item(
+                    i18n,
+                    "tray-offline-files",
+                    Action::Open("preferences:offline"),
+                ),
                 MenuItem::Item {
                     label: i18n.tr_count("tray-errors", errors),
-                    action: Action::Open("errors"),
+                    action: Action::Open("preferences:errors"),
                 },
                 item(i18n, "tray-preferences", Action::Open("preferences")),
                 item(i18n, "tray-about", Action::Open("about")),
-                item(i18n, "tray-shared-drives", Action::Open("shared-drives")),
+                item(
+                    i18n,
+                    "tray-shared-drives",
+                    Action::Open("preferences:shared-drives"),
+                ),
                 item(i18n, "tray-feedback", Action::Open("feedback")),
                 verbose_item,
                 item(i18n, "tray-diagnostics", Action::GenerateDiagnostics),
@@ -536,7 +544,7 @@ mod tests {
         let view = synced(&i18n);
         assert_eq!(
             action_of(&view, "Manage shared drives"),
-            Some(Action::Open("shared-drives"))
+            Some(Action::Open("preferences:shared-drives"))
         );
         assert_eq!(
             action_of(&view, "Turn on detailed logging"),
@@ -598,7 +606,7 @@ mod tests {
         let errors = view.items.iter().find_map(|i| match i {
             MenuItem::Item {
                 label,
-                action: Action::Open("errors"),
+                action: Action::Open("preferences:errors"),
             } => Some(label.as_str()),
             _ => None,
         });

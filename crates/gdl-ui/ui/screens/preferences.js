@@ -11,6 +11,13 @@ import { disconnect } from './home/disconnect.js';
 import { deviceRows } from './preferences/devices.js';
 import { configurator, folderArg, folderName, suggestions } from './preferences/folders.js';
 import { mirrorConfirm, suggestedMirror } from './preferences/mirror.js';
+import * as errorsSection from './errors.js';
+import * as notificationSettingsSection from './notification-settings.js';
+import * as offlineSection from './offline.js';
+import * as sharedSection from './home/shared.js';
+import * as drivesSection from './home/drives.js';
+import * as linksSection from './home/links.js';
+import * as sharedDrivesSection from './shared-drives.js';
 import {
   diff, fromPrefs, gbToKb, hotkeyFrom, kbToGb, numberOrNull, proxyMode, proxyPatch, validate,
 } from './preferences/model.js';
@@ -18,7 +25,10 @@ import {
 // O atalho quando `SearchHotKey` não foi definido (o mesmo `DEFAULT_TRIGGER` da bandeja).
 const DEFAULT_HOTKEY = 'Ctrl+Alt+G';
 // O estado entre as chamadas de `render` (ela é chamada de novo quando o serviço volta).
-const screen = { root: null, ctx: null, tab: 'drive', back: 'drive', listening: null, listeningArg: null };
+const screen = {
+  root: null, ctx: null, section: 'drive', folderArg: null, sharedDrivesArg: '',
+  pendingArg: null, asked: 0, listening: null, listeningArg: null, listeningFolders: null,
+};
 // O que veio do serviço e o que o usuário mudou.
 const form = { original: {}, edited: {}, managed: new Set(), limits: {}, mount: '', restartDue: false };
 // As pastas do computador (`LocalFolders`), os dispositivos (`Devices`) e as contas, para o
@@ -28,6 +38,26 @@ const computer = { folders: [], devices: [], accounts: [], suggested: [] };
 const drive = { mirror: '' };
 // Os pedaços que mudam sem redesenhar e a conferência de cada campo com linha de erro.
 const ui = { errors: {} };
+
+// As seções do menu lateral, como no Início: as três que editam preferências (com Salvar/Cancelar
+// no rodapé) e as demais telas, agora dentro desta janela.
+const TABS = ['computer', 'drive', 'settings'];
+const SECTIONS = [
+  { id: 'computer', icon: 'folder', label: 'pref-tab-computer' },
+  { id: 'drive', icon: 'cloud', label: 'pref-tab-drive' },
+  { id: 'settings', icon: 'settings', label: 'pref-tab-settings' },
+  '-',
+  { id: 'offline', icon: 'cloud_off', label: 'view-offline' },
+  { id: 'shared', icon: 'public', label: 'view-shared' },
+  { id: 'drives', icon: 'domain', label: 'view-drives' },
+  { id: 'errors', icon: 'error_outline', label: 'pref-nav-errors' },
+  { id: 'notification-settings', icon: 'error_outline', label: 'notification-settings-title' },
+  { id: 'shared-drives', icon: 'folder_sync', label: 'pref-shared-drives' },
+  '-',
+  { id: 'links', icon: 'link', label: 'view-links' },
+];
+const SECTION_IDS = new Set(SECTIONS.filter((s) => s !== '-').map((s) => s.id));
+const FORM_SECTIONS = new Set(TABS);
 
 export async function render(root, ctx) {
   const css = stylesheet('screens/preferences.css');
@@ -45,8 +75,12 @@ export async function render(root, ctx) {
   // desta janela).
   screen.listeningFolders ??= ctx.api.on('local-folders-changed', () =>
     Promise.all([loadComputer(), loadMirror()])
-      .then(() => (screen.tab === 'drive' ? showTab('drive') : drawFolders()))
+      .then(() => {
+        if (screen.section === 'computer') drawFolders();
+        else if (screen.section === 'drive') showSection('drive');
+      })
       .catch(() => {}));
+  applyInitialArg();
   await Promise.all([loadPrefs(), loadContext(), loadComputer(), loadMirror(), css]);
   draw();
   if (screen.folderArg) {
@@ -56,21 +90,46 @@ export async function render(root, ctx) {
   }
 }
 
-// A aba pedida por quem abriu a janela: `?arg=` ao abrir, `screen-arg` com ela já aberta.
-// `folder:<caminho>` abre "Meu computador" com o configurador dessa pasta.
+// O argumento pedido por quem abriu a janela: `?arg=` ao abrir, `screen-arg` com ela já aberta.
+// `folder:<caminho>` abre "Meu computador" com o configurador dessa pasta; `shared-drives:<conta>`
+// abre "Administrar unidades compartilhadas" nessa conta.
+function applyInitialArg() {
+  const wanted = screenArg(location.search);
+  if (!wanted) return;
+  const folder = folderArg(wanted);
+  if (folder) {
+    screen.section = 'computer';
+    screen.folderArg = folder;
+  } else if (wanted === 'shared-drives' || wanted.startsWith('shared-drives:')) {
+    screen.section = 'shared-drives';
+    screen.sharedDrivesArg = wanted.startsWith('shared-drives:') ? wanted.slice('shared-drives:'.length) : '';
+  } else if (SECTION_IDS.has(wanted)) {
+    screen.section = wanted;
+  }
+}
+
 function listenArg({ api }) {
-  const arg = screenArg(location.search);
-  screen.folderArg = folderArg(arg);
-  if (screen.folderArg) screen.tab = 'computer';
-  else if (isPage(arg)) screen.tab = arg;
   return api.on('screen-arg', (wanted) => {
-    if (!ui.tabs) return;
-    const folder = folderArg(wanted);
-    if (folder) {
-      showTab('computer');
-      addFolder(folder);
-    } else if (isPage(wanted)) showTab(wanted);
+    if (!ui.content) {
+      screen.pendingArg = wanted;
+      return;
+    }
+    applyArg(wanted);
   });
+}
+
+function applyArg(wanted) {
+  const folder = folderArg(wanted);
+  if (folder) {
+    showSection('computer').then(() => addFolder(folder));
+    return;
+  }
+  if (wanted === 'shared-drives' || wanted.startsWith('shared-drives:')) {
+    screen.sharedDrivesArg = wanted.startsWith('shared-drives:') ? wanted.slice('shared-drives:'.length) : '';
+    showSection('shared-drives');
+    return;
+  }
+  if (SECTION_IDS.has(wanted)) showSection(wanted);
 }
 
 // As preferências do serviço; `true` se algo mudou.
@@ -115,49 +174,71 @@ async function loadComputer() {
 
 const pending = () => diff(form.original, form.edited);
 
-// As duas abas, como no original; as configurações são uma página à parte, aberta pela
-// engrenagem. O formulário e o rodapé valem para as três.
-const TABS = ['computer', 'drive'];
-const SETTINGS = 'settings';
-const isPage = (name) => name === SETTINGS || TABS.includes(name);
-
 function draw() {
   const { api, t } = screen.ctx;
-  ui.tabs = TABS.map((tab) =>
-    el('button', { role: 'tab', 'data-tab': tab, onclick: () => showTab(tab) }, t(`pref-tab-${tab}`)));
-  ui.gear = el('button', {
-    class: 'icon-button settings-gear',
-    'aria-label': t('pref-tab-settings'),
-    title: t('pref-tab-settings'),
-    onclick: () => showTab(SETTINGS),
-  }, icon('settings'));
+  ui.tabs = {};
+  const items = SECTIONS.map((item) => {
+    if (item === '-') return el('hr');
+    const button = el('button', {
+      role: 'tab',
+      'data-section': item.id,
+      'aria-selected': String(item.id === screen.section),
+      onclick: () => {
+        if (item.id === 'shared-drives') screen.sharedDrivesArg = '';
+        showSection(item.id);
+      },
+    }, icon(item.icon), el('span', { class: 'nav-label' }, t(item.label)));
+    ui.tabs[item.id] = button;
+    return button;
+  });
+  ui.nav = el('nav', { class: 'pref-nav', role: 'tablist' }, items);
   ui.content = el('main', { class: 'tab-content', role: 'tabpanel' });
   ui.footer = saveFooter(t, { onSave: save, onCancel: cancel });
   ui.banner = el('div', { class: 'banner info restart-banner', role: 'status', hidden: !form.restartDue },
     el('span', {}, t('pref-restart-needed')),
     el('button', { onclick: () => attempt(api.call('restart')) }, t('pref-restart-now')));
-  screen.root.replaceChildren(
-    el('div', { class: 'preferences' },
-      el('div', { class: 'tabs-bar' }, el('nav', { class: 'tabs', role: 'tablist' }, ui.tabs), ui.gear),
-      ui.content,
-      ui.banner,
-      ui.footer.footer),
-  );
-  showTab(screen.tab);
+  const body = el('div', { class: 'pref-body' }, ui.content, ui.banner, ui.footer.footer);
+  screen.root.replaceChildren(el('div', { class: 'preferences' }, ui.nav, body));
+  showSection(screen.section);
+  if (screen.pendingArg) {
+    const wanted = screen.pendingArg;
+    screen.pendingArg = null;
+    applyArg(wanted);
+  }
 }
 
-// Troca só o conteúdo da aba (o resto da página e o foco ficam).
-function showTab(tab) {
-  if (TABS.includes(tab)) screen.back = tab;
-  screen.tab = tab;
-  for (const button of ui.tabs) button.setAttribute('aria-selected', String(button.dataset.tab === tab));
-  ui.gear.setAttribute('aria-pressed', String(tab === SETTINGS));
+// Troca o conteúdo da seção (o resto da página e o foco ficam).
+async function showSection(section) {
+  if (!SECTION_IDS.has(section)) section = 'drive';
+  screen.section = section;
+  for (const [id, button] of Object.entries(ui.tabs)) {
+    button.setAttribute('aria-selected', String(id === section));
+  }
   ui.errors = {};
-  let page = null;
-  if (tab === SETTINGS) page = settingsPage();
-  else if (tab === 'computer') page = computerTab();
-  else if (tab === 'drive') page = driveTab();
-  if (page) ui.content.replaceChildren(...page);
+  const formSection = FORM_SECTIONS.has(section);
+  ui.footer.footer.hidden = !formSection;
+  ui.banner.hidden = !formSection || !form.restartDue;
+  const asked = ++screen.asked;
+  let page;
+  if (section === 'computer') page = computerTab();
+  else if (section === 'drive') page = driveTab();
+  else if (section === 'settings') page = settingsPage();
+  else {
+    ui.content.replaceChildren();
+    if (section === 'offline') page = await offlineSection.renderSection(screen.ctx);
+    else if (section === 'shared') page = await sharedSection.render(screen.ctx);
+    else if (section === 'drives') page = await drivesSection.render(screen.ctx);
+    else if (section === 'errors') page = await errorsSection.renderSection(screen.ctx);
+    else if (section === 'notification-settings') page = await notificationSettingsSection.renderSection(screen.ctx);
+    else if (section === 'shared-drives') page = await sharedDrivesSection.renderSection(screen.ctx, screen.sharedDrivesArg);
+    else if (section === 'links') page = await linksSection.render(screen.ctx);
+    if (asked !== screen.asked) return;
+    if (page) ui.content.replaceChildren(page);
+    updateFooter();
+    return;
+  }
+  if (asked !== screen.asked) return;
+  ui.content.replaceChildren(...page);
   updateFooter();
 }
 
@@ -199,7 +280,7 @@ function save() {
 
 function cancel() {
   form.edited = { ...form.original };
-  showTab(screen.tab);
+  showSection(screen.section);
 }
 
 // Abas.
@@ -406,8 +487,10 @@ function driveTab() {
       el('button', { class: 'tonal', onclick: () => attempt(api.openMount()) }, t('pref-open-folder')),
       mirrored || form.managed.has('DefaultMountPoint') ? []
         : el('button', { class: 'text change-mount', onclick: pickDir(changeMount) }, t('pref-change'))),
-    el('button', { class: 'tonal manage-shared-drives', onclick: () => api.openScreen('shared-drives', currentAccount()) },
-      t('pref-shared-drives')),
+    el('button', { class: 'tonal manage-shared-drives', onclick: () => {
+      screen.sharedDrivesArg = currentAccount();
+      showSection('shared-drives');
+    } }, t('pref-shared-drives')),
   ];
 }
 
@@ -456,7 +539,7 @@ async function toMirror() {
       })
       .catch(refusalToast(t));
   }
-  showTab('drive');
+  showSection('drive');
 }
 
 function mirrorText(state, t, locale) {
@@ -490,25 +573,22 @@ async function toStream() {
       .catch(refusalToast(t));
   }
   // Redesenhar também devolve o rádio ao modo atual quando o usuário cancela.
-  showTab('drive');
+  showSection('drive');
 }
 
-// As configurações, com "Voltar" para a aba de onde se veio.
+// As configurações (seção própria no menu lateral).
 function settingsPage() {
   const { api, t } = screen.ctx;
   const section = (title, ...rows) => el('section', { class: 'pref-section' }, el('h2', {}, t(title)), ...rows);
   return [
-    el('div', { class: 'settings-head' },
-      el('button', { class: 'text settings-back', onclick: () => showTab(screen.back) },
-        icon('chevron_left'), t('onboarding-back')),
-      el('h2', {}, t('pref-tab-settings'))),
+    el('h1', {}, t('pref-tab-settings')),
     section('pref-section-location',
       folder('DefaultMountPoint', 'pref-mount', form.mount),
       checkbox('ShowMountPointInSidebar', 'pref-sidebar')),
     section('pref-section-cache',
       folder('ContentCachePath', 'pref-cache-path', t('pref-default')),
       cacheLimit(),
-      el('button', { class: 'text', onclick: () => api.openScreen('offline') }, t('pref-cache-storage'))),
+      el('button', { class: 'text', onclick: () => showSection('offline') }, t('pref-cache-storage'))),
     section('pref-section-system',
       checkbox('AutoStartOnLogin', 'pref-autostart'),
       checkbox('PauseSyncingOnMeteredConnection', 'pref-metered'),

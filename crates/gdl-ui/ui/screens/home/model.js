@@ -86,6 +86,53 @@ export function drivesCard(drives) {
 // Os envios que ainda dá para cancelar.
 const CANCELABLE = new Set(['upload-queued', 'upload-paused', 'uploading']);
 
+
+// A atividade em andamento (fila), os últimos sincronizados e os últimos eliminados numa lista
+// só. O que o motor registrou como concluído também entra no histórico persistente; essas
+// duplicatas não aparecem duas vezes. `bucket`: `synced`, `deleted` ou `queue` (só em "Todo").
+const ACTIVE_STATES = new Set([
+  'upload-queued', 'upload-paused', 'uploading', 'upload-canceling',
+  'downloading', 'trashing', 'restoring',
+]);
+const DONE_SYNCED = new Set(['uploaded', 'downloaded', 'restored']);
+const DONE_DELETED = new Set(['trashed']);
+
+export function activityRows(activity = [], history = {}) {
+  const synced = Array.isArray(history?.synced) ? history.synced : [];
+  const deleted = Array.isArray(history?.deleted) ? history.deleted : [];
+  const rows = [];
+  const seen = { synced: new Set(), deleted: new Set() };
+  const addHistory = (list, bucket) => {
+    for (const h of list) {
+      if (h.item_id) seen[bucket].add(h.item_id);
+      rows.push({
+        source: 'history', bucket, item_id: h.item_id || '', name: h.name, path: h.path || '',
+        size: h.size || 0, time_ms: h.time_ms || 0, mime: h.mime || '', is_dir: Boolean(h.is_dir),
+        action: h.action, state: null, percent: -1, active: false, seq: 0,
+      });
+    }
+  };
+  addHistory(synced, 'synced');
+  addHistory(deleted, 'deleted');
+  for (const a of Array.isArray(activity) ? activity : []) {
+    let bucket = 'queue';
+    if (DONE_SYNCED.has(a.state)) bucket = 'synced';
+    else if (DONE_DELETED.has(a.state)) bucket = 'deleted';
+    if (bucket !== 'queue' && a.item_id && seen[bucket].has(a.item_id)) continue;
+    rows.push({
+      source: 'activity', bucket, item_id: a.item_id || '', name: a.name, path: a.path || '',
+      size: a.size || 0, time_ms: a.time_ms || 0, mime: '', is_dir: false, action: null,
+      state: a.state, percent: a.percent ?? -1, active: ACTIVE_STATES.has(a.state), seq: a.seq || 0,
+    });
+  }
+  return rows.sort((a, b) =>
+    Number(b.active) - Number(a.active) || b.time_ms - a.time_ms || b.seq - a.seq);
+}
+
+export function filterActivity(rows, filter) {
+  return filter === 'all' ? rows : rows.filter((row) => row.bucket === filter);
+}
+
 // O que o menu de uma linha da atividade permite: abrir (pasta, web, link) com o ID do item,
 // Compartilhar só depois do envio e cancelar o envio que ainda não terminou.
 export function rowActions(row) {

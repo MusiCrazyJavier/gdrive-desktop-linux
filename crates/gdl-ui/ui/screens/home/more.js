@@ -13,10 +13,10 @@ export async function moreMenu(anchor, ctx) {
   const signedIn = home.status && !withoutAccount(home.status.state);
   const verbose = await api.call('verbose_logging').catch(() => false);
   popupMenu(anchor, [
-    { id: 'offline', label: t('view-offline'), action: () => api.openScreen('offline'), disabled: !signedIn },
-    { id: 'errors', label: t('more-errors', { count: errors }), action: () => api.openScreen('errors'), disabled: !signedIn },
-    { id: 'notification-settings', label: t('more-notification-settings'), action: () => api.openScreen('notification-settings') },
-    { id: 'shared-drives', label: t('more-shared-drives'), action: () => api.openScreen('shared-drives', currentAccount()), disabled: !signedIn },
+    { id: 'offline', label: t('view-offline'), action: () => api.openScreen('preferences', 'offline'), disabled: !signedIn },
+    { id: 'errors', label: t('more-errors', { count: errors }), action: () => api.openScreen('preferences', 'errors'), disabled: !signedIn },
+    { id: 'notification-settings', label: t('more-notification-settings'), action: () => api.openScreen('preferences', 'notification-settings') },
+    { id: 'shared-drives', label: t('more-shared-drives'), action: () => api.openScreen('preferences', `shared-drives:${currentAccount()}`), disabled: !signedIn },
     '-',
     { id: 'feedback', label: t('more-feedback'), action: () => api.openScreen('feedback') },
     { id: 'diagnostics', label: t('more-diagnostics'), action: () => attempt(api.call('generate_diagnostics'), () => toast(t('diagnostics-done'))) },

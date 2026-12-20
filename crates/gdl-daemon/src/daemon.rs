@@ -1021,7 +1021,7 @@ impl Daemon {
             // "Revisar" abre a lista de erros, onde ficam os envios segurados e os botões da
             // atividade suspeita; clicar no corpo do aviso abre a janela principal.
             REVIEW_ACTIVITY => {
-                self.open_screen("errors".into());
+                self.open_screen("preferences:errors".into());
                 return Ok(());
             }
             OPEN_WINDOW => {
@@ -2248,6 +2248,50 @@ impl Daemon {
         Ok(())
     }
 
+    /// Abre a pasta que contém um item do histórico (inclusive eliminado). Prefere o caminho
+    /// local do histórico quando ele ainda existe (pastas do computador); senão, abre a pasta do
+    /// item na montagem, se ela ainda existir. Só aceita caminhos que estão no histórico da conta.
+    pub async fn open_history_folder(
+        &self,
+        account: &str,
+        item_id: &str,
+        path: &str,
+    ) -> Result<(), ServiceError> {
+        let (engine, mount) = self.engine_and_mount(account).await?;
+        let Some(record) = engine
+            .store()
+            .history(HISTORY_SYNCED, 200)
+            .map_err(failed)?
+            .into_iter()
+            .chain(
+                engine
+                    .store()
+                    .history(HISTORY_DELETED, 200)
+                    .map_err(failed)?,
+            )
+            .find(|r| r.path == path && (item_id.is_empty() || r.item_id == item_id))
+        else {
+            return Err(ServiceError::NotFound(path.to_owned()));
+        };
+        let saved = Path::new(&record.path);
+        if saved.is_absolute()
+            && let Some(parent) = saved.parent().filter(|p| p.is_dir())
+        {
+            self.open_local(parent);
+            return Ok(());
+        }
+        if let Ok(Some(item)) = engine.store().get(&ItemId(item_id.into()))
+            && let Ok(Some(at)) = engine.store().path_of(&item.id)
+        {
+            let local = self.layout.mounted(&mount, &at);
+            if let Some(parent) = local.parent().filter(|p| p.is_dir()) {
+                self.open_local(parent);
+                return Ok(());
+            }
+        }
+        Err(ServiceError::NotFound(path.to_owned()))
+    }
+
     pub async fn web_link(&self, account: &str, item_id: &str) -> Result<String, ServiceError> {
         let engine = self.account_engine(account).await?;
         web_link(&live_item(&engine, item_id)?)
@@ -2360,9 +2404,9 @@ impl Daemon {
         (relative == Path::new(&self.layout.shared_drives)).then_some(engine)
     }
 
-    /// O menu do botão direito para `paths`: vazio se algum não for do Meu Drive (ou sem conta),
-    /// para o gerenciador de arquivos não mostrar o submenu. A pasta "Drives compartilhados" tem
-    /// o menu dela.
+    /// O menu do botão direito para `paths`: itens do Meu Drive (na montagem ou nas pastas
+    /// sincronizadas locais), a pasta "Drives compartilhados" ou uma pasta fora do Drive (só
+    /// "Adicionar a Carpetas Sincronizadas"). Sem conta ou com uma seleção inválida, vazio.
     pub async fn menu(&self, paths: &[String]) -> Vec<MenuEntry> {
         let entries = if self.shared_drives_folder(paths).await.is_some() {
             menu::SHARED_DRIVES.map(|a| (Some(a), "")).into()
@@ -2420,7 +2464,7 @@ impl Daemon {
         if let Some(screen) = action.shared_drives_screen() {
             let engine = self.shared_drives_folder(paths).await.ok_or_else(invalid)?;
             let account = self.email_of(&engine).await?;
-            self.open_screen(format!("shared-drives:{account}{screen}"));
+            self.open_screen(format!("preferences:shared-drives:{account}{screen}"));
             return Ok(String::new());
         }
         let selection = self.selection(paths).await?;
@@ -2490,13 +2534,20 @@ impl Daemon {
         Ok(String::new())
     }
 
-    /// Os itens do Meu Drive em `paths`.
+    /// Os itens do Meu Drive em `paths`: na montagem ou dentro de uma pasta sincronizada local.
     async fn selection(&self, paths: &[String]) -> Result<Vec<(Arc<Engine>, Item)>, ServiceError> {
         let mut selection = Vec::with_capacity(paths.len());
         for path in paths {
-            let (engine, id) = self.item_at(path).await?;
-            let item = live_item(&engine, &id.0)?;
-            selection.push((engine, item));
+            match self.item_at(path).await {
+                Ok((engine, id)) => {
+                    let item = live_item(&engine, &id.0)?;
+                    selection.push((engine, item));
+                }
+                Err(e) => match self.synced_item_at(std::path::Path::new(path)).await {
+                    Some(pair) => selection.push(pair),
+                    None => return Err(e),
+                },
+            }
         }
         Ok(selection)
     }

@@ -144,27 +144,27 @@ Frontend: `crates/gdl-ui/ui/` (JS puro). Bandeja: `crates/gdl-tray/src/{model,ma
 | Encabezado: estado (completada, incompleta/error, sincronizando N + tiempo restante, sin internet, almacenamiento lleno) | HECHO | `home/model.js` `headerFor` (TITLES, `header-remaining`, `-error-detail`, `-offline-detail`, `-quota-detail`) |
 | "Última sincronización hace…" | HECHO | `home/model.js` `lastSync` |
 | Botón Pausar/Reanudar | HECHO | `home.js` `togglePause` |
-| Campo "Buscar en Google Drive" | HECHO | `home.js` `layout` (input `.search`, Enter abre la pantalla `search`) |
+| Campo "Buscar en Google Drive" | HECHO | `home.js` + `home/inline-search.js` (lista desplegable en la misma ventana; `search` sigue siendo la búsqueda rápida flotante de la bandeja) |
 | Menú de la cuenta: foto + uso de almacenamiento | HECHO | `home/account.js` `accountMenu` (avatar, nombre, correo, uso/total) |
 | Agregar cuenta / cambiar de cuenta | HECHO | `home/account.js` (lista con foto, correo y estado; cambiar; agregar); e2e `account_menu_switches_and_adds_accounts` |
 | Desconectar | HECHO | `home/disconnect.js` (con opciones para las pendientes; "Terminar de sincronizar" solo dice que desconectó después de la última subida, prueba e2e `disconnect_after_sync_reports_when_done`) |
 | Administrar almacenamiento, Privacidad, Términos | HECHO | `account.js` (`openLink('storage'/'privacy'/'terms')`) |
 | Inicio: tarjeta Necesita atención | HECHO | `home/start.js` `attention` |
-| Inicio: Archivos sin conexión, Compartidos conmigo, Estado de sincronización, Gemini | HECHO | `home/start.js` `render` |
+| Inicio: Archivos sin conexión, Compartidos conmigo, Gemini | HECHO | `home/start.js` `render`; las tarjetas abren la sección correspondiente de Preferencias |
 | Inicio: Unidades compartidas | HECHO | Tarjeta de Unidades compartidas en Inicio (`home/model.js` `drivesCard`) |
 | Inicio: Carpetas conectadas | HECHO | Tarjeta "Carpetas conectadas" (`foldersCard`) |
-| Actividad: tabla paginada y ordenable | HECHO | `home/activity.js` (`sortRows`, `paginate`, tamaños 10/25/50) |
+| Actividad e Historial fusionados: estado de la cola, filtros Todo/Sincronizados/Eliminados, lista única paginada y ordenable | HECHO | `home/activity.js`, `home/model.js` `activityRows`/`filterActivity`, `open_history_folder` en el servicio |
 | Actividad: menú por fila (abrir en el gestor, abrir en la web, copiar vínculo, cancelar subida) | HECHO | `activity.js` `rowMenu` |
 | Actividad: "Compartir" (solo después de la subida) | HECHO | `rowActions` en el menú de la fila: "Compartir" solo en un elemento que ya está en Drive |
-| Historial: últimos 50 sincronizados y últimos 50 eliminados con icono de tipo de archivo | HECHO | `gdl-store/src/history.rs` (`sync_history`), `gdl-folders/src/sync.rs`, `gdl-engine/src/activity.rs`, `home/history.js`; visible en las tres variantes de idioma |
+| Historial: últimos 50 sincronizados y últimos 50 eliminados con icono de tipo de archivo | HECHO | `gdl-store/src/history.rs` (`sync_history`), `gdl-folders/src/sync.rs`, `gdl-engine/src/activity.rs`; fusionado en `home/activity.js` |
 | Primera lectura del Drive con estado y elementos leídos | HECHO | `Status::indexing/indexed`, `gdl-engine/src/indexer.rs` (`initial_index_with_progress`), `daemon.rs` (`mount_account`), bandeja, primer uso y CLI; prueba `first_index_shows_account_and_items_read` |
 | Exclusiones elegidas antes de la primera sincronización | HECHO | `onboarding.js` paso Carpetas de la computadora: guarda `ExcludedFolders` antes de `add_local_folder` |
 | Vista Carpetas conectadas | HECHO | Vista con las filas de `folderRows` y el mismo menú de Preferencias |
-| Vista Archivos sin conexión | HECHO | `home/offline.js` + pantalla `offline.js` |
-| Vista Compartidos conmigo | HECHO | `home/shared.js` (Agregar acceso directo / Abrir en la web) |
-| Vista Unidades compartidas | HECHO | Vista `drives` de la ventana principal (`home/drives.js`): abrir la carpeta o en la web y "Administrar unidades compartidas" |
+| Vista Archivos sin conexión | HECHO | sección `offline` de Preferencias (`screens/offline.js`) |
+| Vista Compartidos conmigo | HECHO | sección `shared` de Preferencias (`home/shared.js`) |
+| Vista Unidades compartidas | HECHO | sección `drives` de Preferencias (`home/drives.js`): abrir la carpeta o en la web y "Administrar unidades compartidas" |
 | Notificaciones con contador de no leídas | HECHO | `home/notifications.js`, `home.js` `setUnread` / `updateBadge` |
-| Vínculos rápidos (Drive web, FAQ, ayuda sin conexión) | HECHO | `home/links.js` |
+| Vínculos rápidos (Drive web, FAQ, ayuda sin conexión) | HECHO | sección `links` de Preferencias (`home/links.js`) |
 | Más opciones: Archivos sin conexión, Lista de errores (conteo), Preferencias, Acerca de | HECHO | `home/more.js` `moreMenu` |
 | Más opciones: Administrar unidades compartidas | HECHO | Elemento del menú Más opciones (`more.js`) |
 | Más opciones: Enviar comentarios | HECHO | `more.js` → pantalla `feedback` |

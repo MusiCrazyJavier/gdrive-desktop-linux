@@ -1,7 +1,7 @@
-// Drives compartilhados (aberta pelas Preferências e pelo menu da pasta de mesmo nome, com a
-// conta): uma chave para ligar ou desligar cada Drive, "Novo Drive compartilhado" e o rodapé com
-// "Alterações pendentes", Cancelar e Salvar (que manda a lista toda). Com envio pendente num drive
-// que seria desligado o serviço recusa, e o motivo aparece na tela. A lógica sem DOM fica em
+// Drives compartilhados (seção "Administrar unidades compartilhadas" das Preferências): uma chave
+// para ligar ou desligar cada Drive, "Novo Drive compartilhado" e o rodapé com "Alterações
+// pendentes", Cancelar e Salvar (que manda a lista toda). Com envio pendente num drive que seria
+// desligado o serviço recusa, e o motivo aparece na tela. A lógica sem DOM fica em
 // `shared-drives/model.js`.
 
 import { attempt, choice, confirmDialog, el, saveFooter, stylesheet, toast } from '../components.js';
@@ -9,20 +9,26 @@ import { screenArg } from '../router.js';
 import { currentAccount } from '../state.js';
 import { applied, changed, isOn, parseArg, saveDrives, shownAccount } from './shared-drives/model.js';
 
-// O estado entre as chamadas de `render` (ela é chamada de novo quando o serviço volta). `drives`
-// é a lista do serviço e `overrides` o que as chaves mudaram dela (id → ligado). `accounts` só é
-// lida quando a tela abriu sem conta (da bandeja); com mais de uma, a tela mostra a escolha.
-const screen = { ctx: null, root: null, account: '', accounts: [], drives: [], overrides: {}, ui: {} };
+// O estado entre as chamadas de `renderSection`. `drives` é a lista do serviço e `overrides` o
+// que as chaves mudaram dela (id → ligado). `accounts` só é lido quando a tela abriu sem conta
+// (da bandeja); com mais de uma, a tela mostra a escolha.
+const screen = { ctx: null, container: null, account: '', accounts: [], drives: [], overrides: {}, ui: {} };
 
-export async function render(root, ctx) {
-  const { account: arg, create } = parseArg(screenArg(location.search));
+export async function renderSection(ctx, arg) {
+  const { account: wanted, create } = parseArg(arg);
   const css = stylesheet('screens/shared-drives.css');
-  const status = arg ? null : await ctx.api.call('status', { account: '' });
+  const status = wanted ? null : await ctx.api.call('status', { account: '' });
   const accounts = status?.accounts ?? [];
-  Object.assign(screen, { ctx, root, accounts });
-  await Promise.all([load(shownAccount(arg, currentAccount(), accounts)), css]);
+  Object.assign(screen, { ctx, accounts });
+  screen.container = el('div', { class: 'shared-drives' });
+  await Promise.all([load(shownAccount(wanted, currentAccount(), accounts)), css]);
   draw();
   if (create) newDrive();
+  return screen.container;
+}
+
+export async function render(root, ctx) {
+  root.replaceChildren(await renderSection(ctx, screenArg(location.search)));
 }
 
 async function load(account) {
@@ -36,16 +42,14 @@ function draw() {
   ui.error = el('p', { class: 'field-error', role: 'alert' });
   ui.list = el('ul', { class: 'list pick-list drive-list' });
   ui.footer = saveFooter(t, { onSave: save, onCancel: reset });
-  screen.root.replaceChildren(
-    el('div', { class: 'pick-screen shared-drives' },
-      el('main', {},
-        el('h1', {}, t('shared-drives-title')),
-        el('p', { class: 'meta' }, t('shared-drives-text')),
-        accountPicker(),
-        el('button', { class: 'tonal new-drive', onclick: newDrive }, t('shared-drives-new')),
-        ui.list,
-        ui.error),
-      ui.footer.footer),
+  screen.container.replaceChildren(
+    el('h1', {}, t('shared-drives-title')),
+    el('p', { class: 'meta' }, t('shared-drives-text')),
+    accountPicker(),
+    el('button', { class: 'tonal new-drive', onclick: newDrive }, t('shared-drives-new')),
+    ui.list,
+    ui.error,
+    ui.footer.footer,
   );
   reset();
 }

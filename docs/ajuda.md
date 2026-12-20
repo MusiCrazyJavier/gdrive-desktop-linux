@@ -78,23 +78,26 @@ que el dispositivo se conecte, ignorarlo o desactivar la pregunta.
 
 ## La ventana principal
 
-- **Encabezado:** el estado de la sincronización, la última sincronización y el botón
-  Pausar/Reanudar.
-- **Inicio:** lo que requiere atención, los archivos sin conexión, los compartidos contigo y el
-  estado de la sincronización.
-- **Actividad de sincronización:** lo que se subió, se descargó o fue a la papelera, con el menú de
-  cada fila (abrir, copiar vínculo, compartir, cancelar una subida). Con las subidas en pausa, la
-  cola aparece como «En pausa».
-- **Historial:** dos pestañas con los últimos 50 archivos sincronizados (subidos o descargados) y
-  los últimos 50 eliminados, con el icono del tipo de archivo al inicio, el nombre, la ruta, el
-  tamaño y la hora. Incluye lo que pasa en la carpeta de Drive y en las carpetas sincronizadas de la
-  computadora, y se guarda por cuenta aunque se reinicie la app.
-- **Unidades compartidas:** abrir cada unidad en la carpeta o en la web.
+- **Barra superior:** búsqueda en línea (muestra los archivos mientras escribes, sin abrir otra
+  ventana), botón Pausar/Reanudar, Más opciones y el menú de la cuenta.
+- **Inicio:** lo que requiere atención, los archivos sin conexión, las carpetas conectadas, los
+  compartidos contigo, las unidades compartidas y Gemini.
+- **Actividad de sincronización:** el estado actual de la cola arriba y una lista única con filtros
+  **Todo**, **Sincronizados** y **Eliminados** (los últimos 50 de cada uno), con icono del tipo de
+  archivo, nombre, ruta, tamaño, estado y hora. Clic en cualquier fila abre su carpeta contenedora;
+  si el archivo fue eliminado y la carpeta ya no existe, avisa. El menú de cada fila permite abrir,
+  copiar vínculo, compartir o cancelar una subida. Con las subidas en pausa, la cola aparece como
+  «En pausa».
+- **Barra lateral:** se reduce a iconos (Inicio, Actividad, Carpetas conectadas y Notificaciones)
+  con el botón de dos rectángulos; el estado se recuerda en la ventana.
 - **Notificaciones:** el historial de avisos.
-- **Más opciones:** archivos sin conexión, lista de errores, preferencias, unidades compartidas,
-  desconectar todas las cuentas y salir.
-- **Preferencias:** las pestañas **Mi computadora** y **Google Drive**; las demás configuraciones
-  están detrás del engrane.
+- **Más opciones:** archivos sin conexión, lista de errores, preferencias de notificaciones,
+  administrar unidades compartidas, preferencias, desconectar todas las cuentas y salir.
+- **Preferencias:** una sola ventana con menú lateral: **Mi computadora**, **Google Drive**,
+  **Configuración**, **Archivos sin conexión**, **Compartidos conmigo**, **Unidades compartidas**,
+  **Lista de errores**, **Preferencias de notificaciones**, **Administrar unidades compartidas** y
+  **Vínculos rápidos**. Las ventanas y accesos anteriores (bandeja, menús de la app, CLI) abren la
+  sección correspondiente.
 
 ## Archivos sin conexión
 
@@ -107,11 +110,14 @@ muestra el porcentaje.
 
 ## Menú contextual
 
-En los archivos y carpetas de Drive, el administrador de archivos gana el submenú **Google Drive**:
-abrir en el navegador, copiar el vínculo (el aviso dice quién puede abrir), disponible sin conexión o
-solo en línea, **Compartir** (personas, roles y acceso general), **Administrar versiones** (descargar,
-restaurar o conservar para siempre), **Agregar acceso directo a Drive** (eligiendo la carpeta) y, en
-los archivos de Office, abrir en Documentos, Hojas de cálculo o Presentaciones. En Dolphin, Nautilus,
+En los archivos y carpetas de Drive (también en las carpetas sincronizadas locales, fuera de la
+montura), el administrador de archivos gana el submenú **Google Drive**: abrir en el navegador,
+copiar el vínculo (el aviso dice quién puede abrir), **Disponible sin conexión** o solo en línea,
+**Compartir** (personas, roles y acceso general), **Administrar versiones** (descargar, restaurar o
+conservar para siempre), **Agregar acceso directo a Drive** (eligiendo la carpeta) y, en los archivos
+de Office, abrir en Documentos, Hojas de cálculo o Presentaciones. En una carpeta que aún no se
+sincroniza, el submenú muestra solo **Agregar a Carpetas Sincronizadas**; al sincronizarla, el menú
+completo aparece en cuanto el archivo queda en el Drive. En Dolphin, Nautilus,
 Nemo y Caja, cada archivo muestra también una insignia: en la nube, descargado (en caché, por haber
 sido abierto), sin conexión (fijado), sincronizando, en conflicto o con error (el «!» desaparece
 cuando la subida sale bien).

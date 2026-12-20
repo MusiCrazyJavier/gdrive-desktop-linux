@@ -132,6 +132,16 @@ impl Session {
 
     async fn click(&self, css: &str) {
         let id = self.find(css).await;
+        // Lists inside a scrollable panel (Preferências) sometimes need the scroll before the
+        // click; WebDriver/WebKitGTK does not always scroll the nested container by itself.
+        self.post(
+            "execute/sync",
+            json!({
+                "script": "arguments[0].scrollIntoView({ block: 'center' }); return null",
+                "args": [{ ELEMENT: id }],
+            }),
+        )
+        .await;
         self.post(&format!("element/{id}/click"), json!({})).await;
     }
 
@@ -272,17 +282,73 @@ async fn until<T>(what: &str, mut probe: impl AsyncFnMut() -> Option<T>) -> T {
 #[ignore = "precisa do scripts/e2e.sh"]
 async fn home_shows_synced_and_activity() {
     let session = Session::open("home").await;
-
+    session.wait_text(".cards", "Pastas conectadas").await;
+    session.click("[data-view='activity']").await;
+    // O estado atual fica no topo da atividade; abaixo, a lista única com o histórico.
     session
         .wait_text(".header-title", "Sincronização concluída")
         .await;
-    session.click("[data-view='activity']").await;
     // O arquivo que o serviço de teste gravou pela montagem.
     let row = session
-        .wait_text(".activity-table tbody", "enviado-pelo-teste.txt")
+        .wait_text(".activity-list", "enviado-pelo-teste.txt")
         .await;
 
     assert!(row.contains("Enviado"), "{row}");
+}
+
+// A barra de búsqueda de la ventana principal muestra los resultados en una lista desplegable,
+// sin abrir otra ventana; Enter abre el archivo elegido.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "precisa do scripts/e2e.sh"]
+async fn inline_search_shows_results_and_opens_without_new_window() {
+    let session = Session::open("home").await;
+    session.wait_text(".cards", "Pastas conectadas").await;
+    let before = session
+        .request(reqwest::Method::GET, "window/handles", None)
+        .await;
+
+    session.fill(".search", "relat").await;
+    let results = session.wait_text(".search-results", "relatório.pdf").await;
+    session.keys(".search", ENTER).await;
+    let path = opened("relatório.pdf").await;
+    let after = session
+        .request(reqwest::Method::GET, "window/handles", None)
+        .await;
+
+    assert!(results.contains("Documentos"), "o caminho: {results}");
+    assert!(
+        path.ends_with("Google Drive/Meu Drive/Documentos/relatório.pdf"),
+        "{path}"
+    );
+    assert_eq!(before, after, "a búsqueda não abre uma janela nova");
+}
+
+// A barra lateral recolhe para ícones (Início, Atividade, Pastas e Notificações) e volta.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "precisa do scripts/e2e.sh"]
+async fn sidebar_collapses_to_icons() {
+    let session = Session::open("home").await;
+    session.wait_text(".cards", "Pastas conectadas").await;
+    let views = session
+        .eval("return [...document.querySelectorAll('.nav [data-view]')].map(b => b.dataset.view)")
+        .await;
+    session.click(".sidebar-toggle").await;
+    session.find(".body[data-collapsed='true']").await;
+    let hidden = session
+        .eval("return getComputedStyle(document.querySelector('.nav [data-view] .nav-label')).display")
+        .await;
+    session.click("[data-view='activity']").await;
+    session
+        .wait_text(".header-title", "Sincronização concluída")
+        .await;
+    session.click(".sidebar-toggle").await;
+    session.find(".body[data-collapsed='false']").await;
+
+    assert_eq!(
+        views,
+        json!(["start", "activity", "folders", "notifications"])
+    );
+    assert_eq!(hidden, json!("none"));
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -349,9 +415,7 @@ impl Drop for SecondAccount {
 async fn account_menu_switches_and_adds_accounts() {
     let _cleanup = SecondAccount;
     let session = Session::open("home").await;
-    session
-        .wait_text(".header-title", "Sincronização concluída")
-        .await;
+    session.wait_text(".cards", "Pastas conectadas").await;
     let home = session.request(reqwest::Method::GET, "window", None).await;
     session.click(".account-button").await;
     session.find("[data-action='add-account']").await;
@@ -478,6 +542,7 @@ async fn pause_button_toggles() {
     session.wait_text(".header-pause", "Pausar").await;
 
     session.click(".header-pause").await;
+    session.click("[data-view='activity']").await;
     session
         .wait_text(".header-title", "Sincronização pausada")
         .await;
@@ -608,12 +673,12 @@ async fn opens_in_under_1500ms() {
     ui.open("home").await.unwrap();
     let handle = session.new_window().await;
     session.post("window", json!({ "handle": handle })).await;
-    // O cabeçalho e os cartões do Início: o que o usuário espera ver.
-    let title = session.text(".header-title").await;
+    // A barra superior e os cartões do Início: o que o usuário espera ver.
+    let bar = session.text(".topbar").await;
     let cards = session.text(".view .cards").await;
     let elapsed = start.elapsed();
 
-    assert!(!title.is_empty());
+    assert!(!bar.is_empty());
     assert!(!cards.is_empty());
     assert!(elapsed < Duration::from_millis(1500), "{elapsed:?}");
 }
@@ -635,7 +700,7 @@ async fn about_lists_third_party_licenses() {
 async fn managed_pref_is_locked() {
     let session = Session::open("preferences").await;
 
-    session.click(".settings-gear").await;
+    session.click(".pref-nav [data-section='settings']").await;
     let row = session
         .wait_text(
             ".pref[data-key='AutoStartOnLogin']",
@@ -660,7 +725,7 @@ async fn saving_restart_key_shows_restart_banner() {
     let service = service().await;
     let session = Session::open("preferences").await;
 
-    session.click(".settings-gear").await;
+    session.click(".pref-nav [data-section='settings']").await;
     session
         .fill(".pref[data-key='ContentCacheMaxKbytes'] input", "2")
         .await;
@@ -832,7 +897,7 @@ async fn reset_local_data_uses_the_shown_account() {
     .await;
     let session = Session::open("home").await;
     session.show_account(ANA).await;
-    session.wait_text(".header-title", "").await;
+    session.wait_text(".cards", "Pastas conectadas").await;
 
     session.click(".more-button").await;
     session.click("[data-action='reset-local']").await;
@@ -860,7 +925,7 @@ async fn disconnect_after_sync_reports_when_done() {
     .await;
     let session = Session::open("home").await;
     session.show_account(ANA).await;
-    session.wait_text(".header-title", "").await;
+    session.wait_text(".cards", "Pastas conectadas").await;
 
     session.click(".more-button").await;
     session.click("[data-action='disconnect']").await;
@@ -1416,8 +1481,7 @@ async fn screenshots_for_the_readme() {
     };
 
     let home = Session::open("home").await;
-    home.wait_text(".header-title", "Sincronização concluída")
-        .await;
+    home.wait_text(".cards", "Pastas conectadas").await;
     until("a foto da conta", async || {
         let loaded = home
             .eval("return !!document.querySelector('.account-button img.avatar')?.complete")
@@ -1431,22 +1495,23 @@ async fn screenshots_for_the_readme() {
         .await;
     home.find(".menu .account-card img.avatar").await;
     save(&home, "menu-da-conta").await;
-    home.click(".header-title").await;
+    home.click(".search").await;
     home.click("[data-view='activity']").await;
-    home.wait_text(".activity-table tbody", "enviado-pelo-teste.txt")
+    home.wait_text(".activity-list", "enviado-pelo-teste.txt")
         .await;
     save(&home, "atividade").await;
-    home.click("[data-view='drives']").await;
-    home.wait_text(".drives", "Equipe").await;
-    save(&home, "visao-drives").await;
     drop(home);
+
+    let drives_view = Session::open("preferences:drives").await;
+    drives_view.wait_text(".drives", "Equipe").await;
+    save(&drives_view, "visao-drives").await;
+    drop(drives_view);
 
     let (summary, _) = open_onboarding_summary().await;
     save(&summary, "resumo").await;
     drop(summary);
 
-    let gear = Session::open("preferences").await;
-    gear.click(".settings-gear").await;
+    let gear = Session::open("preferences:settings").await;
     gear.wait_text(".tab-content", "Iniciar").await;
     save(&gear, "configuracoes").await;
     drop(gear);
@@ -1544,16 +1609,28 @@ async fn home_arg_reset_preferences_asks_first() {
     session.find("[data-action='shared-drives']").await;
 }
 
-// Início tem o cartão "Drives compartilhados", que leva à visão com os drives da conta.
+// O cartão "Drives compartilhados" do Início leva à seção "Unidades compartilhadas" das
+// Preferências, com os drives da conta e o acesso para administrá-los.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "precisa do scripts/e2e.sh"]
 async fn shared_drives_view_lists_the_fake_drives() {
     let session = Session::open("home").await;
-    session.wait_text(".cards", "Drives compartilhados").await;
-    session.click("[data-view='drives']").await;
+    let cards = session.wait_text(".cards", "Drives compartilhados").await;
+    session
+        .eval("const b=[...document.querySelectorAll('.cards .card')].find(c=>c.textContent.includes('Drives compartilhados'))?.querySelector('button'); b?.click(); return null")
+        .await;
+    // O cartão abre a janela de Preferências já na seção pedida.
+    let prefs = session.new_window().await;
+    session.post("window", json!({ "handle": prefs })).await;
     let list = session.wait_text(".drives", "Equipe").await;
+    session
+        .find("[data-section='drives'][aria-selected='true']")
+        .await;
     session.find(".drives .open-folder").await;
     session.find(".manage-shared-drives").await;
+    session.click(".manage-shared-drives").await;
+    session.wait_text(".drive-list", "Equipe").await;
+    assert!(cards.contains("Drives compartilhados"), "{cards}");
     assert!(list.contains("Equipe"), "{list}");
 }
 
@@ -1564,10 +1641,10 @@ async fn activity_share_opens_the_share_window() {
     let session = Session::open("home").await;
     session.click("[data-view='activity']").await;
     session
-        .wait_text(".activity-table tbody", "enviado-pelo-teste.txt")
+        .wait_text(".activity-list", "enviado-pelo-teste.txt")
         .await;
     session
-        .click(".activity-table tbody tr:has(td[title$='enviado-pelo-teste.txt']) .row-menu")
+        .click(".activity-list li[data-path$='enviado-pelo-teste.txt'] .row-menu")
         .await;
     session.click("[data-action='share']").await;
     let share = session.new_window().await;
@@ -1576,25 +1653,42 @@ async fn activity_share_opens_the_share_window() {
     assert!(title.contains("enviado-pelo-teste.txt"), "{title}");
 }
 
-// Preferências como no original: duas abas e as configurações atrás da engrenagem, com "Voltar".
+// Preferências com o menu lateral unificado: as três seções de preferências e as telas que
+// viraram seções (off-line, compartilhados, drives, erros, notificações, administrar drives,
+// vínculos rápidos).
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "precisa do scripts/e2e.sh"]
-async fn preferences_has_two_tabs_and_a_gear() {
+async fn preferences_has_sidebar_sections() {
     let session = Session::open("preferences:drive").await;
     session
-        .find("[data-tab='drive'][aria-selected='true']")
+        .find("[data-section='drive'][aria-selected='true']")
         .await;
-    let tabs = session
-        .eval("return [...document.querySelectorAll('[role=tab]')].map(t => t.dataset.tab)")
+    let sections = session
+        .eval("return [...document.querySelectorAll('.pref-nav [role=tab]')].map(t => t.dataset.section)")
         .await;
-    session.click(".settings-gear").await;
+    session.click(".pref-nav [data-section='settings']").await;
     let settings = session.wait_text(".tab-content", "Iniciar").await;
-    session.click(".settings-back").await;
     session
-        .find("[data-tab='drive'][aria-selected='true']")
+        .find("[data-section='settings'][aria-selected='true']")
         .await;
+    session.click(".pref-nav [data-section='offline']").await;
+    session.wait_text(".tab-content", "Arquivos off-line").await;
 
-    assert_eq!(tabs, json!(["computer", "drive"]));
+    assert_eq!(
+        sections,
+        json!([
+            "computer",
+            "drive",
+            "settings",
+            "offline",
+            "shared",
+            "drives",
+            "errors",
+            "notification-settings",
+            "shared-drives",
+            "links"
+        ])
+    );
     assert!(settings.contains("Configurações"), "{settings}");
 }
 
@@ -1604,11 +1698,11 @@ async fn preferences_has_two_tabs_and_a_gear() {
 async fn gear_changes_are_saved_with_the_tabs() {
     let service = service().await;
     let session = Session::open("preferences:drive").await;
-    session.click(".settings-gear").await;
+    session.click(".pref-nav [data-section='settings']").await;
     session
         .click(".pref[data-key='PauseSyncingOnMeteredConnection'] input")
         .await;
-    session.click(".settings-back").await;
+    session.click(".pref-nav [data-section='drive']").await;
     let pending = session.text(".pending-changes").await;
     session.click(".save").await;
     session.wait_text(".toast", "salv").await;
@@ -1656,9 +1750,7 @@ async fn tour_walks_the_home_screen() {
         .wait_text(".tour", "O estado da sincronização")
         .await;
     let outlined = session
-        .eval(
-            "return document.querySelector('.tour-target')?.classList.contains('header') ?? false",
-        )
+        .eval("return document.querySelector('.tour-target')?.classList.contains('cards') ?? false")
         .await;
     let mut seen = 1;
     while session.text(".tour .tour-next").await != "Concluir" {

@@ -5,9 +5,9 @@ import { parseFtl } from '../i18n.js';
 import { HOME_TOUR, onScreen, visibleSteps } from '../tour/model.js';
 
 test('o tour pula os passos cujo alvo não está na tela', () => {
-  const shown = new Set(['.header', '.more-button']);
+  const shown = new Set(['.cards', '.more-button']);
   const steps = visibleSteps(HOME_TOUR, (selector) => shown.has(selector));
-  assert.deepEqual(steps.map((s) => s.target), ['.header', '.more-button']);
+  assert.deepEqual(steps.map((s) => s.target), ['.cards', '.more-button']);
   assert.deepEqual(visibleSteps(HOME_TOUR, () => false), []);
 });
 

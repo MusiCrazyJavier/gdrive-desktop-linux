@@ -4,7 +4,7 @@
 
 # gdrive-desktop-linux
 
-![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.18-blue)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.19-blue)
 ![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Lenguaje](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
@@ -43,16 +43,16 @@ Este proyecto quiere llenar ese hueco con una app **nativa de Linux**, hecha des
 | **Sin conexión** | ✅ «Disponible sin conexión» en archivos y carpetas, y «Solo en línea» para liberar espacio al instante; los cambios hechos sin internet se suben cuando vuelve la conexión. |
 | **Sincronización** | ✅ Subida y descarga automáticas, cola que sobrevive reinicios, conflictos guardados en Lost and Found, papelera (restaurar es arrastrar de vuelta), límites de ancho de banda y pausa. |
 | **Documentos de Google** | ✅ Documentos, Hojas de cálculo y Presentaciones aparecen en la carpeta y se abren en el navegador con doble clic. |
-| **Bandeja y ventana** | ✅ Icono en la bandeja, ventana principal, actividad con progreso, historial de los últimos 50 archivos sincronizados y 50 eliminados con icono de tipo de archivo, búsqueda rápida, errores (avisando cuando son de otra cuenta), archivos sin conexión, Preferencias con las pestañas y el engrane como en la original, notificaciones y menú de la cuenta con foto y uso del espacio. |
+| **Bandeja y ventana** | ✅ Icono en la bandeja, ventana principal minimalista con búsqueda en línea, pausa en la barra superior, barra lateral reducible a iconos, actividad e historial fusionados con filtros, errores (avisando cuando son de otra cuenta), archivos sin conexión, compartidos y unidades compartidas dentro de Preferencias, notificaciones y menú de la cuenta con foto y uso del espacio. |
 | **Primer uso** | ✅ Guía del ID de cliente dentro de la app, con botones que abren cada página de Google Cloud, Resumen de lo elegido y recorrido por la ventana principal. |
 | **Miniaturas** | ✅ Las imágenes se ven con miniatura en Dolphin y otros administradores de archivos, usando las miniaturas de Google, sin descargar los archivos. |
-| **Menú contextual** | ✅ Abrir en el navegador, copiar vínculo (con el aviso de quién puede abrir), agregar acceso directo a Drive, sincronizar una carpeta de la computadora, sin conexión / solo en línea, nuevo Documento, Hoja de cálculo o Presentación, actualizar y papelera, en Dolphin, Nautilus, Nemo, Caja, Thunar y COSMIC Files. |
+| **Menú contextual** | ✅ Abrir en el navegador, copiar vínculo (con el aviso de quién puede abrir), agregar acceso directo a Drive, agregar una carpeta a Carpetas Sincronizadas, sin conexión / solo en línea en la montura y en las carpetas sincronizadas locales, nuevo Documento, Hoja de cálculo o Presentación, actualizar y papelera, en Dolphin, Nautilus, Nemo, Caja, Thunar y COSMIC Files. |
 | **Compartir y versiones** | ✅ Desde el menú contextual: ventana Compartir (personas, roles, acceso general y vínculo), Administrar versiones (descargar, restaurar, conservar para siempre) y archivos de Office abiertos en Documentos, Hojas de cálculo o Presentaciones. |
 | **Instalación y desinstalación** | ✅ Paquetes `.deb`, `.rpm`, Arch y `.tar.gz`, y un desinstalador con la opción de borrar también los datos de la computadora. |
 | **Iconos de estado** | ✅ En la nube, descargado (en caché), sin conexión (fijado), sincronizando, en conflicto y con error, en Dolphin (también en las carpetas sincronizadas de la computadora) y en Nautilus, Nemo y Caja para los archivos de Drive. La carpeta de Drive queda fuera del indexador de KDE (Baloo), que descargaría todo para leerlo. |
 | **Respaldo y réplica** | ✅ Carpetas de la computadora sincronizadas con «Computadoras» en Drive, Mi unidad en modo Réplica (copia completa en una carpeta común, con el cambio de vuelta a Transmisión) y respaldo de memorias USB y tarjetas de memoria cuando se conectan. |
 | **Cuentas** | ✅ Hasta 4 cuentas de Google a la vez, cada una con su carpeta (que se puede cambiar), intercambiadas desde el menú de la cuenta. |
-| **Unidades compartidas** | ✅ En la carpeta de cada cuenta y en una vista propia de la ventana principal, con la ventana «Administrar unidades compartidas» para elegir cuáles aparecen y crear una nueva. |
+| **Unidades compartidas** | ✅ En la carpeta de cada cuenta y en Preferencias › Unidades compartidas, con la sección «Administrar unidades compartidas» para elegir cuáles aparecen y crear una nueva. |
 | **Protección y recuperación** | ✅ Archivos reescritos con apariencia de cifrado por un virus, o renombrados en masa a extensiones de cifrado, pausan las subidas y piden confirmación; datos locales dañados se rehacen desde Drive, con las ediciones pendientes guardadas en Lost and Found, que se puede llevar completo a una carpeta elegida. |
 | **Avisos** | ✅ Sin permiso, cuenta bloqueada, almacenamiento casi lleno, disco lleno, subidas detenidas por días, elementos recuperados, límites de Drive, inicio de sesión bloqueado por la organización, elementos movidos a donde otras personas los ven, nueva versión de la app y los demás, cada tipo se puede desactivar en las preferencias de notificaciones. |
 | **Actualizaciones** | ✅ Al encontrar una versión nueva, la app ofrece **Actualizar ahora** o **Después** (en la notificación, la bandeja y la pantalla Acerca de) y se instala sola, verificando la firma del proyecto. |

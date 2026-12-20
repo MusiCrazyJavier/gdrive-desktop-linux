@@ -4,8 +4,7 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  height: 100vh;
-  padding: 24px;
+  width: 100%;
 }
 
 .usage-bar {
@@ -52,8 +51,7 @@
 }
 
 .offline .items {
-  flex: 1;
-  overflow-y: auto;
+  width: 100%;
 }
 
 .offline-items button.name {
