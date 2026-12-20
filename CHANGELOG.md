@@ -5,6 +5,13 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.20] - 2026-12-20
+
+### Interface
+
+- **Botão de recolher a barra lateral no canto da barra superior**: saiu do topo do menu lateral
+  (onde deixava um espaço em branco) e ficou antes da barra de busca, ao lado da conta e de Pausar.
+
 ## [1.4.19] - 2026-12-20
 
 ### Interface

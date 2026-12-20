@@ -109,14 +109,14 @@ function layout({ api, t }) {
     ui.navButtons[name] = button;
     return button;
   });
-  ui.nav = el('nav', { class: 'nav', 'aria-label': t('nav-label') }, ui.sidebarToggle, ...navItems);
+  ui.nav = el('nav', { class: 'nav', 'aria-label': t('nav-label') }, ...navItems);
   ui.main = el('main', { class: 'view' });
   ui.body = el('div', { class: 'body' }, ui.nav, ui.main);
   applySidebar();
   return el(
     'div',
     { class: 'home' },
-    el('div', { class: 'topbar' }, ui.search.node, ui.pause, ui.signIn, more, ui.account),
+    el('div', { class: 'topbar' }, ui.sidebarToggle, ui.search.node, ui.pause, ui.signIn, more, ui.account),
     ui.body,
   );
 }
@@ -235,6 +235,7 @@ function updateHeader() {
   if (header.pause) ui.pause.textContent = t(header.pause);
   ui.signIn.hidden = !header.signIn;
   ui.nav.hidden = withoutAccount(status.state);
+  ui.sidebarToggle.hidden = withoutAccount(status.state);
   accountButton(ui.account, home.ctx.api, status.account);
   ui.header.dataset.state = status.state;
 }

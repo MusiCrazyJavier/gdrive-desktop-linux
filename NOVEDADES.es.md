@@ -1,5 +1,13 @@
 # Novedades
 
+## [1.4.20] - 2026-12-20
+
+### Interfaz
+
+- **Botón para reducir la barra lateral en la esquina de la barra superior**: salió de la parte de
+  arriba del menú lateral (donde dejaba un espacio en blanco) y quedó antes de la barra de búsqueda,
+  junto a Pausar y la cuenta.
+
 ## [1.4.19] - 2026-12-20
 
 ### Interfaz

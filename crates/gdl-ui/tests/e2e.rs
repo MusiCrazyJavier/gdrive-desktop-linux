@@ -332,6 +332,7 @@ async fn sidebar_collapses_to_icons() {
     let views = session
         .eval("return [...document.querySelectorAll('.nav [data-view]')].map(b => b.dataset.view)")
         .await;
+    session.find(".topbar .sidebar-toggle").await;
     session.click(".sidebar-toggle").await;
     session.find(".body[data-collapsed='true']").await;
     let hidden = session
@@ -1495,7 +1496,7 @@ async fn screenshots_for_the_readme() {
         .await;
     home.find(".menu .account-card img.avatar").await;
     save(&home, "menu-da-conta").await;
-    home.click(".search").await;
+    home.click(".cards .card h2").await;
     home.click("[data-view='activity']").await;
     home.wait_text(".activity-list", "enviado-pelo-teste.txt")
         .await;

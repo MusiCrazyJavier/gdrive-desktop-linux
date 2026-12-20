@@ -159,12 +159,7 @@
 }
 
 .sidebar-toggle {
-  align-self: flex-end;
-  margin-bottom: 4px;
-}
-
-.body[data-collapsed='true'] .sidebar-toggle {
-  align-self: center;
+  flex: none;
 }
 
 .nav button {
@@ -194,7 +189,7 @@
   color: var(--md-on-secondary-container);
 }
 
-.body[data-collapsed='true'] .nav button:not(.sidebar-toggle) {
+.body[data-collapsed='true'] .nav button {
   justify-content: center;
   padding: 10px;
 }
