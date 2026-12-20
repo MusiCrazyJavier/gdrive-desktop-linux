@@ -5,6 +5,13 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.21] - 2026-12-20
+
+### Interface
+
+- **Ícone de engrenagem no lugar dos três pontinhos**: o botão «Mais opções» da barra superior
+  passou a usar o engrenagem, mais claro para abrir as Preferências e o restante das opções.
+
 ## [1.4.20] - 2026-12-20
 
 ### Interface

@@ -1,5 +1,12 @@
 # Novedades
 
+## [1.4.21] - 2026-12-20
+
+### Interfaz
+
+- **Icono de engrane en lugar de los tres puntos**: el botón «Más opciones» de la barra superior
+  ahora usa el engrane, más claro para abrir Preferencias y el resto de opciones.
+
 ## [1.4.20] - 2026-12-20
 
 ### Interfaz

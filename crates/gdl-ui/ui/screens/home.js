@@ -86,7 +86,7 @@ function layout({ api, t }) {
   );
   ui.account = el('button', { class: 'account-button icon-button', 'aria-label': t('account-menu') });
   ui.account.addEventListener('click', () => accountMenu(ui.account, context()));
-  const more = el('button', { class: 'more-button icon-button', 'aria-label': t('more-options') }, icon('more_vert'));
+  const more = el('button', { class: 'more-button icon-button', 'aria-label': t('more-options') }, icon('settings'));
   more.addEventListener('click', () => moreMenu(more, context()));
   ui.sidebarToggle = el('button', {
     class: 'icon-button sidebar-toggle',
