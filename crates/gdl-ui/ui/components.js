@@ -100,8 +100,12 @@ export function popupMenu(anchor, items) {
   const place = () => {
     const box = anchor.getBoundingClientRect();
     const left = Math.min(box.left, window.innerWidth - menu.offsetWidth - 8);
+    const top = box.bottom + 4;
+    // Nunca deixa o menu sair pela borda de baixo: o que não couber rola dentro dele.
+    menu.style.maxHeight = `${Math.max(120, window.innerHeight - top - 8)}px`;
+    menu.style.overflowY = 'auto';
     menu.style.left = `${Math.max(8, left)}px`;
-    menu.style.top = `${box.bottom + 4}px`;
+    menu.style.top = `${top}px`;
   };
   const resized = new ResizeObserver(place);
   const close = () => {

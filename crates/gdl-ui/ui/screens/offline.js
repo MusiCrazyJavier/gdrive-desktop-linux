@@ -62,9 +62,11 @@ function drawUsage(summary) {
   const { t, locale } = screen.ctx;
   const parts = segments(summary);
   const bar = el('div', { class: 'usage-bar', role: 'img', 'aria-hidden': 'true' },
-    parts.map(({ key, percent }) => {
+    parts.map(({ key, bytes, percent }) => {
       const part = el('span', { class: `segment segment-${key}` });
       part.style.width = `${percent}%`;
+      // Uma parte pequena mas maior que zero continua visível mesmo com 0% arredondado.
+      if (bytes > 0) part.style.minWidth = '3px';
       return part;
     }));
   screen.usage.replaceChildren(

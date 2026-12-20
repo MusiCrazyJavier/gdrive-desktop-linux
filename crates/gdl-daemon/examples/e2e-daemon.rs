@@ -92,6 +92,15 @@ async fn main() -> Result<(), Error> {
     fake.modify_remote(&notes, b"lembrar de testar".to_vec());
     fake.add_file(&root, "inventario.ods", b"tabela".to_vec());
     fake.add_gdoc(&root, "Planilha", "application/vnd.google-apps.spreadsheet");
+    // Compartilhados comigo, para a seção das Preferências e as imagens do README.
+    for (name, owner) in [
+        ("Nuevo Update para el zelda.txt", "juandiegocosme"),
+        ("LC_RECURSOS CREATIVOS", "abigail"),
+        ("A Link to the Past - Refined v1.1", "florianmuellner19"),
+        ("Chat.zip", "javi"),
+    ] {
+        fake.add_shared_file(name, owner, b"compartilhado".to_vec());
+    }
     // Um Drive compartilhado da Ana, de que a conta principal é membro, para a tela "Drives
     // compartilhados".
     let ana = fake.add_account(ANA);

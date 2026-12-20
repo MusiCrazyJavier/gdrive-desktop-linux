@@ -56,11 +56,21 @@ impl Session {
 
     /// A janela em PNG, sem animação no meio e com a fonte embutida carregada.
     async fn screenshot(&self) -> Vec<u8> {
-        self.eval(
-            "return document.fonts.ready.then(() => \
-             Promise.all(document.getAnimations().map(a => a.finished)))",
-        )
+        // O `execute/sync` não espera promessas: confere por sondagem que a fonte Inter carregou
+        // e que não há animação pendente antes de capturar (senão o texto some com font-display).
+        until("a captura ficar pronta", async || {
+            let ready = self
+                .eval(
+                    "return document.fonts.status === 'loaded' && \
+                     [...document.fonts].some(f => f.family.includes('Inter') && f.status === 'loaded') && \
+                     document.getAnimations().length === 0",
+                )
+                .await;
+            ready.as_bool().unwrap_or(false).then_some(())
+        })
         .await;
+        // Dá tempo de o WebKit pintar o primeiro quadro com a fonte já carregada.
+        tokio::time::sleep(Duration::from_millis(200)).await;
         let png = self.request(reqwest::Method::GET, "screenshot", None).await;
         use base64::Engine;
         base64::engine::general_purpose::STANDARD
@@ -987,6 +997,12 @@ async fn offline_screen_removes_offline_access() {
     let session = Session::open("offline").await;
 
     let usage = session.wait_text(".usage", "Off-line").await;
+    let bar = session
+        .eval(
+            "const b=document.querySelector('.usage-bar'); const r=b.getBoundingClientRect(); \
+             return [r.width, r.height, b.querySelectorAll('.segment').length]",
+        )
+        .await;
     session.wait_text(".offline-items", "notas.txt").await;
     session
         .click(".offline-items [data-name='notas.txt'] .remove-offline")
@@ -994,6 +1010,8 @@ async fn offline_screen_removes_offline_access() {
     let after = session.wait_text(".offline", "Nenhum arquivo").await;
 
     assert!(usage.contains("Livre"), "{usage}");
+    let [width, height, parts] = serde_json::from_value::<[f64; 3]>(bar.clone()).unwrap();
+    assert!(width > 100.0 && height >= 12.0 && parts == 3.0, "{bar}");
     assert_eq!(service.offline_summary("").await.unwrap().pinned_count, 0);
     assert!(!after.contains("notas.txt"), "{after}");
 }
@@ -1517,11 +1535,21 @@ async fn screenshots_for_the_readme() {
     save(&gear, "configuracoes").await;
     drop(gear);
 
-    let search = Session::open("search").await;
-    search.fill(".search-field", "r").await;
-    search.wait_text(".results", "relatório.pdf").await;
+    let search = Session::open("home").await;
+    search.wait_text(".cards", "Pastas conectadas").await;
+    search.fill(".search", "r").await;
+    search.wait_text(".search-results", "relatório.pdf").await;
     save(&search, "pesquisa").await;
     drop(search);
+
+    let more = Session::open("home").await;
+    more.wait_text(".cards", "Pastas conectadas").await;
+    more.post("window/rect", json!({ "width": 900, "height": 960 }))
+        .await;
+    more.click(".more-button").await;
+    more.find(".menu [data-action='preferences']").await;
+    save(&more, "mais-opcoes").await;
+    drop(more);
 
     for (screen, css, wanted, name) in [
         (
@@ -1541,6 +1569,19 @@ async fn screenshots_for_the_readme() {
             "Equipe",
             "drives-compartilhados",
         ),
+        (
+            "preferences:shared",
+            ".shared-list",
+            "Nuevo Update para el zelda.txt",
+            "compartilhados",
+        ),
+        (
+            "preferences:notification-settings",
+            ".notification-settings",
+            "Preferências",
+            "notificacoes",
+        ),
+        ("preferences:errors", ".errors", "erro", "erros"),
         ("home:tour", ".tour", "O estado da sincronização", "tour"),
     ] {
         let session = Session::open(screen).await;

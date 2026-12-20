@@ -135,3 +135,79 @@
 .preferences .restart-banner {
   flex: none;
 }
+
+/* Compartilhados comigo: célula invisível de nome flexível e duas colunas fixas para os botões,
+   iguais em todas as linhas. O botão de adicionar atalho fica sempre em duas linhas, com
+   entrelinha curta, mesmo quando a janela encolhe. */
+.shared-list {
+  width: 100%;
+}
+
+.shared-list li.shared-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 152px 120px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.shared-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.shared-info .name,
+.shared-info .meta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shared-row button.text {
+  margin: 0;
+  padding: 4px 6px;
+  line-height: 16px;
+  text-align: center;
+  white-space: normal;
+}
+
+.shared-row .add-shortcut {
+  width: 100%;
+}
+
+/* Janela menor: barra lateral e células um pouco mais estreitas, mas os botões continuam
+   alinhados em duas colunas e o nome ainda tem espaço. */
+@media (max-width: 760px) {
+  .preferences {
+    grid-template-columns: 210px minmax(0, 1fr);
+  }
+
+  .pref-nav {
+    padding: 8px 6px;
+  }
+
+  .pref-nav button {
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .pref-body {
+    margin: 8px 8px 8px 0;
+  }
+
+  .tab-content {
+    padding: 14px;
+  }
+
+  .shared-list li.shared-row {
+    grid-template-columns: minmax(0, 1fr) 132px 108px;
+    gap: 4px;
+  }
+
+  .shared-row button.text {
+    padding: 3px 4px;
+    font-size: 13px;
+    line-height: 16px;
+  }
+}

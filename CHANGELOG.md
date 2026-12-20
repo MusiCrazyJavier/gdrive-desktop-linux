@@ -5,6 +5,30 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.22] - 2026-12-20
+
+### Interface
+
+- **Compartilhados comigo alinhados em janelas menores**: as linhas agora usam células invisíveis
+  de grade (nome flexível e duas colunas fixas para os botões), então os botões ficam na mesma
+  posição em todas as linhas mesmo quando a janela encolhe. O botão «Adicionar atalho ao Drive»
+  fica sempre em duas linhas, com entrelinha curta.
+- **Barra de uso do disco visível**: em «Arquivos sem conexão» a barra voltou a contrastar com o
+  quadro das Preferências (trilho e parte livre em tom próprio, com contorno) e partes pequenas
+  maiores que zero continuam aparecendo mesmo quando a porcentagem arredonda para 0%. Os botões
+  dessa seção também quebram em várias linhas em janelas estreitas.
+- **Menu «Mais opções» dentro da janela**: o menu agora limita a altura à janela e rola por dentro
+  quando não cabe, em vez de cortar os últimos itens.
+- **README com as capturas novas**: as imagens em `docs/imagens` foram regeneradas com a interface
+  atual (Preferências unificadas, busca em linha, atividade/histórico, Compartilhados comigo em
+  grade e barra de uso visível), e o texto descreve as telas e o menu contextual atuais.
+
+### Dependências
+
+- `cargo update` (compatível com Rust 1.99): `libc` 0.2.191 → 0.2.192 e `smallvec` 1.16.6 →
+  1.16.7. `cargo audit` sem vulnerabilidades (só os avisos de manutenção já conhecidos de
+  `chrono`/`zbus`).
+
 ## [1.4.21] - 2026-12-20
 
 ### Interface

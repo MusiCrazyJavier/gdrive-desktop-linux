@@ -12,7 +12,8 @@
   height: 12px;
   border-radius: var(--md-shape-full);
   overflow: hidden;
-  background: var(--md-surface-container-high);
+  border: 1px solid var(--md-outline-variant);
+  background: var(--md-surface-container-low);
 }
 
 .segment-offline {
@@ -24,7 +25,7 @@
 }
 
 .segment-free {
-  background: var(--md-surface-container-high);
+  background: var(--md-surface-container-low);
 }
 
 .legend {
@@ -57,4 +58,12 @@
 .offline-items button.name {
   padding: 0;
   text-align: start;
+}
+
+.offline .actions {
+  flex-wrap: wrap;
+}
+
+.offline .actions button {
+  flex: none;
 }

@@ -1,5 +1,29 @@
 # Novedades
 
+## [1.4.22] - 2026-12-20
+
+### Interfaz
+
+- **Compartidos conmigo alineados en ventanas pequeñas**: las filas ahora usan celdas invisibles de
+  cuadrícula (nombre flexible y dos columnas fijas para los botones), así los botones quedan en la
+  misma posición en todas las filas aunque la ventana se encoja. El botón «Agregar acceso directo a
+  Drive» queda siempre en dos líneas, con interlineado corto.
+- **Barra de uso del disco visible**: en «Archivos sin conexión» la barra volvió a contrastar con el
+  cuadro de Preferencias (carril y parte libre con tono propio y borde) y las partes pequeñas
+  mayores que cero siguen apareciendo aunque el porcentaje redondee a 0%. Los botones de esa sección
+  también se acomodan en varias líneas en ventanas estrechas.
+- **Menú «Más opciones» dentro de la ventana**: el menú ahora limita su altura a la ventana y se
+  desplaza por dentro cuando no cabe, en vez de cortar los últimos elementos.
+- **README con las capturas nuevas**: las imágenes en `docs/imagens` se regeneraron con la interfaz
+  actual (Preferencias unificadas, búsqueda en línea, actividad/historial, Compartidos conmigo en
+  cuadrícula y barra de uso visible), y el texto describe las pantallas y el menú contextual actuales.
+
+### Dependencias
+
+- `cargo update` (compatible con Rust 1.99): `libc` 0.2.191 → 0.2.192 y `smallvec` 1.16.6 →
+  1.16.7. `cargo audit` sin vulnerabilidades (solo los avisos de mantenimiento ya conocidos de
+  `chrono`/`zbus`).
+
 ## [1.4.21] - 2026-12-20
 
 ### Interfaz

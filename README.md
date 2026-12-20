@@ -4,7 +4,7 @@
 
 # gdrive-desktop-linux
 
-![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.21-blue)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.22-blue)
 ![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Lenguaje](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
@@ -34,7 +34,7 @@ Este proyecto quiere llenar ese hueco con una app **nativa de Linux**, hecha des
 ## Qué hace la app
 
 <p align="center">
-  <img src="docs/imagens/janela-principal.png" alt="Ventana principal: estado de la sincronización y tarjetas de atención, sin conexión, compartidos, estado y Gemini" width="720">
+  <img src="docs/imagens/janela-principal.png" alt="Ventana principal: barra superior con búsqueda en línea, pausa, engrane y cuenta; barra lateral reducible y tarjetas de Inicio" width="720">
 </p>
 
 | Área | Estado |
@@ -43,10 +43,10 @@ Este proyecto quiere llenar ese hueco con una app **nativa de Linux**, hecha des
 | **Sin conexión** | ✅ «Disponible sin conexión» en archivos y carpetas, y «Solo en línea» para liberar espacio al instante; los cambios hechos sin internet se suben cuando vuelve la conexión. |
 | **Sincronización** | ✅ Subida y descarga automáticas, cola que sobrevive reinicios, conflictos guardados en Lost and Found, papelera (restaurar es arrastrar de vuelta), límites de ancho de banda y pausa. |
 | **Documentos de Google** | ✅ Documentos, Hojas de cálculo y Presentaciones aparecen en la carpeta y se abren en el navegador con doble clic. |
-| **Bandeja y ventana** | ✅ Icono en la bandeja, ventana principal minimalista con búsqueda en línea, pausa en la barra superior, barra lateral reducible a iconos, actividad e historial fusionados con filtros, errores (avisando cuando son de otra cuenta), archivos sin conexión, compartidos y unidades compartidas dentro de Preferencias, notificaciones y menú de la cuenta con foto y uso del espacio. |
+| **Bandeja y ventana** | ✅ Icono en la bandeja, ventana principal minimalista con búsqueda en línea desplegable, botón de pausa y engrane de «Más opciones» en la barra superior, botón para reducir la barra lateral antes de la búsqueda, actividad e historial fusionados con estado de la cola y filtros Todo/Sincronizados/Eliminados, Preferencias unificadas con menú lateral (Mi computadora, Google Drive, Configuración, Archivos sin conexión, Compartidos conmigo, Unidades compartidas, Lista de errores, Preferencias de notificaciones, Administrar unidades compartidas y Vínculos rápidos), notificaciones y menú de la cuenta con foto y uso del espacio. |
 | **Primer uso** | ✅ Guía del ID de cliente dentro de la app, con botones que abren cada página de Google Cloud, Resumen de lo elegido y recorrido por la ventana principal. |
 | **Miniaturas** | ✅ Las imágenes se ven con miniatura en Dolphin y otros administradores de archivos, usando las miniaturas de Google, sin descargar los archivos. |
-| **Menú contextual** | ✅ Abrir en el navegador, copiar vínculo (con el aviso de quién puede abrir), agregar acceso directo a Drive, agregar una carpeta a Carpetas Sincronizadas, sin conexión / solo en línea en la montura y en las carpetas sincronizadas locales, nuevo Documento, Hoja de cálculo o Presentación, actualizar y papelera, en Dolphin, Nautilus, Nemo, Caja, Thunar y COSMIC Files. |
+| **Menú contextual** | ✅ Abrir en el navegador, copiar vínculo (con el aviso de quién puede abrir), agregar acceso directo a Drive, agregar una carpeta a Carpetas Sincronizadas (única opción en carpetas todavía no sincronizadas), sin conexión / solo en línea en la montura y en las carpetas sincronizadas locales, nuevo Documento, Hoja de cálculo o Presentación, actualizar y papelera, en Dolphin, Nautilus, Nemo, Caja, Thunar y COSMIC Files. |
 | **Compartir y versiones** | ✅ Desde el menú contextual: ventana Compartir (personas, roles, acceso general y vínculo), Administrar versiones (descargar, restaurar, conservar para siempre) y archivos de Office abiertos en Documentos, Hojas de cálculo o Presentaciones. |
 | **Instalación y desinstalación** | ✅ Paquetes `.deb`, `.rpm`, Arch y `.tar.gz`, y un desinstalador con la opción de borrar también los datos de la computadora. |
 | **Iconos de estado** | ✅ En la nube, descargado (en caché), sin conexión (fijado), sincronizando, en conflicto y con error, en Dolphin (también en las carpetas sincronizadas de la computadora) y en Nautilus, Nemo y Caja para los archivos de Drive. La carpeta de Drive queda fuera del indexador de KDE (Baloo), que descargaría todo para leerlo. |
@@ -63,27 +63,31 @@ La lista completa y detallada está en la especificación en [`docs/`](docs/).
 
 ### Pantallas
 
-| Primer uso | Actividad de sincronización |
+| Ventana principal | Actividad de sincronización |
 |---|---|
-| ![Guía del ID de cliente en el primer uso](docs/imagens/primeiro-uso.png) | ![Lista de subidas y descargas con el estado de cada una](docs/imagens/atividade.png) |
-| **Menú de la cuenta** | **Búsqueda rápida** |
-| ![Menú de la cuenta con la foto, el uso del espacio y «Agregar otra cuenta»](docs/imagens/menu-da-conta.png) | ![Búsqueda rápida con tres resultados](docs/imagens/pesquisa.png) |
-| **Archivos sin conexión** | **Preferencias** |
-| ![Uso del disco y elementos sin conexión](docs/imagens/arquivos-off-line.png) | ![Pestaña Google Drive de las preferencias](docs/imagens/preferencias.png) |
-| **Acerca de** | **Desinstalar** |
-| ![Pantalla Acerca de con la versión y la licencia](docs/imagens/sobre.png) | ![Ventana que pregunta si también se borran los datos de la computadora](docs/imagens/desinstalar.png) |
+| ![Ventana principal con búsqueda en línea, pausa, engrane, cuenta y barra lateral reducible](docs/imagens/janela-principal.png) | ![Actividad e historial fusionados con estado de la cola y filtros Todo, Sincronizados y Eliminados](docs/imagens/atividade.png) |
+| **Inicio de sesión (primer uso)** | **Búsqueda en línea** |
+| ![Guía del ID de cliente en el primer uso](docs/imagens/primeiro-uso.png) | ![Resultados desplegables de la búsqueda en la barra superior](docs/imagens/pesquisa.png) |
+| **Menú de la cuenta** | **Menú de más opciones (engrane)** |
+| ![Menú de la cuenta con la foto, el uso del espacio y «Agregar otra cuenta»](docs/imagens/menu-da-conta.png) | ![Menú de más opciones con Preferencias, lista de errores, notificaciones y demás](docs/imagens/mais-opcoes.png) |
+| **Preferencias › Google Drive** | **Preferencias › Configuración** |
+| ![Sección Google Drive de las Preferencias con el menú lateral unificado](docs/imagens/preferencias.png) | ![Sección Configuración de las Preferencias con el menú lateral unificado](docs/imagens/configuracoes.png) |
+| **Preferencias › Mi computadora** | **Preferencias › Archivos sin conexión** |
+| ![Sección Mi computadora con carpetas, dispositivos y exclusiones](docs/imagens/meu-computador.png) | ![Sección Archivos sin conexión con la barra de uso del disco y los elementos fijados](docs/imagens/arquivos-off-line.png) |
+| **Preferencias › Compartidos conmigo** | **Preferencias › Unidades compartidas** |
+| ![Sección Compartidos conmigo con los botones alineados en cuadrícula](docs/imagens/compartilhados.png) | ![Sección Unidades compartidas con abrir en la carpeta o en la web y administrar unidades](docs/imagens/visao-drives.png) |
+| **Preferencias › Administrar unidades compartidas** | **Preferencias › Replicar Mi unidad** |
+| ![Sección Administrar unidades compartidas con una llave para cada unidad](docs/imagens/drives-compartilhados.png) | ![Diálogo para replicar Mi unidad con el tamaño a descargar y el espacio libre](docs/imagens/espelhar.png) |
+| **Preferencias › Preferencias de notificaciones** | **Preferencias › Lista de errores** |
+| ![Sección Preferencias de notificaciones con una llave por familia de aviso](docs/imagens/notificacoes.png) | ![Sección Lista de errores de las Preferencias](docs/imagens/erros.png) |
 | **Compartir** | **Administrar versiones** |
 | ![Ventana Compartir con las personas, los roles y el acceso general](docs/imagens/compartilhar.png) | ![Versiones guardadas de un archivo, de la actual a la más antigua](docs/imagens/versoes.png) |
-| **Administrar unidades compartidas** | **Agregar acceso directo a Drive** |
-| ![Lista de unidades compartidas con una llave para cada una](docs/imagens/drives-compartilhados.png) | ![Elección de la carpeta del acceso directo: Mi unidad y las unidades compartidas](docs/imagens/adicionar-atalho.png) |
-| **Mi computadora** | **Replicar Mi unidad** |
-| ![Carpetas de la computadora y dispositivos USB en las preferencias](docs/imagens/meu-computador.png) | ![Elección de la carpeta de la Réplica, con el tamaño a descargar y el espacio libre](docs/imagens/espelhar.png) |
-| **Unidades compartidas** | **Configuración (engrane)** |
-| ![Vista Unidades compartidas de la ventana principal, con abrir en la carpeta o en la web](docs/imagens/visao-drives.png) | ![Configuración detrás del engrane de Preferencias](docs/imagens/configuracoes.png) |
+| **Agregar acceso directo a Drive** | **Acerca de** |
+| ![Elección de la carpeta del acceso directo: Mi unidad y las unidades compartidas](docs/imagens/adicionar-atalho.png) | ![Pantalla Acerca de con la versión y la licencia](docs/imagens/sobre.png) |
+| **Desinstalar** | **Enviar comentarios** |
+| ![Ventana que pregunta si también se borran los datos de la computadora](docs/imagens/desinstalar.png) | ![Enviar comentarios: el tipo, la descripción y el paquete de diagnóstico opcional](docs/imagens/feedback.png) |
 | **Resumen del primer uso** | **Recorrido de la ventana principal** |
-| ![Resumen con la cuenta, el modo de Mi unidad y las carpetas elegidas](docs/imagens/resumo.png) | ![Globo del recorrido sobre el estado de la sincronización](docs/imagens/tour.png) |
-| **Enviar comentarios** | |
-| ![Enviar comentarios: el tipo, la descripción y el paquete de diagnóstico opcional](docs/imagens/feedback.png) | |
+| ![Resumen con la cuenta, el modo de Mi unidad y las carpetas elegidas](docs/imagens/resumo.png) | ![Globo del recorrido sobre las tarjetas de Inicio](docs/imagens/tour.png) |
 
 ## Cómo funciona
 
@@ -244,17 +248,34 @@ pega el ID de cliente y el secreto e inicia sesión en el navegador. La carpeta 
 `~/Google Drive/Mi unidad`. Otras cuentas entran desde el menú de la cuenta («Agregar otra cuenta») y
 reciben su propia carpeta, `~/Google Drive (<correo>)`.
 
-En la bandeja: estado de la sincronización, pausar/reanudar, búsqueda (también por el atajo global,
-si el portal de KDE lo acepta), lista de errores, archivos sin conexión, preferencias y salir. La
-ventana principal tiene Inicio, la actividad con progreso y «Cancelar subida», los compartidos
-conmigo y el historial de notificaciones.
+En la bandeja: estado de la sincronización, pausar/reanudar, búsqueda rápida (también por el atajo
+global, si el portal de KDE lo acepta), archivos sin conexión, lista de errores, preferencias y salir;
+los accesos de la bandeja abren la sección correspondiente de la ventana de Preferencias.
 
-**Menú contextual:** en los archivos y carpetas de Mi unidad y de las unidades compartidas aparece
-el submenú **Google Drive**, con abrir en el navegador, compartir, copiar vínculo, administrar
-versiones, agregar acceso directo a Drive, Disponible sin conexión / Solo en línea (marcado según el
-estado actual), nuevo Documento, Hoja de cálculo o Presentación de Google en la carpeta, actualizar
-la carpeta y ver la papelera. En la carpeta «Unidades compartidas» crea una unidad nueva y abre
-«Administrar unidades compartidas». Fuera de la carpeta de Drive no aparece. La opción **Mostrar en los Lugares del administrador de archivos** de Preferencias agrega la carpeta de Drive a los Lugares de Dolphin y a los favoritos de Nautilus, Nemo, Caja y Thunar.
+La ventana principal tiene una barra superior con la búsqueda en línea (los resultados aparecen en una
+lista desplegable sin abrir otra ventana), el botón Pausar/Reanudar, el engrane de «Más opciones» y la
+cuenta en la esquina; antes de la búsqueda está el botón que reduce la barra lateral a iconos. La barra
+lateral queda en Inicio, Actividad de sincronización, Carpetas conectadas y Notificaciones. Actividad
+e Historial están fusionados: arriba se ve el estado actual de la cola, debajo los filtros **Todo**,
+**Sincronizados** y **Eliminados**, y una lista única con icono, nombre, ruta, tamaño, fecha y estado;
+al hacer clic en cualquier fila se abre su carpeta contenedora (en los eliminados se intenta la
+carpeta local disponible y, si ya no existe, se muestra un aviso). Las Preferencias son una sola
+ventana con menú lateral: Mi computadora, Google Drive, Configuración, Archivos sin conexión,
+Compartidos conmigo, Unidades compartidas, Lista de errores, Preferencias de notificaciones, Administrar
+unidades compartidas y Vínculos rápidos. El contenido de cada sección va en un marco redondeado del
+tono de la barra de búsqueda. En Compartidos conmigo los botones de cada fila se alinean en celdas
+invisibles de cuadrícula, con «Agregar acceso directo a Drive» siempre en dos líneas.
+
+**Menú contextual:** en los archivos y carpetas de Mi unidad, de las unidades compartidas y de las
+carpetas sincronizadas locales aparece el submenú **Google Drive**, con abrir en el navegador,
+compartir, copiar vínculo, administrar versiones, agregar acceso directo a Drive, Disponible sin
+conexión / Solo en línea (marcado según el estado actual), nuevo Documento, Hoja de cálculo o
+Presentación de Google en la carpeta, actualizar la carpeta y ver la papelera. En una carpeta que
+todavía no se sincroniza el submenú muestra solo **Agregar a Carpetas Sincronizadas**; cuando la
+sincronización termina aparece el menú completo, también fuera de la montura. En la carpeta «Unidades
+compartidas» crea una unidad nueva y abre «Administrar unidades compartidas». La opción **Mostrar en
+los Lugares del administrador de archivos** de Preferencias agrega la carpeta de Drive a los Lugares
+de Dolphin y a los favoritos de Nautilus, Nemo, Caja y Thunar.
 
 | Administrador | Cómo funciona |
 |---|---|
