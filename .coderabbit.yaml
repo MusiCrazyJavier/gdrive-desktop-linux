@@ -1,0 +1,133 @@
+# CodeRabbit — revisión automática de pull requests.
+# Es gratis para repositorios públicos (plan Open Source); se activa instalando la app de GitHub:
+# https://github.com/apps/coderabbitai
+language: es
+tone_instructions: >-
+  Responde en español, con comentarios concretos y verificables en el diff, sin
+  elogios genéricos ni estilo subjetivo. Prioriza riesgos de pérdida de datos,
+  seguridad, actualizaciones firmadas y traducciones es-MX.
+early_access: false
+enable_free_tier: true
+
+reviews:
+  profile: chill
+  request_changes_workflow: false
+  high_level_summary: true
+  high_level_summary_instructions: >-
+    Resume el PR en español con viñetas breves: qué cambia, por qué y qué áreas
+    toca. Indica si afecta la interfaz, las traducciones, la seguridad o las
+    actualizaciones.
+  review_status: true
+  review_info: true
+  collapse_walkthrough: false
+  changed_files_summary: true
+  sequence_diagrams: false
+  estimate_code_review_effort: true
+  assess_linked_issues: true
+  related_issues: false
+  related_prs: false
+  suggested_labels: false
+  auto_apply_labels: false
+  suggested_reviewers: false
+  auto_assign_reviewers: false
+  poem: false
+  abort_on_close: true
+  disable_cache: false
+  auto_review:
+    enabled: true
+    auto_incremental_review: true
+    drafts: false
+    ignore_title_keywords:
+      - WIP
+      - "DO NOT MERGE"
+      - DRAFT
+  path_filters:
+    - "!docs/imagens/**"
+    - "!**/*.png"
+    - "!target/**"
+  path_instructions:
+    - path: "crates/**/*.rs"
+      instructions: |
+        - Mantén la separación del fork: las actualizaciones solo pueden venir de
+          releases firmadas del fork; no redirijas el actualizador ni las
+          descargas al upstream.
+        - Verifica que no se pierdan datos del usuario, credenciales ni archivos
+          durante la sincronización, migraciones o cambios de configuración.
+        - Todo error técnico visible en la interfaz o notificaciones debe pasar
+          por I18n::error_text / claves err-* y no mostrarse en portugués cuando
+          el idioma es es-MX.
+        - Evita unwrap/expect en rutas de runtime; revisa manejo de errores,
+          bloqueos, cancelación y concurrencia de tokio.
+        - Comprueba validación de rutas, permisos y límites en operaciones de
+          archivos y D-Bus.
+    - path: "crates/gdl-ui/ui/**/*.js"
+      instructions: |
+        - No introduzcas texto visible hardcodeado: usa t('clave') y añade la
+          clave en pt-BR, es-MX y en.
+        - Conserva la accesibilidad (roles aria, tablist/tab, foco, teclado) y la
+          estructura de las pantallas de Preferencias.
+        - En Unidades compartidas la lista y Administrar son pestañas de una
+          misma sección; Acerca de no lleva la leyenda «Vínculos rápidos» y sus
+          vínculos van al final.
+        - Evita XSS: no uses innerHTML con datos del usuario; usa textContent o
+          el helper el().
+    - path: "crates/gdl-ui/ui/**/*.css"
+      instructions: |
+        - Respeta los tonos de la barra superior y el marco redondeado de
+          Preferencias; la pestaña no seleccionada es más oscura y la
+          seleccionada se funde con el contenido.
+        - Mantén el diseño responsive y el aviso vacío centrado en su recuadro.
+    - path: "locales/**/*.ftl"
+      instructions: |
+        - Mantén las tres locales sincronizadas: pt-BR, es-MX y en; no añadas
+          claves solo a un idioma.
+        - Conserva la sintaxis Fluent válida y los placeholders { $... } con los
+          mismos nombres.
+        - En es-MX usa español natural; no dejes cadenas en portugués.
+    - path: "crates/gdl-daemon/**/*.rs"
+      instructions: |
+        - Revisa que las notificaciones y la lista de errores localicen los
+          mensajes con I18n::error_text y no expongan texto técnico en portugués.
+        - Cuidado con pérdida de datos, reintentos, cola de subida y apagado
+          limpio.
+    - path: ".github/workflows/**"
+      instructions: |
+        - Las actions deben estar fijadas a un SHA de commit; no uses tags
+          flotantes.
+        - Mantén permisos mínimos, firma minisign de SHA256SUMS y el environment
+          release restringido a tags v*.
+        - No debilites la verificación de releases ni publiques artefactos sin
+          firmar.
+    - path: "Cargo.toml"
+      instructions: |
+        - Revisa que las versiones y dependencias sean coherentes con Cargo.lock
+          y que no se introduzcan fuentes git o parches no revisados.
+        - La versión del workspace debe coincidir con el tag de release.
+    - path: "Cargo.lock"
+      instructions: |
+        - Señala cambios inesperados de fuentes, dependencias transitivas nuevas
+          o versiones no alineadas con Cargo.toml; no propongas regenerarlo sin
+          motivo.
+    - path: "docs/**"
+      instructions: |
+        - README.md y docs/ajuda.md están en español; CHANGELOG.md en portugués;
+          NOVEDADES.es.md en español.
+        - Las capturas de docs/imagens deben estar en es-MX y corresponder a la
+          interfaz actual.
+    - path: "README.md"
+      instructions: |
+        - Mantén el español y actualiza la tabla de pantallas si cambia la
+          interfaz; las capturas deben ser de docs/imagens.
+
+chat:
+  auto_reply: true
+  art: true
+  allow_non_org_members: true
+
+knowledge_base:
+  learnings:
+    scope: local
+  issues:
+    scope: local
+  pull_requests:
+    scope: local
