@@ -27,6 +27,7 @@ const DEFAULT_HOTKEY = 'Ctrl+Alt+G';
 // O estado entre as chamadas de `render` (ela é chamada de novo quando o serviço volta).
 const screen = {
   root: null, ctx: null, section: 'drive', folderArg: null, sharedDrivesArg: '',
+  drivesTab: 'list',
   pendingArg: null, asked: 0, listening: null, listeningArg: null, listeningFolders: null,
 };
 // O que veio do serviço e o que o usuário mudou.
@@ -52,7 +53,6 @@ const SECTIONS = [
   { id: 'drives', icon: 'domain', label: 'view-drives' },
   { id: 'errors', icon: 'error_outline', label: 'pref-nav-errors' },
   { id: 'notification-settings', icon: 'error_outline', label: 'notification-settings-title' },
-  { id: 'shared-drives', icon: 'folder_sync', label: 'pref-shared-drives' },
   '-',
   { id: 'about', icon: 'description', label: 'more-about' },
 ];
@@ -101,10 +101,12 @@ function applyInitialArg() {
     screen.section = 'computer';
     screen.folderArg = folder;
   } else if (wanted === 'shared-drives' || wanted.startsWith('shared-drives:')) {
-    screen.section = 'shared-drives';
+    screen.section = 'drives';
+    screen.drivesTab = 'manage';
     screen.sharedDrivesArg = wanted.startsWith('shared-drives:') ? wanted.slice('shared-drives:'.length) : '';
   } else if (SECTION_IDS.has(wanted)) {
     screen.section = wanted;
+    if (wanted === 'drives') screen.drivesTab = 'list';
   } else if (wanted === 'links') {
     screen.section = 'about';
   }
@@ -127,12 +129,15 @@ function applyArg(wanted) {
     return;
   }
   if (wanted === 'shared-drives' || wanted.startsWith('shared-drives:')) {
+    screen.drivesTab = 'manage';
     screen.sharedDrivesArg = wanted.startsWith('shared-drives:') ? wanted.slice('shared-drives:'.length) : '';
-    showSection('shared-drives');
+    showSection('drives');
     return;
   }
-  if (SECTION_IDS.has(wanted)) showSection(wanted);
-  else if (wanted === 'links') showSection('about');
+  if (SECTION_IDS.has(wanted)) {
+    if (wanted === 'drives') screen.drivesTab = 'list';
+    showSection(wanted);
+  } else if (wanted === 'links') showSection('about');
 }
 
 // As preferências do serviço; `true` se algo mudou.
@@ -187,7 +192,10 @@ function draw() {
       'data-section': item.id,
       'aria-selected': String(item.id === screen.section),
       onclick: () => {
-        if (item.id === 'shared-drives') screen.sharedDrivesArg = '';
+        if (item.id === 'drives') {
+          screen.drivesTab = 'list';
+          screen.sharedDrivesArg = '';
+        }
         showSection(item.id);
       },
     }, icon(item.icon), el('span', { class: 'nav-label' }, t(item.label)));
@@ -218,6 +226,7 @@ async function showSection(section) {
     button.setAttribute('aria-selected', String(id === section));
   }
   ui.errors = {};
+  ui.content.dataset.section = section;
   const formSection = FORM_SECTIONS.has(section);
   ui.footer.footer.hidden = !formSection;
   ui.banner.hidden = !formSection || !form.restartDue;
@@ -230,10 +239,9 @@ async function showSection(section) {
     ui.content.replaceChildren();
     if (section === 'offline') page = await offlineSection.renderSection(screen.ctx);
     else if (section === 'shared') page = await sharedSection.render(screen.ctx);
-    else if (section === 'drives') page = await drivesSection.render(screen.ctx);
+    else if (section === 'drives') page = await drivesPage();
     else if (section === 'errors') page = await errorsSection.renderSection(screen.ctx);
     else if (section === 'notification-settings') page = await notificationSettingsSection.renderSection(screen.ctx);
-    else if (section === 'shared-drives') page = await sharedDrivesSection.renderSection(screen.ctx, screen.sharedDrivesArg);
     else if (section === 'about') page = await aboutSection.renderSection(screen.ctx);
     if (asked !== screen.asked) return;
     if (page) ui.content.replaceChildren(page);
@@ -243,6 +251,51 @@ async function showSection(section) {
   if (asked !== screen.asked) return;
   ui.content.replaceChildren(...page);
   updateFooter();
+}
+
+// Unidades compartilhadas: a lista de unidades e "Administrar unidades compartilhadas" são duas
+// abas da mesma seção, com o mesmo desenho no alto; os acessos antigos que pedem administrar
+// abrem a segunda aba.
+async function drivesPage() {
+  const { t } = screen.ctx;
+  const tabs = [
+    { id: 'list', icon: 'domain', label: 'view-drives' },
+    { id: 'manage', icon: 'folder_sync', label: 'pref-shared-drives' },
+  ];
+  const body = el('div', { class: 'drives-body', role: 'tabpanel' });
+  const buttons = {};
+  let asked = 0;
+  const load = async (id) => {
+    screen.drivesTab = id;
+    for (const [key, button] of Object.entries(buttons)) {
+      button.setAttribute('aria-selected', String(key === id));
+    }
+    const current = ++asked;
+    body.replaceChildren();
+    let node;
+    if (id === 'manage') {
+      const arg = screen.sharedDrivesArg;
+      screen.sharedDrivesArg = '';
+      node = await sharedDrivesSection.renderSection(screen.ctx, arg);
+    } else {
+      node = await drivesSection.render(screen.ctx);
+    }
+    if (current === asked) body.replaceChildren(node);
+  };
+  const bar = el('div', { class: 'drives-tabs', role: 'tablist' },
+    tabs.map(({ id, icon: iconName, label }) => {
+      const button = el('button', {
+        role: 'tab',
+        'data-drives-tab': id,
+        'aria-selected': String(id === screen.drivesTab),
+        onclick: () => { load(id); },
+      }, icon(iconName), el('span', {}, t(label)));
+      buttons[id] = button;
+      return button;
+    }));
+  const root = el('div', { class: 'drives-section' }, bar, body);
+  await load(tabs.some((tab) => tab.id === screen.drivesTab) ? screen.drivesTab : 'list');
+  return root;
 }
 
 function updateFooter() {
@@ -491,8 +544,9 @@ function driveTab() {
       mirrored || form.managed.has('DefaultMountPoint') ? []
         : el('button', { class: 'text change-mount', onclick: pickDir(changeMount) }, t('pref-change'))),
     el('button', { class: 'tonal manage-shared-drives', onclick: () => {
+      screen.drivesTab = 'manage';
       screen.sharedDrivesArg = currentAccount();
-      showSection('shared-drives');
+      showSection('drives');
     } }, t('pref-shared-drives')),
   ];
 }

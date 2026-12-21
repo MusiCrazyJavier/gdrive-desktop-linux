@@ -5,6 +5,26 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.24] - 2026-12-21
+
+### Interface
+
+- **Unidades compartilhadas numa seção só**: a lista e "Administrar unidades compartilhadas" agora são
+  duas abas na parte de cima da mesma seção, cada uma com metade da largura. A aba não selecionada
+  fica num tom um pouco mais escuro e a selecionada se mistura ao quadro, sem linha de corte; a
+  entrada "Administrar unidades compartilhadas" saiu do menu lateral e o botão que só levava até a
+  outra tela saiu da lista. Quando a conta não tem unidades, o aviso fica centralizado no recuadro.
+- **Acerca de**: os vínculos ficaram centrados na parte inferior do recuadro, sem a legenda
+  "Vínculos rápidos"; em janelas estreitas, quando viram duas linhas, o interlineado ficou bem mais
+  curto.
+- **Erros internos em espanhol**: as mensagens técnicas do Drive/motor (como "sem permissão para
+  esta ação no Drive") agora passam pela tradução do app antes de aparecer nos avisos da janela, na
+  lista de erros e nas notificações; em es-MX aparecem em espanhol, e pt-BR/en seguem nos seus
+  idiomas.
+- **Capturas do README em espanhol**: `docs/imagens` foi regenerado com a interface em es-MX (o
+  script de e2e usa es-MX quando `GDL_SCREENSHOTS` está definido) e o README descreve as abas de
+  Unidades compartilhadas e os vínculos no fim de Acerca de.
+
 ## [1.4.23] - 2026-12-21
 
 ### Interface

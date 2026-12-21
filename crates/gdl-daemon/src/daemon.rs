@@ -1897,7 +1897,7 @@ impl Daemon {
                 name: crate::file_name(&path),
                 path: path.display().to_string(),
                 category: f.category.as_str().into(),
-                message: f.message,
+                message: self.i18n.error_text(&f.message),
             });
         // Envios segurados pela atividade suspeita: aparecem na lista própria (não contam como
         // erros no estado), com as mesmas ações de abrir a pasta e tentar de novo.
@@ -1929,7 +1929,7 @@ impl Daemon {
                     name: e.name,
                     path: path.display().to_string(),
                     category: e.category.as_str().into(),
-                    message: e.message,
+                    message: self.i18n.error_text(&e.message),
                 }
             })
             .chain(folders)

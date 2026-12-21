@@ -48,8 +48,12 @@ export NO_AT_BRIDGE=1
 # Sem WAYLAND_DISPLAY, o GTK ainda tenta o wayland-0 e abriria as janelas na sessão de quem roda os
 # testes: só o X do Xvfb.
 export GDK_BACKEND=x11
-# Os testes conferem os textos em pt-BR.
-export LANG=pt_BR.UTF-8 LC_ALL=pt_BR.UTF-8
+# Os testes conferem os textos em pt-BR; as imagens do README saem em es-MX.
+if [ -n "${GDL_SCREENSHOTS:-}" ]; then
+  export LANG=es_MX.UTF-8 LC_ALL=es_MX.UTF-8
+else
+  export LANG=pt_BR.UTF-8 LC_ALL=pt_BR.UTF-8
+fi
 pids=""
 cleanup() {
   for pid in $pids; do kill "$pid" 2>/dev/null || true; done

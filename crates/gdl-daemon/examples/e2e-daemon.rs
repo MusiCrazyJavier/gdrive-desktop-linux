@@ -204,12 +204,19 @@ async fn main() -> Result<(), Error> {
     ana.add_file(&ana.root_id(), "da-ana.txt", b"oi".to_vec());
     fake.login_as(ANA);
     let mount = proxy.status("").await?.mount_point;
-    let notes = std::path::Path::new(&mount).join("Meu Drive/notas.txt");
+    // A pasta virtual segue o idioma do app (Meu Drive em pt-BR, Mi unidad em es-MX).
+    let my_drive =
+        gdl_common::i18n::I18n::new(&gdl_common::i18n::env_lang()).tr("folder-my-drive", &[]);
+    let notes = std::path::Path::new(&mount)
+        .join(&my_drive)
+        .join("notas.txt");
     proxy.pin(&notes.display().to_string()).await?;
     // Lido pela montagem, o arquivo fica inteiro no cache: o fixado já está baixado.
     tokio::task::spawn_blocking(move || std::fs::read(notes)).await??;
     // Um envio pela montagem, para a atividade de sincronização ter o que mostrar.
-    let file = std::path::Path::new(&mount).join("Meu Drive/enviado-pelo-teste.txt");
+    let file = std::path::Path::new(&mount)
+        .join(&my_drive)
+        .join("enviado-pelo-teste.txt");
     tokio::task::spawn_blocking(move || std::fs::write(file, b"oi")).await??;
     while proxy.status("").await?.syncing > 0 {
         tokio::time::sleep(Duration::from_millis(100)).await;

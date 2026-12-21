@@ -1566,7 +1566,7 @@ async fn screenshots_for_the_readme() {
     };
 
     let home = Session::open("home").await;
-    home.wait_text(".cards", "Pastas conectadas").await;
+    home.wait_text(".cards", "Gemini").await;
     until("a foto da conta", async || {
         let loaded = home
             .eval("return !!document.querySelector('.account-button img.avatar')?.complete")
@@ -1597,19 +1597,19 @@ async fn screenshots_for_the_readme() {
     drop(summary);
 
     let gear = Session::open("preferences:settings").await;
-    gear.wait_text(".tab-content", "Iniciar").await;
+    gear.find(".pref[data-key='AutoStartOnLogin']").await;
     save(&gear, "configuracoes").await;
     drop(gear);
 
     let search = Session::open("home").await;
-    search.wait_text(".cards", "Pastas conectadas").await;
+    search.wait_text(".cards", "Gemini").await;
     search.fill(".search", "r").await;
     search.wait_text(".search-results", "relatório.pdf").await;
     save(&search, "pesquisa").await;
     drop(search);
 
     let more = Session::open("home").await;
-    more.wait_text(".cards", "Pastas conectadas").await;
+    more.wait_text(".cards", "Gemini").await;
     more.post("window/rect", json!({ "width": 900, "height": 960 }))
         .await;
     more.click(".more-button").await;
@@ -1624,7 +1624,7 @@ async fn screenshots_for_the_readme() {
             "notas.txt",
             "arquivos-off-line",
         ),
-        ("preferences", "p.path", "Google Drive", "preferencias"),
+        ("preferences", ".drive-folder", "", "preferencias"),
         ("uninstall", ".uninstall", "", "desinstalar"),
         ("feedback", ".feedback", "", "feedback"),
         (
@@ -1641,15 +1641,19 @@ async fn screenshots_for_the_readme() {
         ),
         (
             "preferences:notification-settings",
-            ".notification-settings",
-            "Preferências",
+            ".notification-settings .choice",
+            "",
             "notificacoes",
         ),
-        ("preferences:errors", ".errors", "erro", "erros"),
-        ("home:tour", ".tour", "O estado da sincronização", "tour"),
+        ("preferences:errors", ".errors .empty", "", "erros"),
+        ("home:tour", ".tour", "", "tour"),
     ] {
         let session = Session::open(screen).await;
-        session.wait_text(css, wanted).await;
+        if wanted.is_empty() {
+            session.find(css).await;
+        } else {
+            session.wait_text(css, wanted).await;
+        }
         save(&session, name).await;
     }
 
@@ -1659,23 +1663,18 @@ async fn screenshots_for_the_readme() {
     about
         .post("window/rect", json!({ "width": 900, "height": 760 }))
         .await;
-    about.wait_text(".about-update", "Atualizar agora").await;
+    about.find(".about-update .filled").await;
     about.find(".about-links").await;
     save(&about, "sobre").await;
     drop(about);
     let (report, notes) = (item_id("relatório.pdf").await, item_id("notas.txt").await);
     let sheet = item_id("Planilha.gsheet").await;
     for (screen, css, wanted, name) in [
-        (
-            format!("share:{report}"),
-            ".people",
-            "Proprietário",
-            "compartilhar",
-        ),
+        (format!("share:{report}"), ".people li", "", "compartilhar"),
         (
             format!("versions:{notes}"),
-            ".version-list",
-            "Atual",
+            ".version-list li",
+            "",
             "versoes",
         ),
         (
@@ -1686,20 +1685,34 @@ async fn screenshots_for_the_readme() {
         ),
         (
             "preferences:computer".to_string(),
-            ".devices",
+            ".devices li",
             "PENDRIVE",
             "meu-computador",
         ),
     ] {
         let session = Session::open(&screen).await;
-        session.wait_text(css, wanted).await;
+        if wanted.is_empty() {
+            session.find(css).await;
+        } else {
+            session.wait_text(css, wanted).await;
+        }
         save(&session, name).await;
     }
     let mirror = Session::open("preferences:drive").await;
     mirror
         .click("input[name='drive-mode'][value='mirror']")
         .await;
-    mirror.wait_text(".dialog .folder-summary", "livres").await;
+    until("o resumo do espelho", async || {
+        let ready = mirror
+            .eval(
+                "const s=document.querySelector('.dialog .folder-summary'); \
+                 const b=document.querySelector('.dialog .filled'); \
+                 return Boolean(s && s.textContent && b && !b.disabled);",
+            )
+            .await;
+        ready.as_bool().unwrap_or(false).then_some(())
+    })
+    .await;
     save(&mirror, "espelhar").await;
     mirror.click(".dialog .dialog-cancel").await;
     drop(mirror);
@@ -1708,7 +1721,7 @@ async fn screenshots_for_the_readme() {
     service.logout("", "discard", "").await.unwrap();
     status_until(&service, "sem conta", |s| s.state == "signed-out").await;
     let onboarding = Session::open("onboarding").await;
-    onboarding.wait_text(".step-title", "Client ID").await;
+    onboarding.find(".step-title").await;
     save(&onboarding, "primeiro-uso").await;
 }
 
@@ -1744,9 +1757,16 @@ async fn shared_drives_view_lists_the_fake_drives() {
         .find("[data-section='drives'][aria-selected='true']")
         .await;
     session.find(".drives .open-folder").await;
-    session.find(".manage-shared-drives").await;
-    session.click(".manage-shared-drives").await;
+    session
+        .find(".drives-tabs [data-drives-tab='list'][aria-selected='true']")
+        .await;
+    session
+        .click(".drives-tabs [data-drives-tab='manage']")
+        .await;
     session.wait_text(".drive-list", "Equipe").await;
+    session
+        .find(".drives-tabs [data-drives-tab='manage'][aria-selected='true']")
+        .await;
     assert!(cards.contains("Drives compartilhados"), "{cards}");
     assert!(list.contains("Equipe"), "{list}");
 }
@@ -1805,7 +1825,6 @@ async fn preferences_has_sidebar_sections() {
             "drives",
             "errors",
             "notification-settings",
-            "shared-drives",
             "about"
         ])
     );

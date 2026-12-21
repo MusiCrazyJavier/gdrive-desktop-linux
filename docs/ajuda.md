@@ -25,12 +25,16 @@ opciones** está **Desconectar todas las cuentas**.
 
 ## Unidades compartidas
 
-En **Preferencias › Google Drive › Administrar unidades compartidas** (o con el botón derecho en la
-carpeta «Unidades compartidas», o en la vista **Unidades compartidas** de la ventana principal), elige
-cuáles unidades aparecen en la carpeta y crea una nueva. Mover un archivo a una unidad compartida
-cambia quién puede verlo; mover una carpeta de Mi unidad a una unidad no es posible desde la app y
-hay que hacerlo en Drive desde la web. La app avisa cuando un elemento va a una unidad compartida o a
-la carpeta de otra persona, y cuando una unidad compartida tiene mucha actividad.
+En **Preferencias › Unidades compartidas** hay dos pestañas en la parte superior: la lista de tus
+unidades (abrir en la carpeta o en la web) y **Administrar unidades compartidas** (también se abre
+desde la carpeta «Unidades compartidas», de la bandeja o de Más opciones). Ahí eliges qué unidades
+aparecen en la carpeta «Unidades compartidas» de esta computadora y puedes crear una nueva. Las que
+apagues desaparecen de la carpeta y dejan de sincronizarse; las que enciendas vuelven a aparecer y a
+sincronizarse. Si la cuenta no pertenece a ninguna, el aviso aparece centrado en el recuadro. Mover un
+archivo a una unidad compartida cambia quién puede verlo; mover una carpeta de Mi unidad a una unidad
+no es posible desde la app y hay que hacerlo en Drive desde la web. La app avisa cuando un elemento va
+a una unidad compartida o a la carpeta de otra persona, y cuando una unidad compartida tiene mucha
+actividad.
 
 ## Réplica de Mi unidad
 
@@ -94,10 +98,11 @@ que el dispositivo se conecte, ignorarlo o desactivar la pregunta.
 - **Más opciones:** archivos sin conexión, lista de errores, preferencias de notificaciones,
   administrar unidades compartidas, preferencias, desconectar todas las cuentas y salir.
 - **Preferencias:** una sola ventana con menú lateral: **Mi computadora**, **Google Drive**,
-  **Configuración**, **Archivos sin conexión**, **Compartidos conmigo**, **Unidades compartidas**,
-  **Lista de errores**, **Preferencias de notificaciones**, **Administrar unidades compartidas** y
-  **Acerca de** (con los **Vínculos rápidos** al final). Las ventanas y accesos anteriores (bandeja,
-  menús de la app, CLI) abren la sección correspondiente.
+  **Configuración**, **Archivos sin conexión**, **Compartidos conmigo**, **Unidades compartidas**
+  (con las pestañas lista y **Administrar unidades compartidas**), **Lista de errores**,
+  **Preferencias de notificaciones** y **Acerca de** (con los vínculos centrados al final, sin
+  leyenda). Las ventanas y accesos anteriores (bandeja, menús de la app, CLI) abren la sección
+  correspondiente.
 - **Notificaciones:** los avisos con acciones muestran el texto arriba y los botones en una línea
   propia; al atender una acción (o «No volver a mostrar», «Descartar»), el aviso desaparece de la
   lista y del historial.

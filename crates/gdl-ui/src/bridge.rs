@@ -7,6 +7,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use futures_util::stream::{BoxStream, StreamExt, select_all};
+use gdl_common::i18n::I18n;
 use gdl_ipc::{ServiceError, ServiceProxy, nobody_there, service_lost};
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -37,6 +38,7 @@ pub type Emit = Arc<dyn Fn(&'static str, Value) + Send + Sync>;
 
 pub struct Bridge {
     service: ServiceProxy<'static>,
+    i18n: I18n,
     up: AtomicBool,
     /// O serviço voltou depois de uma queda e o relógio de `watch` ainda não tratou a volta
     /// (qualquer chamada pode trazê-lo de volta, pela ativação do D-Bus).
@@ -112,6 +114,7 @@ impl Bridge {
         let _ = gdl_ipc::ensure_activatable(conn).await;
         Ok(Bridge {
             service: ServiceProxy::new(conn).await?,
+            i18n: I18n::from_env(),
             up: AtomicBool::new(true),
             returned: AtomicBool::new(false),
         })
@@ -295,7 +298,7 @@ impl Bridge {
     /// Passa o erro para a página e anota se o serviço respondeu: qualquer resposta (mesmo um
     /// erro do serviço) mostra que ele está no ar.
     fn settle<T>(&self, reply: Result<T, ServiceError>) -> Result<T, UiError> {
-        let reply = reply.map_err(ui_error);
+        let reply = reply.map_err(|e| ui_error(e, &self.i18n));
         let down = matches!(&reply, Err(e) if e.name == UNAVAILABLE);
         let was_up = self.up.swap(!down, Ordering::Relaxed);
         if !was_up && !down {
@@ -398,11 +401,11 @@ fn named<T>(name: &'static str) -> impl FnMut(T) -> (&'static str, Value) {
 /// O nome do erro de serviço fora do ar.
 const UNAVAILABLE: &str = "Unavailable";
 
-fn ui_error(e: ServiceError) -> UiError {
+fn ui_error(e: ServiceError, i18n: &I18n) -> UiError {
     let name = e.short_name();
     match e {
         ServiceError::ZBus(e) if unavailable(&e) => UiError::new(UNAVAILABLE, e.to_string()),
-        e => UiError::new(name, e.into_message()),
+        e => UiError::new(name, i18n.error_text(&e.into_message())),
     }
 }
 
@@ -579,6 +582,19 @@ mod tests {
 
         assert_eq!(first, Ok(json!("id|s|")));
         assert_eq!(again, Ok(json!("||ana@example.com")));
+    }
+
+    #[test]
+    fn technical_errors_are_localized_for_the_window() {
+        let es = I18n::new("es_MX");
+        let e = ui_error(
+            ServiceError::Failed("sem permissão para esta ação no Drive".into()),
+            &es,
+        );
+        assert_eq!(e.name, "Failed");
+        assert_eq!(e.message, "sin permiso para realizar esta acción en Drive");
+        let unknown = ui_error(ServiceError::Failed("sem registro".into()), &es);
+        assert_eq!(unknown.message, "sem registro");
     }
 
     #[tokio::test]

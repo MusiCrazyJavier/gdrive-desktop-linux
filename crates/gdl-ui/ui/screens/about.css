@@ -3,6 +3,7 @@
 .about {
   display: flex;
   flex-direction: column;
+  flex: 1;
   gap: 12px;
   width: 100%;
   user-select: text;
@@ -56,22 +57,19 @@
 
 .about-links {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-  padding-top: 8px;
-  border-top: 1px solid var(--md-outline-variant);
-}
-
-.about-links h2 {
-  margin: 0;
-  font: var(--md-title-medium);
-}
-
-.about-links-list {
-  display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  align-items: center;
+  justify-content: center;
+  gap: 0 2px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 12px;
+  text-align: center;
+}
+
+.about-links button.text {
+  padding: 2px 6px;
+  line-height: 16px;
 }
 
 .third-party summary {

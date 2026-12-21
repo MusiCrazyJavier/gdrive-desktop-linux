@@ -114,6 +114,87 @@ impl I18n {
         self.format(key, args)
     }
 
+    /// Traduz as mensagens técnicas dos erros do motor/Drive (que vêm em português do
+    /// `thiserror`) para o idioma do app. Mensagem desconhecida volta como veio.
+    pub fn error_text(&self, message: &str) -> String {
+        let key = match message {
+            "sem conexão com o Google Drive" => "err-drive-offline",
+            "o item não existe mais no Drive" => "err-drive-not-found",
+            "sem permissão para esta ação no Drive" => "err-drive-permission",
+            "a organização bloqueou esta conta para o Google Drive" => {
+                "err-drive-account-disabled"
+            }
+            "o armazenamento da conta está cheio" => "err-drive-quota",
+            "limite diário de envio do Google Drive atingido" => "err-drive-upload-limit",
+            "o arquivo é maior do que o Google Drive aceita" => "err-drive-too-large",
+            "limite de download deste arquivo atingido; tente mais tarde" => {
+                "err-drive-download-limit"
+            }
+            "a pasta passaria do limite de níveis do Google Drive" => "err-drive-folder-deep",
+            "a pasta ou o drive compartilhado chegou ao limite de itens do Google Drive" => {
+                "err-drive-drive-full"
+            }
+            "o Google pediu para diminuir o ritmo" => "err-drive-rate-limit",
+            "já existe um item com este ID no Drive" => "err-drive-already-exists",
+            "o Google não aceitou o acesso da conta" => "err-drive-unauthorized",
+            "o acesso à conta foi revogado; é preciso entrar de novo" => "err-auth-revoked",
+            "o login não foi concluído a tempo" => "err-auth-timeout",
+            "o acesso à conta foi recusado" => "err-auth-denied",
+            "a organização não permite usar esta conta neste app" => "err-auth-org-blocked",
+            "a conta está desativada" => "err-auth-disabled",
+            "sem conexão e o trecho ainda não foi baixado" => "err-cache-offline",
+            "pouco espaço livre em disco para o cache" => "err-cache-disk-full",
+            "o item não existe" => "err-item-missing",
+            "a conta ainda não foi indexada" => "err-engine-not-indexed",
+            "o arquivo tem alterações locais que ainda não foram enviadas" => {
+                "err-engine-local-edits"
+            }
+            "o arquivo ainda não foi enviado para o Google Drive" => "err-engine-not-uploaded",
+            "o Drive compartilhado tem arquivos que ainda não foram enviados" => {
+                "err-engine-drive-pending"
+            }
+            "o nome do Drive compartilhado está vazio" => "err-engine-empty-name",
+            "a API não move pastas entre o Meu Drive e os Drives compartilhados" => {
+                "err-engine-cross-drive"
+            }
+            "a pasta de cima ainda não existe no Drive" => "err-folder-parent-missing",
+            "o caminho passa por um link simbólico" => "err-folder-symlink",
+            "envio segurado: atividade suspeita nos arquivos" => "err-folder-held",
+            _ => "",
+        };
+        if !key.is_empty() {
+            return self.tr(key, &[]);
+        }
+        for (prefix, key) in [
+            ("o Google Drive respondeu ", "err-drive-http"),
+            (
+                "resposta inesperada do Google Drive: ",
+                "err-drive-protocol",
+            ),
+            ("link de imagem recusado: ", "err-drive-refused-link"),
+            ("erro ao ler o arquivo local: ", "err-drive-local-io"),
+            ("falha de rede ao falar com o Google: ", "err-auth-network"),
+            ("o servidor de login respondeu ", "err-auth-server"),
+            (
+                "não foi possível abrir o retorno do login no computador: ",
+                "err-auth-callback",
+            ),
+            ("erro no arquivo do cache: ", "err-cache-file"),
+            ("erro de arquivo local: ", "err-engine-local-io"),
+            ("erro no chaveiro do sistema: ", "err-keyring"),
+            ("credenciais guardadas ilegíveis: ", "err-keyring-creds"),
+            ("imagem inválida: ", "err-thumb-invalid"),
+            ("falha ao gravar o PNG: ", "err-thumb-write"),
+            ("erro no banco: ", "err-store-db"),
+            ("valor inválido no banco: ", "err-store-value"),
+        ] {
+            if let Some(detail) = message.strip_prefix(prefix) {
+                return self.tr(key, &[("detail", detail)]);
+            }
+        }
+        message.to_string()
+    }
+
     fn format(&self, key: &str, fargs: FluentArgs) -> String {
         let Some(pattern) = self.bundle.get_message(key).and_then(|m| m.value()) else {
             return key.to_string();
@@ -164,6 +245,31 @@ mod tests {
         assert_eq!(es.tr_count("tray-syncing", 1), "Sincronizando 1 archivo");
         assert_eq!(es.tr_count("tray-syncing", 3), "Sincronizando 3 archivos");
         assert_eq!(es.tr_count("tray-paused", 0), "En pausa");
+    }
+
+    #[test]
+    fn technical_error_messages_are_localized() {
+        let es = I18n::new("es_MX");
+        assert_eq!(
+            es.error_text("sem permissão para esta ação no Drive"),
+            "sin permiso para realizar esta acción en Drive"
+        );
+        assert_eq!(
+            es.error_text("o Google Drive respondeu 403"),
+            "Google Drive respondió 403"
+        );
+        assert_eq!(
+            I18n::new("en").error_text("o item não existe"),
+            "the item doesn't exist"
+        );
+        assert_eq!(
+            I18n::new("pt_BR").error_text("o item não existe"),
+            "o item não existe"
+        );
+        assert_eq!(
+            es.error_text("mensagem desconhecida"),
+            "mensagem desconhecida"
+        );
     }
 
     #[test]

@@ -64,12 +64,10 @@ export async function renderSection({ api, official, t }) {
         all.map((item) => el('li', {},
           el('span', {}, `${item.name} ${item.version}`.trim()),
           el('span', { class: 'meta' }, item.license || t('about-license-file')))))),
-    el('section', { class: 'about-links' },
-      el('h2', {}, t('view-links')),
-      el('div', { class: 'about-links-list' },
-        QUICK_LINKS.map((name) => el('button', { class: 'text', onclick: () => api.openLink(name) }, t(`link-${name}`))))),
     el('div', { class: 'actions' },
       el('button', { class: 'text about-uninstall', onclick: () => api.openScreen('uninstall') }, t('uninstall-open'))),
+    el('div', { class: 'about-links' },
+      QUICK_LINKS.map((name) => el('button', { class: 'text', onclick: () => api.openLink(name) }, t(`link-${name}`)))),
   );
 }
 

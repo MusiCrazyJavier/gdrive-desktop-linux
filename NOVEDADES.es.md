@@ -1,5 +1,26 @@
 # Novedades
 
+## [1.4.24] - 2026-12-21
+
+### Interfaz
+
+- **Unidades compartidas en una sola sección**: la lista y «Administrar unidades compartidas» ahora
+  son dos pestañas en la parte superior de la misma sección, cada una con la mitad del ancho. La
+  pestaña no seleccionada usa un tono un poco más oscuro y la seleccionada se funde con el cuadro,
+  sin línea de corte; la entrada «Administrar unidades compartidas» salió del menú lateral y el botón
+  que solo llevaba a la otra pantalla salió de la lista. Cuando la cuenta no tiene unidades, el aviso
+  queda centrado en el recuadro.
+- **Acerca de**: los vínculos quedaron centrados en la parte inferior del recuadro, sin la leyenda
+  «Vínculos rápidos»; en ventanas estrechas, cuando pasan a dos filas, el interlineado es mucho más
+  corto.
+- **Errores internos en español**: los mensajes técnicos de Drive/motor (como «sin permiso para
+  realizar esta acción en Drive») ahora pasan por la traducción de la app antes de mostrarse en los
+  avisos de la ventana, la lista de errores y las notificaciones; en es-MX aparecen en español, y
+  pt-BR/en siguen en su idioma.
+- **Capturas del README en español**: `docs/imagens` se regeneró con la interfaz en es-MX (el script
+  e2e usa es-MX cuando `GDL_SCREENSHOTS` está definido) y el README describe las pestañas de
+  Unidades compartidas y los vínculos al final de Acerca de.
+
 ## [1.4.23] - 2026-12-21
 
 ### Interfaz

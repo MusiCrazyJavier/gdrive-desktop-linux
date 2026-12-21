@@ -180,18 +180,21 @@ pub fn for_event(event: &EngineEvent, i18n: &I18n) -> Option<Notification> {
             "notify-quota-title",
             i18n.tr("notify-quota-body", &[]),
         ),
-        EngineEvent::UploadFailed { name, error } => Notification {
-            // Cada nova tentativa do mesmo arquivo atualiza o aviso dele.
-            replaces_key: Some(format!("upload-failed:{name}")),
-            ..note(
-                "upload-failed",
-                "notify-upload-failed-title",
-                i18n.tr(
-                    "notify-upload-failed-body",
-                    &[("name", name), ("error", error)],
-                ),
-            )
-        },
+        EngineEvent::UploadFailed { name, error } => {
+            let error = i18n.error_text(error);
+            Notification {
+                // Cada nova tentativa do mesmo arquivo atualiza o aviso dele.
+                replaces_key: Some(format!("upload-failed:{name}")),
+                ..note(
+                    "upload-failed",
+                    "notify-upload-failed-title",
+                    i18n.tr(
+                        "notify-upload-failed-body",
+                        &[("name", name), ("error", &error)],
+                    ),
+                )
+            }
+        }
         EngineEvent::CopiedAsShortcut { name } => note(
             "copied-as-shortcut",
             "notify-shortcut-title",
@@ -504,7 +507,8 @@ pub fn device_done(id: &str, label: &str, error: Option<&str>, i18n: &I18n) -> N
             )
         }
         Some(error) => {
-            let args = [("name", label), ("error", error)];
+            let error = i18n.error_text(error);
+            let args = [("name", label), ("error", &error)];
             let body = i18n.tr("notify-device-error-body", &args);
             let action = (OPEN_FOLDERS, i18n.tr("notify-folder-action", &[]));
             let title = "notify-device-error-title";

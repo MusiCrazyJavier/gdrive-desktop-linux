@@ -1,8 +1,8 @@
-// Drives compartilhados (seção "Administrar unidades compartilhadas" das Preferências): uma chave
-// para ligar ou desligar cada Drive, "Novo Drive compartilhado" e o rodapé com "Alterações
-// pendentes", Cancelar e Salvar (que manda a lista toda). Com envio pendente num drive que seria
-// desligado o serviço recusa, e o motivo aparece na tela. A lógica sem DOM fica em
-// `shared-drives/model.js`.
+// Drives compartilhados (aba "Administrar unidades compartilhadas" dentro da seção "Unidades
+// compartilhadas"): uma chave para ligar ou desligar cada Drive, "Novo Drive compartilhado" e o
+// rodapé com "Alterações pendentes", Cancelar e Salvar (que manda a lista toda). Com envio
+// pendente num drive que seria desligado o serviço recusa, e o motivo aparece na tela. A lógica
+// sem DOM fica em `shared-drives/model.js`.
 
 import { attempt, choice, confirmDialog, el, saveFooter, stylesheet, toast } from '../components.js';
 import { screenArg } from '../router.js';
@@ -43,7 +43,6 @@ function draw() {
   ui.list = el('ul', { class: 'list pick-list drive-list' });
   ui.footer = saveFooter(t, { onSave: save, onCancel: reset });
   screen.container.replaceChildren(
-    el('h1', {}, t('shared-drives-title')),
     el('p', { class: 'meta' }, t('shared-drives-text')),
     accountPicker(),
     el('button', { class: 'tonal new-drive', onclick: newDrive }, t('shared-drives-new')),

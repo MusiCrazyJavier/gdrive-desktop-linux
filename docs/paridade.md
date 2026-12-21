@@ -125,7 +125,7 @@ Leyenda: HECHO, PARCIAL, FALTA. Rutas relativas a `crates/`. Resumen general: ha
 | Elemento | Situación | Evidencia / lo que falta |
 |---|---|---|
 | Unidades compartidas aparecen en el montaje | HECHO | `layout.rs` (`Unidades compartidas/<nombre>`), `client.rs` (`supportsAllDrives`, `drives`); los nombres repetidos reciben el final del id (`drive_dir_names`); pruebas `shared_drive_folder_lists_enabled_drives`, `same_named_drives_get_distinct_folders` |
-| Pantalla "Administrar unidades compartidas" (activar/desactivar, guardar/cancelar) | HECHO | `ui/screens/shared-drives.js` (Preferencias y menú en la carpeta "Unidades compartidas"); desactivar con subida pendiente se rechaza; e2e `shared_drives_screen_saves_and_creates` |
+| Pantalla "Administrar unidades compartidas" (activar/desactivar, guardar/cancelar) | HECHO | `ui/screens/shared-drives.js`, pestaña dentro de `drives` en Preferencias y menú en la carpeta "Unidades compartidas"; desactivar con subida pendiente se rechaza; e2e `shared_drives_screen_saves_and_creates` |
 | Aviso de unidad con alta actividad | HECHO | Más de 1 000 cambios en una consulta activan el aviso `busy-shared-drive`, como máximo una vez al día por unidad (`gdl-engine/src/changes.rs`); familia que se puede desactivar |
 | Crear unidad compartida (pantalla y menú contextual, nombre único) | HECHO | `CreateSharedDrive` (nombre único con " (2)"), "Nueva unidad compartida" en la pantalla y en el menú de la carpeta "Unidades compartidas"; prueba `new_drive_names_are_unique` |
 | "Compartidos conmigo": lista con fecha | HECHO | `ipc SharedItem.shared_ms`, `ui/screens/home/shared.js`, `gdl-engine/src/search.rs` |
@@ -162,7 +162,7 @@ Frontend: `crates/gdl-ui/ui/` (JS puro). Bandeja: `crates/gdl-tray/src/{model,ma
 | Vista Carpetas conectadas | HECHO | Vista con las filas de `folderRows` y el mismo menú de Preferencias |
 | Vista Archivos sin conexión | HECHO | sección `offline` de Preferencias (`screens/offline.js`) |
 | Vista Compartidos conmigo | HECHO | sección `shared` de Preferencias (`home/shared.js`) |
-| Vista Unidades compartidas | HECHO | sección `drives` de Preferencias (`home/drives.js`): abrir la carpeta o en la web y "Administrar unidades compartidas" |
+| Vista Unidades compartidas | HECHO | sección `drives` de Preferencias con dos pestañas: lista (`home/drives.js`, abrir la carpeta o en la web) y "Administrar unidades compartidas" (`shared-drives.js`) |
 | Notificaciones con contador de no leídas | HECHO | `home/notifications.js`, `home.js` `setUnread` / `updateBadge` |
 | Vínculos rápidos (Drive web, FAQ, ayuda sin conexión) | HECHO | al final de la sección `about` de Preferencias (`screens/about.js`) |
 | Más opciones: Archivos sin conexión, Lista de errores (conteo), Preferencias, Acerca de | HECHO | `home/more.js` `moreMenu` |
