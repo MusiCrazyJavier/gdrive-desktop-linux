@@ -1,5 +1,30 @@
 # Novedades
 
+## [1.4.23] - 2026-12-21
+
+### Interfaz
+
+- **Notificaciones sin botones encimados**: cada aviso muestra el texto y la hora arriba y las
+  acciones en una fila propia debajo, con botones tonales que dejan claro que se pueden pulsar. Los
+  avisos que piden atención (actividad sospechosa, sincronización en pausa, cuenta por volver a
+  iniciar sesión, etc.) desaparecen de la lista y del historial en cuanto se atiende la acción,
+  también con «No volver a mostrar» y al pulsar la notificación del escritorio; reconocer/permitir
+  la actividad y reanudar la sincronización también limpian los avisos correspondientes aunque la
+  acción venga de Inicio o de la barra superior.
+- **Acerca de al final de Preferencias**: la pantalla «Acerca de» pasó a ser la última sección de
+  la ventana de Preferencias y los «Vínculos rápidos» (Google Drive en la web, preguntas
+  frecuentes, ayuda, privacidad y términos) quedaron al final de ella. Los accesos anteriores
+  (engrane, bandeja, CLI `--open about`) abren Preferencias › Acerca de, y la sección separada de
+  vínculos ya no existe.
+
+### Dependencias y terceros
+
+- `cargo update`: `dom_query` 0.30.0 → 0.30.1, `ordered-stream` 0.2.0 → 0.2.1, `plist` 1.10.5 →
+  1.11.0 y `tokio` 1.54.2 → 1.55.0 (Rust 1.99). `cargo audit` sin vulnerabilidades; solo los avisos
+  de mantenimiento ya conocidos de `chrono`/`zbus`.
+- Revisados los programas de terceros del front-end antes del PR: Inter 4.1 (OFL-1.1) y Material
+  Symbols (Apache-2.0), con las licencias completas en `crates/gdl-ui/ui/third-party/`.
+
 ## [1.4.22] - 2026-12-20
 
 ### Interfaz

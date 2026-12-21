@@ -164,7 +164,7 @@ Frontend: `crates/gdl-ui/ui/` (JS puro). Bandeja: `crates/gdl-tray/src/{model,ma
 | Vista Compartidos conmigo | HECHO | sección `shared` de Preferencias (`home/shared.js`) |
 | Vista Unidades compartidas | HECHO | sección `drives` de Preferencias (`home/drives.js`): abrir la carpeta o en la web y "Administrar unidades compartidas" |
 | Notificaciones con contador de no leídas | HECHO | `home/notifications.js`, `home.js` `setUnread` / `updateBadge` |
-| Vínculos rápidos (Drive web, FAQ, ayuda sin conexión) | HECHO | sección `links` de Preferencias (`home/links.js`) |
+| Vínculos rápidos (Drive web, FAQ, ayuda sin conexión) | HECHO | al final de la sección `about` de Preferencias (`screens/about.js`) |
 | Más opciones: Archivos sin conexión, Lista de errores (conteo), Preferencias, Acerca de | HECHO | `home/more.js` `moreMenu` |
 | Más opciones: Administrar unidades compartidas | HECHO | Elemento del menú Más opciones (`more.js`) |
 | Más opciones: Enviar comentarios | HECHO | `more.js` → pantalla `feedback` |
@@ -304,7 +304,7 @@ Leyenda: HECHO / PARCIAL / FALTA. Rutas relativas a la raíz del repositorio.
 | Generar información de diagnóstico (paquete de registros) | HECHO | `gdl-daemon/src/diagnostics.rs` (`scrub`, `.tar.gz` 0600), D-Bus `GenerateDiagnostics`, Más opciones y bandeja. |
 | Enviar comentarios (issue prellenada en GitHub + adjunto) | HECHO | `ui/screens/feedback.js` (Problema o Sugerencia, diagnóstico opcional, issue prellenada). |
 | Informe de fallas local, enviado con consentimiento | HECHO | `gdl-common/src/crash.rs` (20 más recientes, 0700/0600); con `AutomaticErrorReporting`, aviso "Enviar informe" que abre la issue filtrada. |
-| Acerca de (versión, GPL-3.0, terceros, no oficial, vínculos) | HECHO | `ui/screens/about.js`, `gdl-ui/src/third_party.rs`, `about-*` en `locales/*/ui.ftl`. |
+| Acerca de (versión, GPL-3.0, terceros, no oficial, vínculos) | HECHO | última sección de Preferencias (`ui/screens/about.js`), `gdl-ui/src/third_party.rs`, `about-*` en `locales/*/ui.ftl`. |
 | Restablecer preferencias con confirmación | HECHO | `dbus.rs` (`reset_preferences`), `reset-prefs-*` en `ui.ftl`. |
 | Restablecer datos locales con confirmación | HECHO | D-Bus `ResetLocalData` (rechaza con subidas pendientes), Más opciones; el diálogo nombra la cuenta mostrada (prueba e2e `reset_local_data_uses_the_shown_account`). |
 

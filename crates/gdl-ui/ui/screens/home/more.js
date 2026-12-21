@@ -32,7 +32,7 @@ export async function moreMenu(anchor, ctx) {
     { id: 'disconnect-all', label: t('account-disconnect-all'), action: () => disconnectAll(ctx), disabled: !signedIn },
     '-',
     { id: 'preferences', label: t('more-preferences'), action: () => api.openScreen('preferences') },
-    { id: 'about', label: t('more-about'), action: () => api.openScreen('about') },
+    { id: 'about', label: t('more-about'), action: () => api.openScreen('preferences', 'about') },
     { id: 'quit', label: t('more-quit'), action: () => quit(ctx) },
   ]);
 }

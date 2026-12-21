@@ -140,7 +140,7 @@ impl TrayView {
                     action: Action::Open("preferences:errors"),
                 },
                 item(i18n, "tray-preferences", Action::Open("preferences")),
-                item(i18n, "tray-about", Action::Open("about")),
+                item(i18n, "tray-about", Action::Open("preferences:about")),
                 item(
                     i18n,
                     "tray-shared-drives",
@@ -224,7 +224,7 @@ fn signed_out(i18n: &I18n, tooltip: &str, service_down: bool) -> TrayView {
         tooltip: i18n.tr(tooltip, &[]),
         items: vec![
             first,
-            item(i18n, "tray-about", Action::Open("about")),
+            item(i18n, "tray-about", Action::Open("preferences:about")),
             MenuItem::Separator,
             item(i18n, "tray-quit", Action::Quit),
         ],

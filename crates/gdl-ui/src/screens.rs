@@ -20,7 +20,7 @@ const fn screen(name: &'static str, width: f64, height: f64) -> Screen {
     }
 }
 
-pub const SCREENS: [Screen; 10] = [
+pub const SCREENS: [Screen; 9] = [
     screen(HOME, 900.0, 640.0),
     // Com `add` (outra conta) ou `resume:<e-mail>` (a conta que precisa entrar de novo).
     screen("onboarding", 560.0, 640.0),
@@ -31,7 +31,6 @@ pub const SCREENS: [Screen; 10] = [
         floating: true,
         ..screen("search", 640.0, 460.0)
     },
-    screen("about", 480.0, 420.0),
     screen("feedback", 520.0, 600.0),
     screen("uninstall", 520.0, 480.0),
     // As três abrem com o id do item (`share:<conta>/<id>`).
@@ -69,6 +68,7 @@ pub fn request(text: &str) -> Result<(&'static Screen, Option<String>), String> 
         "errors" if arg.is_none() => preferences("errors".into()),
         "offline" if arg.is_none() => preferences("offline".into()),
         "notification-settings" if arg.is_none() => preferences("notification-settings".into()),
+        "about" if arg.is_none() => preferences("about".into()),
         "shared-drives" => preferences(match arg {
             Some(account) => format!("shared-drives:{account}"),
             None => "shared-drives".into(),
@@ -121,7 +121,10 @@ mod tests {
     fn a_request_can_carry_an_argument() {
         let (screen, arg) = request("share:1AbC:x").unwrap();
         assert_eq!((screen.name, arg.as_deref()), ("share", Some("1AbC:x")));
-        assert_eq!(request("about").unwrap(), (find("about").unwrap(), None));
+        assert_eq!(
+            request("feedback").unwrap(),
+            (find("feedback").unwrap(), None)
+        );
         assert!(request("x:1").is_err());
         assert_eq!(
             from_args(args(&["--open", "versions:9"])),
@@ -135,6 +138,7 @@ mod tests {
             ("errors", "errors"),
             ("offline", "offline"),
             ("notification-settings", "notification-settings"),
+            ("about", "about"),
             ("shared-drives", "shared-drives"),
         ] {
             let (screen, arg) = request(old).unwrap();

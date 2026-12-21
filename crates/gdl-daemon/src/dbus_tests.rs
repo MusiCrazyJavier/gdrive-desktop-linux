@@ -952,6 +952,12 @@ async fn invoking_resume_action_resumes_sync() {
     assert_eq!(resume[0].action_key, "resume");
     assert!(!resume[0].action_label.is_empty());
     assert!(!resume[0].read);
+    let err = h
+        .proxy
+        .invoke_notification_action(resume[0].id, "open-lost-found")
+        .await
+        .unwrap_err();
+    assert!(err.to_string().contains("InvalidArgs"), "{err}");
     h.proxy
         .invoke_notification_action(resume[0].id, "resume")
         .await
@@ -959,13 +965,10 @@ async fn invoking_resume_action_resumes_sync() {
 
     assert!(!h.proxy.status("").await.unwrap().paused);
     let listed = h.proxy.notifications().await.unwrap();
-    assert!(listed.iter().find(|n| n.id == resume[0].id).unwrap().read);
-    let err = h
-        .proxy
-        .invoke_notification_action(resume[0].id, "open-lost-found")
-        .await
-        .unwrap_err();
-    assert!(err.to_string().contains("InvalidArgs"), "{err}");
+    assert!(
+        listed.iter().all(|n| n.id != resume[0].id),
+        "o aviso atendido some da lista: {listed:?}"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -3187,6 +3190,11 @@ async fn encrypted_burst_pauses_and_can_be_recognized() {
         .await;
     assert!(!h.proxy.status("").await.unwrap().paused);
     assert!(!h.proxy.suspicious_activity("").await.unwrap());
+    let after = h.proxy.notifications().await.unwrap();
+    assert!(
+        after.iter().all(|n| n.kind != "suspicious-activity"),
+        "o aviso atendido na área de trabalho some do histórico: {after:?}"
+    );
 }
 
 /// O histórico guarda os três botões do aviso de atividade suspeita e a ação extra funciona
@@ -3225,6 +3233,42 @@ async fn suspicious_activity_history_offers_and_runs_the_extra_actions() {
         h.proxy.status("").await.unwrap().errors,
         0,
         "nada de erro em massa por envio segurado"
+    );
+    let after = h.proxy.notifications().await.unwrap();
+    assert!(
+        after
+            .iter()
+            .all(|n| n.id != note.id && n.kind != "suspicious-activity"),
+        "o aviso atendido some do histórico: {after:?}"
+    );
+}
+
+/// "Permitir a sincronização" também tira o aviso de atividade suspeita uma vez atendido.
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn allowing_sync_dismisses_the_suspicious_notification() {
+    let h = Harness::new().await;
+    h.logged_in().await;
+    write_encrypted_burst(h.drive()).await;
+    wait_until("aviso de atividade suspeita", || {
+        h.notes()
+            .iter()
+            .any(|n| n.actions.iter().any(|a| a == "allow-sync"))
+    })
+    .await;
+    let listed = h.proxy.notifications().await.unwrap();
+    let note = listed
+        .iter()
+        .find(|n| n.kind == "suspicious-activity")
+        .unwrap();
+    h.proxy
+        .invoke_notification_action(note.id, "allow-sync")
+        .await
+        .unwrap();
+    assert!(!h.proxy.suspicious_activity("").await.unwrap());
+    let after = h.proxy.notifications().await.unwrap();
+    assert!(
+        after.iter().all(|n| n.kind != "suspicious-activity"),
+        "{after:?}"
     );
 }
 

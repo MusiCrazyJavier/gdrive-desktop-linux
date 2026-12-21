@@ -173,9 +173,14 @@ impl History {
 
     /// Tira o aviso do histórico; `false` se ele não estava lá.
     pub fn dismiss(&self, id: u64) -> bool {
+        self.dismiss_where(|item| item.id == id)
+    }
+
+    /// Tira todos os avisos que `wanted` aceitar; `true` se tirou algum.
+    pub fn dismiss_where(&self, wanted: impl Fn(&NotificationItem) -> bool) -> bool {
         let mut saved = self.saved();
         let before = saved.entries.len();
-        saved.entries.retain(|e| e.item.id != id);
+        saved.entries.retain(|e| !wanted(&e.item));
         let removed = saved.entries.len() != before;
         if removed {
             self.save(&saved);
@@ -308,6 +313,32 @@ mod tests {
 
         let titles: Vec<_> = history.items().into_iter().map(|i| i.title).collect();
         assert_eq!(titles, ["aviso 3", "aviso 2"]);
+    }
+
+    #[test]
+    fn dismissing_by_predicate_removes_all_matching_entries() {
+        let tmp = tempfile::tempdir().unwrap();
+        let history = History::load(tmp.path().join("notifications.json"));
+        let suspicious = Notification {
+            kind_id: "suspicious-activity",
+            replaces_key: Some("suspicious".into()),
+            account: "a@example.com".into(),
+            ..note(1)
+        };
+        let other = Notification {
+            kind_id: "offline",
+            account: "b@example.com".into(),
+            ..note(2)
+        };
+        history.push(&suspicious, &[]);
+        history.push(&suspicious.clone(), &[]);
+        history.push(&other, &[]);
+        assert!(history.dismiss_where(|item| item.kind == "suspicious-activity"));
+        let left = history.items();
+        assert_eq!(left.len(), 1);
+        assert_eq!(left[0].kind, "offline");
+        assert!(history.dismiss_where(|_| true));
+        assert!(history.items().is_empty());
     }
 
     /// Histórico salvo antes das contas não tem `account`: continua carregando.

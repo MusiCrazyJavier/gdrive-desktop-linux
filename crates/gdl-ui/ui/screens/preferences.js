@@ -16,7 +16,7 @@ import * as notificationSettingsSection from './notification-settings.js';
 import * as offlineSection from './offline.js';
 import * as sharedSection from './home/shared.js';
 import * as drivesSection from './home/drives.js';
-import * as linksSection from './home/links.js';
+import * as aboutSection from './about.js';
 import * as sharedDrivesSection from './shared-drives.js';
 import {
   diff, fromPrefs, gbToKb, hotkeyFrom, kbToGb, numberOrNull, proxyMode, proxyPatch, validate,
@@ -54,7 +54,7 @@ const SECTIONS = [
   { id: 'notification-settings', icon: 'error_outline', label: 'notification-settings-title' },
   { id: 'shared-drives', icon: 'folder_sync', label: 'pref-shared-drives' },
   '-',
-  { id: 'links', icon: 'link', label: 'view-links' },
+  { id: 'about', icon: 'description', label: 'more-about' },
 ];
 const SECTION_IDS = new Set(SECTIONS.filter((s) => s !== '-').map((s) => s.id));
 const FORM_SECTIONS = new Set(TABS);
@@ -105,6 +105,8 @@ function applyInitialArg() {
     screen.sharedDrivesArg = wanted.startsWith('shared-drives:') ? wanted.slice('shared-drives:'.length) : '';
   } else if (SECTION_IDS.has(wanted)) {
     screen.section = wanted;
+  } else if (wanted === 'links') {
+    screen.section = 'about';
   }
 }
 
@@ -130,6 +132,7 @@ function applyArg(wanted) {
     return;
   }
   if (SECTION_IDS.has(wanted)) showSection(wanted);
+  else if (wanted === 'links') showSection('about');
 }
 
 // As preferências do serviço; `true` se algo mudou.
@@ -231,7 +234,7 @@ async function showSection(section) {
     else if (section === 'errors') page = await errorsSection.renderSection(screen.ctx);
     else if (section === 'notification-settings') page = await notificationSettingsSection.renderSection(screen.ctx);
     else if (section === 'shared-drives') page = await sharedDrivesSection.renderSection(screen.ctx, screen.sharedDrivesArg);
-    else if (section === 'links') page = await linksSection.render(screen.ctx);
+    else if (section === 'about') page = await aboutSection.renderSection(screen.ctx);
     if (asked !== screen.asked) return;
     if (page) ui.content.replaceChildren(page);
     updateFooter();

@@ -565,6 +565,72 @@ async fn pause_button_toggles() {
     assert!(!service.status("").await.unwrap().paused);
 }
 
+// O aviso com ação fica com o texto acima e os botões numa linha própria (sem empalmar); ao
+// atender, ele some da lista e do histórico do serviço.
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "precisa do scripts/e2e.sh"]
+async fn notification_action_removes_attended_notice() {
+    let service = service().await;
+    service.pause().await.unwrap();
+    let mount = service.status("").await.unwrap().mount_point;
+    let name = "aviso-atendido.txt";
+    let file = std::path::Path::new(&mount).join("Meu Drive").join(name);
+    tokio::task::spawn_blocking(move || std::fs::write(file, b"oi"))
+        .await
+        .unwrap()
+        .unwrap();
+    status_until(&service, "aviso da pausa", |s| s.pending_uploads > 0).await;
+    until("o aviso da pausa no histórico", async || {
+        service
+            .notifications()
+            .await
+            .ok()?
+            .iter()
+            .any(|n| n.kind == "resume-syncing" && n.body.contains(name))
+            .then_some(())
+    })
+    .await;
+
+    let session = Session::open("home").await;
+    session.wait_text(".cards", "Pastas conectadas").await;
+    session.click("[data-view='notifications']").await;
+    session.wait_text(".notification-row", name).await;
+    let layout = session
+        .eval(
+            "const r=[...document.querySelectorAll('.notification-row')] \
+               .find(x => x.textContent.includes('aviso-atendido.txt')); \
+             const t=r.querySelector('.notification-text').getBoundingClientRect(); \
+             const a=r.querySelector('.notification-actions').getBoundingClientRect(); \
+             return [a.top - t.bottom, r.querySelectorAll('.notification-action').length];",
+        )
+        .await;
+    session
+        .eval(
+            "const r=[...document.querySelectorAll('.notification-row')] \
+               .find(x => x.textContent.includes('aviso-atendido.txt')); \
+             r.querySelector('.notification-action').click(); return null;",
+        )
+        .await;
+    until("o aviso atendido sair da lista", async || {
+        let still = session
+            .eval(
+                "return [...document.querySelectorAll('.notification-row')] \
+                   .some(x => x.textContent.includes('aviso-atendido.txt'))",
+            )
+            .await;
+        (still == json!(false)).then_some(())
+    })
+    .await;
+    let left = service.notifications().await.unwrap();
+    assert!(!service.status("").await.unwrap().paused);
+    assert!(
+        left.iter().all(|n| !n.body.contains(name)),
+        "o aviso atendido saiu do histórico: {left:?}"
+    );
+    let gap = layout[0].as_f64().unwrap();
+    assert!(gap >= 0.0, "as ações ficam abaixo do texto: {layout}");
+}
+
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "precisa do scripts/e2e.sh"]
 async fn quit_asks_when_syncing() {
@@ -1559,8 +1625,6 @@ async fn screenshots_for_the_readme() {
             "arquivos-off-line",
         ),
         ("preferences", "p.path", "Google Drive", "preferencias"),
-        // Com a versão nova que o serviço do e2e oferece nas imagens.
-        ("about", ".about-update", "Atualizar agora", "sobre"),
         ("uninstall", ".uninstall", "", "desinstalar"),
         ("feedback", ".feedback", "", "feedback"),
         (
@@ -1588,6 +1652,17 @@ async fn screenshots_for_the_readme() {
         session.wait_text(css, wanted).await;
         save(&session, name).await;
     }
+
+    // O Sobre agora é a última seção das Preferências, com os vínculos rápidos no fim; uma
+    // janela mais alta mostra a seção inteira, com a faixa da versão nova do serviço de teste.
+    let about = Session::open("preferences:about").await;
+    about
+        .post("window/rect", json!({ "width": 900, "height": 760 }))
+        .await;
+    about.wait_text(".about-update", "Atualizar agora").await;
+    about.find(".about-links").await;
+    save(&about, "sobre").await;
+    drop(about);
     let (report, notes) = (item_id("relatório.pdf").await, item_id("notas.txt").await);
     let sheet = item_id("Planilha.gsheet").await;
     for (screen, css, wanted, name) in [
@@ -1715,6 +1790,9 @@ async fn preferences_has_sidebar_sections() {
         .await;
     session.click(".pref-nav [data-section='offline']").await;
     session.wait_text(".tab-content", "Arquivos off-line").await;
+    session.click(".pref-nav [data-section='about']").await;
+    let about = session.wait_text(".about", "Versão").await;
+    session.find(".about-links").await;
 
     assert_eq!(
         sections,
@@ -1728,10 +1806,14 @@ async fn preferences_has_sidebar_sections() {
             "errors",
             "notification-settings",
             "shared-drives",
-            "links"
+            "about"
         ])
     );
     assert!(settings.contains("Configurações"), "{settings}");
+    assert!(
+        about.contains(&format!("Versão {}", env!("CARGO_PKG_VERSION"))),
+        "{about}"
+    );
 }
 
 // O que muda atrás da engrenagem continua pendente ao voltar às abas, e o Salvar grava junto.

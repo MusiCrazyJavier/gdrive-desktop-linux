@@ -4,7 +4,7 @@
 
 # gdrive-desktop-linux
 
-![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.22-blue)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.23-blue)
 ![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Lenguaje](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
@@ -43,7 +43,7 @@ Este proyecto quiere llenar ese hueco con una app **nativa de Linux**, hecha des
 | **Sin conexión** | ✅ «Disponible sin conexión» en archivos y carpetas, y «Solo en línea» para liberar espacio al instante; los cambios hechos sin internet se suben cuando vuelve la conexión. |
 | **Sincronización** | ✅ Subida y descarga automáticas, cola que sobrevive reinicios, conflictos guardados en Lost and Found, papelera (restaurar es arrastrar de vuelta), límites de ancho de banda y pausa. |
 | **Documentos de Google** | ✅ Documentos, Hojas de cálculo y Presentaciones aparecen en la carpeta y se abren en el navegador con doble clic. |
-| **Bandeja y ventana** | ✅ Icono en la bandeja, ventana principal minimalista con búsqueda en línea desplegable, botón de pausa y engrane de «Más opciones» en la barra superior, botón para reducir la barra lateral antes de la búsqueda, actividad e historial fusionados con estado de la cola y filtros Todo/Sincronizados/Eliminados, Preferencias unificadas con menú lateral (Mi computadora, Google Drive, Configuración, Archivos sin conexión, Compartidos conmigo, Unidades compartidas, Lista de errores, Preferencias de notificaciones, Administrar unidades compartidas y Vínculos rápidos), notificaciones y menú de la cuenta con foto y uso del espacio. |
+| **Bandeja y ventana** | ✅ Icono en la bandeja, ventana principal minimalista con búsqueda en línea desplegable, botón de pausa y engrane de «Más opciones» en la barra superior, botón para reducir la barra lateral antes de la búsqueda, actividad e historial fusionados con estado de la cola y filtros Todo/Sincronizados/Eliminados, Preferencias unificadas con menú lateral (Mi computadora, Google Drive, Configuración, Archivos sin conexión, Compartidos conmigo, Unidades compartidas, Lista de errores, Preferencias de notificaciones, Administrar unidades compartidas y Acerca de, con los Vínculos rápidos al final de Acerca de), notificaciones y menú de la cuenta con foto y uso del espacio. |
 | **Primer uso** | ✅ Guía del ID de cliente dentro de la app, con botones que abren cada página de Google Cloud, Resumen de lo elegido y recorrido por la ventana principal. |
 | **Miniaturas** | ✅ Las imágenes se ven con miniatura en Dolphin y otros administradores de archivos, usando las miniaturas de Google, sin descargar los archivos. |
 | **Menú contextual** | ✅ Abrir en el navegador, copiar vínculo (con el aviso de quién puede abrir), agregar acceso directo a Drive, agregar una carpeta a Carpetas Sincronizadas (única opción en carpetas todavía no sincronizadas), sin conexión / solo en línea en la montura y en las carpetas sincronizadas locales, nuevo Documento, Hoja de cálculo o Presentación, actualizar y papelera, en Dolphin, Nautilus, Nemo, Caja, Thunar y COSMIC Files. |
@@ -54,8 +54,8 @@ Este proyecto quiere llenar ese hueco con una app **nativa de Linux**, hecha des
 | **Cuentas** | ✅ Hasta 4 cuentas de Google a la vez, cada una con su carpeta (que se puede cambiar), intercambiadas desde el menú de la cuenta. |
 | **Unidades compartidas** | ✅ En la carpeta de cada cuenta y en Preferencias › Unidades compartidas, con la sección «Administrar unidades compartidas» para elegir cuáles aparecen y crear una nueva. |
 | **Protección y recuperación** | ✅ Archivos reescritos con apariencia de cifrado por un virus, o renombrados en masa a extensiones de cifrado, pausan las subidas y piden confirmación; datos locales dañados se rehacen desde Drive, con las ediciones pendientes guardadas en Lost and Found, que se puede llevar completo a una carpeta elegida. |
-| **Avisos** | ✅ Sin permiso, cuenta bloqueada, almacenamiento casi lleno, disco lleno, subidas detenidas por días, elementos recuperados, límites de Drive, inicio de sesión bloqueado por la organización, elementos movidos a donde otras personas los ven, nueva versión de la app y los demás, cada tipo se puede desactivar en las preferencias de notificaciones. |
-| **Actualizaciones** | ✅ Al encontrar una versión nueva, la app ofrece **Actualizar ahora** o **Después** (en la notificación, la bandeja y la pantalla Acerca de) y se instala sola, verificando la firma del proyecto. |
+| **Avisos** | ✅ Sin permiso, cuenta bloqueada, almacenamiento casi lleno, disco lleno, subidas detenidas por días, elementos recuperados, límites de Drive, inicio de sesión bloqueado por la organización, elementos movidos a donde otras personas los ven, nueva versión de la app y los demás, cada tipo se puede desactivar en las preferencias de notificaciones. Los avisos con acciones se muestran con el texto arriba y los botones aparte, y desaparecen de la lista en cuanto se atienden. |
+| **Actualizaciones** | ✅ Al encontrar una versión nueva, la app ofrece **Actualizar ahora** o **Después** (en la notificación, la bandeja y Preferencias › Acerca de) y se instala sola, verificando la firma del proyecto. |
 | **Diagnóstico y comentarios** | ✅ Registro detallado, paquete de información de diagnóstico sin tokens ni correos, Enviar comentarios (issue ya rellenada) e informe de fallos, enviado solo por ti. |
 | **Asistentes de IA** | ✅ Servidor MCP: estado y vínculo de una ruta, carpetas supervisadas, ventana Compartir con el correo ya escrito y agregar carpetas a la sincronización. |
 
@@ -82,8 +82,8 @@ La lista completa y detallada está en la especificación en [`docs/`](docs/).
 | ![Sección Preferencias de notificaciones con una llave por familia de aviso](docs/imagens/notificacoes.png) | ![Sección Lista de errores de las Preferencias](docs/imagens/erros.png) |
 | **Compartir** | **Administrar versiones** |
 | ![Ventana Compartir con las personas, los roles y el acceso general](docs/imagens/compartilhar.png) | ![Versiones guardadas de un archivo, de la actual a la más antigua](docs/imagens/versoes.png) |
-| **Agregar acceso directo a Drive** | **Acerca de** |
-| ![Elección de la carpeta del acceso directo: Mi unidad y las unidades compartidas](docs/imagens/adicionar-atalho.png) | ![Pantalla Acerca de con la versión y la licencia](docs/imagens/sobre.png) |
+| **Agregar acceso directo a Drive** | **Preferencias › Acerca de** |
+| ![Elección de la carpeta del acceso directo: Mi unidad y las unidades compartidas](docs/imagens/adicionar-atalho.png) | ![Sección Acerca de en Preferencias con la versión, la licencia y los vínculos rápidos al final](docs/imagens/sobre.png) |
 | **Desinstalar** | **Enviar comentarios** |
 | ![Ventana que pregunta si también se borran los datos de la computadora](docs/imagens/desinstalar.png) | ![Enviar comentarios: el tipo, la descripción y el paquete de diagnóstico opcional](docs/imagens/feedback.png) |
 | **Resumen del primer uso** | **Recorrido de la ventana principal** |
@@ -188,9 +188,9 @@ El `SHA256SUMS` del release verifica los archivos descargados
 minisign -Vm SHA256SUMS -P RWSng4WRLLYchbPzxW1yOVFLdoN0ZBk/PGbzVnNqrHhe29e2b8dFJIYq
 ```
 
-**Actualizaciones.** Una vez al día (y al abrir la pantalla Acerca de) la app busca una versión nueva
+**Actualizaciones.** Una vez al día (y al abrir Preferencias › Acerca de) la app busca una versión nueva
 en GitHub. Si la encuentra, ofrece **Actualizar ahora** o **Después** (en la notificación, el menú de
-la bandeja y la pantalla Acerca de): descarga el paquete de tu formato, verifica la firma e instala
+la bandeja y Preferencias › Acerca de): descarga el paquete de tu formato, verifica la firma e instala
 (los paquetes del sistema piden la contraseña de administrador; el `.tar.gz` no). Quien compiló el
 código solo recibe el aviso y el enlace de la versión.
 
@@ -233,7 +233,7 @@ en esa variante (p. ej. `scripts/cargo-gerasync.sh test --workspace`).
 </details>
 
 **Desinstalar:** desde el elemento **Desinstalar Google Drive** del menú de aplicaciones o desde el
-botón **Desinstalar…** en Más opciones › Acerca de. La ventana pregunta si también borra los datos de
+botón **Desinstalar…** en Preferencias › Acerca de. La ventana pregunta si también borra los datos de
 esta computadora (cuenta conectada, caché, archivos sin conexión, miniaturas y preferencias; las
 copias de Lost and Found se quedan) y, si la app vino de un paquete, el sistema pide la contraseña de
 administrador. Desde la tienda o la terminal (`apt remove`, `dnf remove`, `pacman -R`) solo salen los
@@ -262,8 +262,8 @@ al hacer clic en cualquier fila se abre su carpeta contenedora (en los eliminado
 carpeta local disponible y, si ya no existe, se muestra un aviso). Las Preferencias son una sola
 ventana con menú lateral: Mi computadora, Google Drive, Configuración, Archivos sin conexión,
 Compartidos conmigo, Unidades compartidas, Lista de errores, Preferencias de notificaciones, Administrar
-unidades compartidas y Vínculos rápidos. El contenido de cada sección va en un marco redondeado del
-tono de la barra de búsqueda. En Compartidos conmigo los botones de cada fila se alinean en celdas
+unidades compartidas y Acerca de; los Vínculos rápidos van al final de Acerca de. El contenido de cada
+sección va en un marco redondeado del tono de la barra de búsqueda. En Compartidos conmigo los botones de cada fila se alinean en celdas
 invisibles de cuadrícula, con «Agregar acceso directo a Drive» siempre en dos líneas.
 
 **Menú contextual:** en los archivos y carpetas de Mi unidad, de las unidades compartidas y de las

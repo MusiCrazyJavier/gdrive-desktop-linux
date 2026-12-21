@@ -1,9 +1,10 @@
-/* Sobre: versão, licença, aviso de cliente não oficial, links e softwares de terceiros. */
+/* Sobre (seção das Preferências): versão, licença, aviso de cliente não oficial, softwares de
+   terceiros e vínculos rápidos no fim. */
 .about {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 32px;
+  width: 100%;
   user-select: text;
 }
 
@@ -45,11 +46,29 @@
   color: var(--md-on-secondary-container);
 }
 
+.about-project {
+  overflow-wrap: anywhere;
+}
+
 .about .actions {
-  margin-top: auto;
+  margin-top: 0;
 }
 
 .about-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid var(--md-outline-variant);
+}
+
+.about-links h2 {
+  margin: 0;
+  font: var(--md-title-medium);
+}
+
+.about-links-list {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
@@ -77,8 +96,7 @@
   border-bottom: 1px solid var(--md-outline-variant);
 }
 
-/* Desinstalar: um link discreto, na cor de alerta, longe do "Fechar". */
+/* Desinstalar: um link discreto, na cor de alerta. */
 .about-uninstall {
   color: var(--md-error);
-  margin-right: auto;
 }

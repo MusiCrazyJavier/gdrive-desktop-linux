@@ -8,7 +8,7 @@ import { currentScreen } from './router.js';
 
 // As telas que já existem; as outras mostram o aviso de "em construção".
 const READY = new Set([
-  'about', 'feedback', 'home', 'onboarding', 'preferences', 'search', 'share',
+  'feedback', 'home', 'onboarding', 'preferences', 'search', 'share',
   'shortcut', 'uninstall', 'versions',
 ]);
 

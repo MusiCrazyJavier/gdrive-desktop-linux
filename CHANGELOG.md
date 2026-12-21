@@ -5,6 +5,30 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.23] - 2026-12-21
+
+### Interface
+
+- **Notificações sem botões empalmados**: cada aviso mostra o texto e a hora em cima e as ações
+  numa linha própria abaixo, com botões tonais que deixam claro que são clicáveis. Os avisos que
+  pedem atenção (atividade suspeita, sincronização pausada, conta para entrar de novo etc.)
+  desaparecem da lista e do histórico assim que a ação é atendida, também pelo botão «Não mostrar
+  de novo» e pelo clique na notificação da área de trabalho; reconhecer/permitir a atividade e
+  retomar a sincronização também limpam os avisos correspondentes mesmo quando a ação vem do
+  Início ou do cabeçalho.
+- **Acerca de no fim das Preferências**: a tela «Acerca de» virou a última seção da janela de
+  Preferências e os «Vínculos rápidos» (Drive na web, perguntas frequentes, ajuda, privacidade e
+  termos) agora ficam no fim dela. Os acessos antigos (engrenagem, bandeja, CLI `--open about`)
+  abrem Preferências › Acerca de, e a seção de vínculos separada deixou de existir.
+
+### Dependências e terceiros
+
+- `cargo update`: `dom_query` 0.30.0 → 0.30.1, `ordered-stream` 0.2.0 → 0.2.1, `plist` 1.10.5 →
+  1.11.0 e `tokio` 1.54.2 → 1.55.0 (Rust 1.99). `cargo audit` sem vulnerabilidades; só os avisos de
+  manutenção já conhecidos de `chrono`/`zbus`.
+- Revisados os softwares de terceiros do front-end antes do PR: Inter 4.1 (OFL-1.1) e Material
+  Symbols (Apache-2.0), com as licenças completas em `crates/gdl-ui/ui/third-party/`.
+
 ## [1.4.22] - 2026-12-20
 
 ### Interface

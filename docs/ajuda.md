@@ -96,8 +96,11 @@ que el dispositivo se conecte, ignorarlo o desactivar la pregunta.
 - **Preferencias:** una sola ventana con menú lateral: **Mi computadora**, **Google Drive**,
   **Configuración**, **Archivos sin conexión**, **Compartidos conmigo**, **Unidades compartidas**,
   **Lista de errores**, **Preferencias de notificaciones**, **Administrar unidades compartidas** y
-  **Vínculos rápidos**. Las ventanas y accesos anteriores (bandeja, menús de la app, CLI) abren la
-  sección correspondiente.
+  **Acerca de** (con los **Vínculos rápidos** al final). Las ventanas y accesos anteriores (bandeja,
+  menús de la app, CLI) abren la sección correspondiente.
+- **Notificaciones:** los avisos con acciones muestran el texto arriba y los botones en una línea
+  propia; al atender una acción (o «No volver a mostrar», «Descartar»), el aviso desaparece de la
+  lista y del historial.
 
 ## Archivos sin conexión
 
@@ -155,8 +158,8 @@ registrar el servidor en tu cliente.
 
 ## Actualizaciones
 
-Una vez al día la app busca una versión nueva, y también al abrir la pantalla **Acerca de**. Si la
-encuentra, la notificación, el menú de la bandeja y la pantalla **Acerca de** ofrecen **Actualizar
+Una vez al día la app busca una versión nueva, y también al abrir **Preferencias › Acerca de**. Si la
+encuentra, la notificación, el menú de la bandeja y **Preferencias › Acerca de** ofrecen **Actualizar
 ahora** o **Después** (que vuelve a ofrecer al día siguiente). Actualizar ahora descarga el paquete
 del formato que instalaste, verifica la firma del proyecto e instala; en los paquetes `.deb`, `.rpm`
 y de Arch, el sistema pide la contraseña de administrador (cancelar no cambia nada). Al final, el

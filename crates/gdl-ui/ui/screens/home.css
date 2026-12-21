@@ -272,6 +272,59 @@
 }
 
 
+
+/* Notificações: texto em cima e ações em linha própria, sem empalmar; botões tonais deixam claro
+   que são clicáveis. */
+.notifications {
+  width: 100%;
+}
+
+.notifications-list {
+  width: 100%;
+}
+
+.list li.notification-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px 0;
+}
+
+.notification-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.notification-text .name {
+  font-weight: 600;
+  white-space: normal;
+}
+
+.notification-text .body {
+  color: var(--md-on-surface-variant);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.notification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.notification-actions .tonal {
+  padding: 6px 12px;
+  font: var(--md-label-large);
+}
+
+.notification-dismiss {
+  margin-left: auto;
+}
+
 .list .unread .name {
   font-weight: 600;
 }

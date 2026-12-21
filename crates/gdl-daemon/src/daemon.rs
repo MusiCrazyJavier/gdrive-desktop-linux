@@ -963,10 +963,16 @@ impl Daemon {
             (DEVICE_IGNORE, Some(device)) => self.ignore_device(device).await,
             _ => self.run_action(&note.account, key).await,
         };
+        let attended = done.is_ok() && key != OPEN_WINDOW;
         if let Err(e) = done {
             tracing::warn!(erro = %e, acao = key, "ação do aviso falhou");
         }
-        if self.history.mark_read(note.id) {
+        let changed = if attended {
+            self.history.dismiss(note.id)
+        } else {
+            self.history.mark_read(note.id)
+        };
+        if changed {
             self.emit_notifications_changed().await;
         }
     }
@@ -998,6 +1004,8 @@ impl Daemon {
                     }
                 }
                 self.emit_status_changed().await;
+                self.dismiss_notifications(|n| n.kind == "resume-syncing")
+                    .await;
                 return Ok(());
             }
             // A tela de login da conta é da janela; o serviço só pede para abri-la.
@@ -1056,7 +1064,15 @@ impl Daemon {
         Ok(())
     }
 
-    /// O botão `key` do aviso `id` do histórico: executa a ação e marca o aviso como lido.
+    /// Tira do histórico os avisos que `wanted` aceitar e avisa a janela e a bandeja.
+    async fn dismiss_notifications(&self, wanted: impl Fn(&NotificationItem) -> bool) {
+        if self.history.dismiss_where(wanted) {
+            self.emit_notifications_changed().await;
+        }
+    }
+
+    /// O botão `key` do aviso `id` do histórico: executa a ação e tira o aviso já atendido do
+    /// histórico (some da lista da janela e do sino).
     pub async fn invoke_notification_action(
         self: &Arc<Self>,
         id: u64,
@@ -1075,7 +1091,7 @@ impl Daemon {
             return Err(ServiceError::InvalidArgs(key.into()));
         }
         self.run_action(&note.account, key).await?;
-        self.history.mark_read(id);
+        self.history.dismiss(id);
         self.emit_notifications_changed().await;
         Ok(())
     }
@@ -2056,6 +2072,10 @@ impl Daemon {
         }
         self.paused.store(paused, Ordering::SeqCst);
         self.emit_status_changed().await;
+        if !paused {
+            self.dismiss_notifications(|n| n.kind == "resume-syncing")
+                .await;
+        }
         Ok(())
     }
 
@@ -2082,9 +2102,12 @@ impl Daemon {
     /// aviso por 1 h; os envios segurados seguem na hora. A pausa do usuário continua.
     pub async fn recognize_activity(&self, account: &str) -> Result<(), ServiceError> {
         let engine = self.account_engine(account).await?;
+        let email = self.email_of(&engine).await?;
         engine.recognize_activity(gdl_common::time::now_ms());
         self.wake_folders(account).await;
         self.emit_status_changed().await;
+        self.dismiss_notifications(|n| n.kind == "suspicious-activity" && n.account == email)
+            .await;
         Ok(())
     }
 
@@ -2092,6 +2115,7 @@ impl Daemon {
     /// "Retomar") da conta e acorda os pares dela.
     pub async fn allow_sync(&self, account: &str) -> Result<(), ServiceError> {
         let engine = self.account_engine(account).await?;
+        let email = self.email_of(&engine).await?;
         engine.resume();
         self.wake_folders(account).await;
         if self.paused.swap(false, Ordering::SeqCst) {
@@ -2102,6 +2126,10 @@ impl Daemon {
             }
         }
         self.emit_status_changed().await;
+        self.dismiss_notifications(|n| {
+            n.kind == "suspicious-activity" && n.account == email || n.kind == "resume-syncing"
+        })
+        .await;
         Ok(())
     }
 
