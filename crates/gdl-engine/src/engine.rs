@@ -302,6 +302,11 @@ impl Engine {
         &self.cache
     }
 
+    /// Liga ou desliga a fonte de trechos por vizinhos da rede local.
+    pub fn set_peer_source(&self, peer: Option<Arc<dyn crate::cache::PeerSource>>) {
+        self.cache.set_peer_source(peer);
+    }
+
     pub fn client(&self) -> &Arc<DriveClient> {
         &self.client
     }

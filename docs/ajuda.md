@@ -154,7 +154,24 @@ una unidad compartida— y el sentido de la sincronización: **En ambos sentidos
 - Los archivos que solo existen en el lado que no corresponde no se borran: al agregar un par
   selectivo, lo que ya estaba en la carpeta local o en la carpeta de Drive se conserva.
 
-## Menú contextual## Menú contextual
+## Red local (caché entre equipos)
+
+En **Preferencias › Configuración › Red local** hay dos opciones, desactivadas de fábrica:
+
+- **Descargar archivos de otros equipos de esta red local:** antes de pedir un bloque a Google
+  Drive, el motor busca un equipo de la misma cuenta en la red local que tenga ese archivo
+  completo y la misma versión (MD5); si no lo encuentra o falla, sigue desde Drive sin cambiar
+  nada. Ayuda a las lecturas del streaming y a los archivos fijados sin conexión.
+- **Compartir mis archivos en caché con otros equipos de esta red local:** el servicio anuncia
+  la cuenta (por una huella HMAC, sin correo ni nombres de archivo) y ofrece solo archivos
+  comunes completos, sin ediciones locales pendientes.
+
+La clave de la cuenta se guarda en las `appProperties` privadas de la carpeta de apoyo de este
+computador en Drive, de modo que los demás equipos de la cuenta la obtienen solos. Las
+conexiones se autentican con HMAC-SHA256 y el contenido viaja cifrado (ChaCha20-Poly1305). Nada
+se comparte si la opción correspondiente está apagada.
+
+## Menú contextual## Menú contextual## Menú contextual
 
 En los archivos y carpetas de Drive (también en las carpetas sincronizadas locales, fuera de la
 montura), el administrador de archivos gana el submenú **Google Drive**: abrir en el navegador,

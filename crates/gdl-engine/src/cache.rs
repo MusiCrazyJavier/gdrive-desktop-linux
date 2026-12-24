@@ -6,13 +6,13 @@ use std::os::unix::fs::{FileExt, OpenOptionsExt};
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex, MutexGuard, RwLock};
 
 use bytes::{Bytes, BytesMut};
 use gdl_common::paths::create_private_dir;
 use gdl_common::time::now_ms;
 use gdl_drive::client::{DriveClient, DriveError};
-use gdl_store::{Item, ItemId, LocalState, Store, StoreError};
+use gdl_store::{Item, ItemId, ItemKind, LocalState, Store, StoreError};
 use tokio::io::{AsyncSeekExt, AsyncWriteExt};
 use tokio::sync::{Notify, broadcast, futures::OwnedNotified};
 
@@ -103,6 +103,22 @@ struct Inner {
     /// Hora do último aviso de disco local cheio (`i64::MIN`: nunca).
     disk_full_at: AtomicI64,
     items: Mutex<HashMap<ItemId, ItemState>>,
+    /// Fonte opcional de trechos por vizinhos da rede local (mesma conta).
+    peer: RwLock<Option<Arc<dyn PeerSource>>>,
+}
+
+/// De onde o cache pode pedir um trecho antes de ir ao Drive: os vizinhos da mesma conta na
+/// rede local. `None` (sem par, trecho inválido ou falha) faz o cache usar o Drive.
+#[async_trait::async_trait]
+pub trait PeerSource: Send + Sync {
+    async fn read_range(
+        &self,
+        id: &str,
+        md5: &str,
+        size: u64,
+        start: u64,
+        end: u64,
+    ) -> Option<Vec<u8>>;
 }
 
 /// Estado em memória de um item lido; sai do mapa quando o item sai do cache.
@@ -217,7 +233,21 @@ impl BlockCache {
             disk_low: AtomicBool::new(false),
             disk_full_at: AtomicI64::new(i64::MIN),
             items: Mutex::default(),
+            peer: RwLock::new(None),
         }))
+    }
+
+    /// Liga ou desliga a fonte de trechos por vizinhos da mesma conta.
+    pub fn set_peer_source(&self, peer: Option<Arc<dyn PeerSource>>) {
+        *self.0.peer.write().unwrap_or_else(|e| e.into_inner()) = peer;
+    }
+
+    fn peer_source(&self) -> Option<Arc<dyn PeerSource>> {
+        self.0
+            .peer
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
     }
 
     /// Uma gravação no conteúdo local falhou: com o disco cheio (`ENOSPC`), avisa
@@ -447,11 +477,36 @@ impl BlockCache {
         Ok(Claim::Wait(landed))
     }
 
-    /// Baixa o trecho reservado num pedido só, gravando cada bloco assim que chega; se a conexão
-    /// cai depois de algum progresso, continua de onde parou.
+    /// Baixa o trecho reservado: primeiro tenta vizinhos da rede local (mesma conta e mesmo
+    /// arquivo/revisão), bloco a bloco; o que faltar ou falhar desce do Drive, gravando cada
+    /// bloco assim que chega e continuando de onde parou se a conexão cair.
     async fn fetch(&self, item: &Item, fetching: &Fetching) -> Result<()> {
         let mut at = fetching.start;
-        loop {
+        if let Some(peer) = self.peer_source()
+            && let (Some(md5), ItemKind::File, true) =
+                (item.md5.as_deref(), &item.kind, item.remote_size > 0)
+        {
+            // Um pedido por vez ao PeerSource, com trechos de até 1 MiB (o tamanho do bloco
+            // do cache): cada bloco é escrito e marcado como presente ao chegar.
+            while at < fetching.end {
+                let end = fetching.end.min(at + BLOCK);
+                let Some(bytes) = peer
+                    .read_range(&item.id.0, md5, item.remote_size, at, end)
+                    .await
+                else {
+                    break;
+                };
+                if bytes.len() as u64 != end - at {
+                    break;
+                }
+                if !self.land(item, at, &bytes).await? {
+                    return Ok(());
+                }
+                at = end;
+                fetching.landed.notify_waiters();
+            }
+        }
+        while at < fetching.end {
             let before = at;
             match self.stream(item, fetching, &mut at).await {
                 Err(e) if at == before => return Err(e),
@@ -459,6 +514,7 @@ impl BlockCache {
                 Ok(()) => return Ok(()),
             }
         }
+        Ok(())
     }
 
     /// Um pedido de `[at, fim do trecho)`, avançando `at` a cada bloco gravado. Termina sem
@@ -744,6 +800,98 @@ mod tests {
         assert_eq!(first.as_ref(), &data(3 * MIB)[100..4196]);
         assert_eq!(first, again);
         assert_eq!(s.env.fake.downloaded_bytes(), MIB as u64);
+    }
+
+    struct StubPeer {
+        bytes: Vec<u8>,
+        md5: String,
+        calls: AtomicU64,
+        fail_after: Option<u64>,
+    }
+
+    #[async_trait::async_trait]
+    impl PeerSource for StubPeer {
+        async fn read_range(
+            &self,
+            _id: &str,
+            md5: &str,
+            size: u64,
+            start: u64,
+            end: u64,
+        ) -> Option<Vec<u8>> {
+            let call = self.calls.fetch_add(1, Ordering::SeqCst);
+            if md5 != self.md5
+                || size != self.bytes.len() as u64
+                || end > size
+                || self.fail_after.is_some_and(|n| call >= n)
+            {
+                return None;
+            }
+            Some(self.bytes[start as usize..end as usize].to_vec())
+        }
+    }
+
+    #[tokio::test]
+    async fn peer_source_supplies_blocks_without_contacting_drive() {
+        let (s, ids) = setup(&[("a.bin", 3 * MIB)], None).await;
+        let item = s.env.store.get(&ids[0]).unwrap().unwrap();
+        let peer = Arc::new(StubPeer {
+            bytes: data(3 * MIB),
+            md5: item.md5.clone().unwrap(),
+            calls: AtomicU64::new(0),
+            fail_after: None,
+        });
+        s.cache.set_peer_source(Some(peer.clone()));
+
+        let first = s.cache.read(&ids[0], 100, 4096).await.unwrap();
+        assert_eq!(first.as_ref(), &data(3 * MIB)[100..4196]);
+        assert_eq!(s.env.fake.downloaded_bytes(), 0);
+        assert_eq!(peer.calls.load(Ordering::SeqCst), 1);
+
+        // O bloco já ficou no cache; a leitura seguinte não chama nem o par nem o Drive.
+        let again = s.cache.read(&ids[0], 100, 4096).await.unwrap();
+        assert_eq!(first, again);
+        assert_eq!(peer.calls.load(Ordering::SeqCst), 1);
+        assert_eq!(s.env.fake.downloaded_bytes(), 0);
+    }
+
+    #[tokio::test]
+    async fn peer_failure_falls_back_to_drive_from_where_it_stopped() {
+        let (s, ids) = setup(&[("a.bin", 2 * MIB)], None).await;
+        let item = s.env.store.get(&ids[0]).unwrap().unwrap();
+        let peer = Arc::new(StubPeer {
+            bytes: data(2 * MIB),
+            md5: item.md5.clone().unwrap(),
+            calls: AtomicU64::new(0),
+            fail_after: Some(1),
+        });
+        s.cache.set_peer_source(Some(peer.clone()));
+
+        s.cache.ensure_full(&ids[0]).await.unwrap();
+        let got = std::fs::read(s.cache.local_path(&ids[0])).unwrap();
+        assert_eq!(got, data(2 * MIB));
+        assert_eq!(peer.calls.load(Ordering::SeqCst), 2);
+        assert_eq!(
+            s.env.fake.downloaded_bytes(),
+            MIB as u64,
+            "só o segundo bloco veio do Drive"
+        );
+    }
+
+    #[tokio::test]
+    async fn wrong_md5_on_peer_is_ignored_and_uses_drive() {
+        let (s, ids) = setup(&[("a.bin", 64 * 1024)], None).await;
+        let peer = Arc::new(StubPeer {
+            bytes: data(64 * 1024),
+            md5: "outro-md5".into(),
+            calls: AtomicU64::new(0),
+            fail_after: None,
+        });
+        s.cache.set_peer_source(Some(peer.clone()));
+        let got = s.cache.read(&ids[0], 0, 1024).await.unwrap();
+        assert_eq!(got.as_ref(), &data(64 * 1024)[..1024]);
+        assert_eq!(peer.calls.load(Ordering::SeqCst), 1);
+        assert_eq!(s.env.fake.downloaded_bytes(), 64 * 1024);
     }
 
     #[tokio::test]

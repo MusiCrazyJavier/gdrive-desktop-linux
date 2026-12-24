@@ -406,6 +406,23 @@ impl Store {
         Ok(self.ranges_missing(id, 0, size)?.is_empty())
     }
 
+    /// Arquivos comuns íntegros no cache (todas as revisões limpas, com MD5 do Drive): é o que
+    /// um dispositivo pode oferecer aos vizinhos da mesma conta.
+    pub fn complete_cached_files(&self) -> Result<Vec<Item>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare_cached(select_items!(
+            "WHERE kind = 'file' AND trashed = 0 AND size > 0 AND md5 IS NOT NULL \
+             AND local_state = ?1 \
+             AND (SELECT COALESCE(SUM(r.end - r.start), 0) FROM ranges r \
+                  WHERE r.item_id = items.id) >= size \
+             ORDER BY id"
+        ))?;
+        let items = stmt
+            .query_and_then([LocalState::Clean], item_from_row)?
+            .collect::<Result<Vec<_>>>()?;
+        Ok(items)
+    }
+
     pub fn ranges_clear(&self, id: &ItemId) -> Result<()> {
         self.modify(|batch| batch.ranges_clear(id))
     }
@@ -1995,6 +2012,58 @@ mod tests {
         store.ranges_add(&a, 30, 40).unwrap();
         assert!(store.is_complete(&a, 40).unwrap());
         assert!(!store.is_complete(&a, 41).unwrap());
+    }
+
+    #[test]
+    fn complete_cached_files_lists_only_clean_complete_regular_files() {
+        let tmp = tempfile::tempdir().unwrap();
+        let store = Store::open(&tmp.path().join("db.sqlite")).unwrap();
+        let complete = Item {
+            size: 10,
+            remote_size: 10,
+            md5: Some("0123456789abcdef0123456789abcdef".into()),
+            ..item("completo", Some("root"))
+        };
+        let partial = Item {
+            size: 10,
+            remote_size: 10,
+            md5: Some("0123456789abcdef0123456789abcdef".into()),
+            ..item("parcial", Some("root"))
+        };
+        let dirty = Item {
+            size: 10,
+            remote_size: 10,
+            md5: Some("0123456789abcdef0123456789abcdef".into()),
+            local_state: LocalState::Dirty,
+            ..item("sujo", Some("root"))
+        };
+        let no_md5 = Item {
+            size: 5,
+            remote_size: 5,
+            ..item("sem-md5", Some("root"))
+        };
+        let trashed = Item {
+            trashed: true,
+            size: 10,
+            remote_size: 10,
+            md5: Some("0123456789abcdef0123456789abcdef".into()),
+            ..item("lixeira", Some("root"))
+        };
+        store
+            .upsert_items(&[complete, partial, dirty, no_md5, trashed])
+            .unwrap();
+        for name in ["completo", "parcial", "sujo", "sem-md5", "lixeira"] {
+            store.ranges_add(&id(name), 0, 10).unwrap();
+        }
+        store.ranges_clear(&id("parcial")).unwrap();
+        store.ranges_add(&id("parcial"), 0, 5).unwrap();
+        let ids: Vec<_> = store
+            .complete_cached_files()
+            .unwrap()
+            .into_iter()
+            .map(|i| i.id.0)
+            .collect();
+        assert_eq!(ids, ["completo"]);
     }
 
     #[test]
