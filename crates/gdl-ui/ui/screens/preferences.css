@@ -107,6 +107,14 @@
   min-width: 240px;
 }
 
+.pref textarea.ignore-rules {
+  width: 100%;
+  max-width: 560px;
+  min-height: 112px;
+  resize: vertical;
+  font-family: monospace;
+}
+
 .path {
   font-family: monospace;
   word-break: break-all;

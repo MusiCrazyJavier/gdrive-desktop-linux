@@ -3872,6 +3872,33 @@ async fn missing_folder_is_announced() {
 /// Pasta excluída apagada por fora some das exclusões; se a pasta sincronizada inteira sumir,
 /// some da lista e das exclusões sozinha, sem tocar no que está no Drive.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn ignore_rules_preference_is_saved_as_a_list_without_restart() {
+    let h = Harness::new().await;
+    let rules = r#"["*.tmp","node_modules/","!guardar.tmp"]"#;
+    assert!(
+        !h.proxy
+            .set_preferences(&[("IgnoreRules", rules)])
+            .await
+            .unwrap(),
+        "as regras valem na hora"
+    );
+    let prefs = h.proxy.preferences().await.unwrap();
+    let pref = prefs.iter().find(|p| p.key == "IgnoreRules").unwrap();
+    assert_eq!(pref.value, rules);
+    assert!(!pref.restart);
+    let err = h
+        .proxy
+        .set_preferences(&[("IgnoreRules", r#""*.tmp""#)])
+        .await
+        .unwrap_err();
+    assert_eq!(err.short_name(), "InvalidArgs", "{err}");
+    h.proxy.reset_preferences().await.unwrap();
+    let prefs = h.proxy.preferences().await.unwrap();
+    let pref = prefs.iter().find(|p| p.key == "IgnoreRules").unwrap();
+    assert_eq!(pref.value, "[]");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn deleted_folders_leave_connected_and_excluded_lists() {
     let h = Harness::new().await;
     h.logged_in().await;

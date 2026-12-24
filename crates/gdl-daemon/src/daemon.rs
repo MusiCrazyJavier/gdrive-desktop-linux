@@ -693,6 +693,7 @@ impl Daemon {
         let metered_changed = self.prefs().pause_syncing_on_metered_connection
             != prefs.pause_syncing_on_metered_connection;
         let excluded: Vec<PathBuf> = prefs.excluded_folders.iter().map(PathBuf::from).collect();
+        let ignore_rules = prefs.ignore_rules.clone();
         *self.prefs.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(prefs);
         // As notificações, menus e erros do serviço passam a falar o idioma escolhido na hora;
         // os nomes das pastas da montagem só mudam ao reiniciar (`Language` é chave de reinício).
@@ -700,6 +701,7 @@ impl Daemon {
             .reload_from_paths(&self.config.paths, &self.config.lang);
         for account in self.accounts.lock().await.iter() {
             account.folders.set_excluded_folders(excluded.clone());
+            account.folders.set_ignore_rules(ignore_rules.clone());
         }
         if metered_changed {
             self.apply_metered(self.is_metered()).await;

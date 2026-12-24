@@ -126,6 +126,16 @@ de ellos) y quedan guardados en la carpeta de datos. La ventana, los menús, los
 notificaciones cambian al guardar; los nombres de las carpetas virtuales de la montura (como
 «Mi unidad») toman el idioma nuevo después de reiniciar el servicio.
 
+## Reglas de exclusión
+
+En **Preferencias › Mi computadora › Reglas de exclusión** se escriben patrones tipo
+`.gitignore`, uno por línea, para dejar archivos y carpetas fuera de la sincronización de todas
+las carpetas sincronizadas, del respaldo de dispositivos y de la réplica. Un patrón no sube ni
+baja nada y nunca borra de ninguno de los lados; si un archivo ya estaba sincronizado cuando se
+agrega la regla, se queda como está hasta que la regla se quite. Un `/` al inicio o en medio
+ancla el patrón a la raíz de la carpeta; sin `/` vale para cualquier profundidad; `*`, `?`,
+`[abc]`, `**`, `!` y `#` funcionan como en git.
+
 ## Menú contextual
 
 En los archivos y carpetas de Drive (también en las carpetas sincronizadas locales, fuera de la

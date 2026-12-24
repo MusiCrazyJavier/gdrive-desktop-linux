@@ -120,6 +120,7 @@ preferences! {
     "DisableSSLValidation" => disable_ssl_validation: bool = false;
     "DoNotShowNotifications" => do_not_show_notifications: Vec<String> = Vec::new();
     "ExcludedFolders" => excluded_folders: Vec<String> = Vec::new();
+    "IgnoreRules" => ignore_rules: Vec<String> = Vec::new();
     "MinFreeDiskSpaceKBytes" => min_free_disk_space_kbytes: u64 = 512_000;
     "OpenOfficeFilesInDocs" => open_office_files_in_docs: bool = true;
     "PauseSyncingOnMeteredConnection" => pause_syncing_on_metered_connection: bool = false;
@@ -619,6 +620,38 @@ mod tests {
         let (prefs, _) = load_preferences(&paths).unwrap();
         assert_eq!(prefs.language, None);
         assert!(needs_restart("Language"));
+    }
+
+    #[test]
+    fn ignore_rules_are_a_list_and_default_to_empty() {
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = Paths::for_test(tmp.path());
+        let (prefs, _) = load_preferences(&paths).unwrap();
+        assert!(prefs.ignore_rules.is_empty());
+        save_user_preference(
+            &paths,
+            "IgnoreRules",
+            toml::Value::Array(
+                ["*.tmp", "node_modules/", "!guardar.tmp"]
+                    .into_iter()
+                    .map(|p| toml::Value::String(p.into()))
+                    .collect(),
+            ),
+        )
+        .unwrap();
+        let (prefs, _) = load_preferences(&paths).unwrap();
+        assert_eq!(
+            prefs.ignore_rules,
+            ["*.tmp", "node_modules/", "!guardar.tmp"]
+        );
+        // Também entra na lista de preferências mostrada à janela e pode ser gerenciada.
+        let shown = pref_values(&paths).unwrap();
+        let key = shown.iter().find(|p| p.key == "IgnoreRules").unwrap();
+        assert_eq!(
+            key.value.as_ref().and_then(|v| v.as_array()).map(Vec::len),
+            Some(3)
+        );
+        assert!(!key.managed);
     }
 
     #[test]

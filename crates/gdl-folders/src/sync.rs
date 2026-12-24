@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
 
+use gdl_common::ignore::IgnoreRules;
 use gdl_common::names::{fit, split_ext, to_remote};
 use gdl_common::temp_files::is_local_only;
 use gdl_common::time::now_ms;
@@ -130,6 +131,9 @@ pub struct FolderSync {
     /// Subpastas (absolutas ou relativas à raiz do par) que não sobem nem descem. O que já
     /// estava no Drive vai para a lixeira; o que está no computador fica intacto.
     excluded_folders: Mutex<Vec<PathBuf>>,
+    /// Regras no estilo `.gitignore` (`IgnoreRules`): o que casa fica fora da sincronização e
+    /// não é apagado de nenhum dos lados.
+    ignore_rules: Mutex<IgnoreRules>,
     /// Muda a cada linha nova do histórico persistente (a tela Historial atualiza).
     history_changed: tokio::sync::watch::Sender<u64>,
     /// Muda quando a lista de caminhos com falha muda (o serviço reemite `StatusChanged`).
@@ -164,6 +168,7 @@ impl FolderSync {
             screen: None,
             rename_screen: None,
             excluded_folders: Mutex::default(),
+            ignore_rules: Mutex::default(),
             history_changed: tokio::sync::watch::Sender::new(0),
             failures_changed: tokio::sync::watch::Sender::new(0),
         }
@@ -201,6 +206,27 @@ impl FolderSync {
             drop(current);
             self.wake.notify_one();
         }
+    }
+
+    /// Regras de exclusão por padrão (`IgnoreRules`).
+    pub fn with_ignore_rules(self, patterns: Vec<String>) -> FolderSync {
+        *self.ignore_rules.lock().unwrap() = IgnoreRules::new(&patterns);
+        self
+    }
+
+    /// Troca as regras de exclusão e acorda o laço para reconciliar.
+    pub fn set_ignore_rules(&self, patterns: Vec<String>) {
+        let next = IgnoreRules::new(&patterns);
+        let mut current = self.ignore_rules.lock().unwrap();
+        if *current != next {
+            *current = next;
+            drop(current);
+            self.wake.notify_one();
+        }
+    }
+
+    fn ignore_rules(&self) -> IgnoreRules {
+        self.ignore_rules.lock().unwrap().clone()
     }
 
     /// As exclusões que valem neste par, como caminhos relativos à raiz dele.
@@ -539,9 +565,13 @@ impl FolderSync {
     async fn view(&self) -> Result<View> {
         let root = self.pair.local.clone();
         let excluded_rels = self.excluded_rel_paths();
-        let locals = tokio::task::spawn_blocking(move || scan(&root, &excluded_rels))
-            .await
-            .map_err(io::Error::other)??;
+        let ignore = self.ignore_rules();
+        let locals = {
+            let ignore = ignore.clone();
+            tokio::task::spawn_blocking(move || scan(&root, &excluded_rels, &ignore))
+                .await
+                .map_err(io::Error::other)??
+        };
         let (mut remotes, mut links) = (BTreeMap::new(), BTreeMap::new());
         for (rel, item) in remote_tree(&self.store, &self.pair.remote_id, self.pair.kind)? {
             match item.kind {
@@ -550,6 +580,24 @@ impl FolderSync {
                 _ => None,
             };
         }
+        let (mut link_bases, mut bases): (BTreeMap<_, _>, BTreeMap<_, _>) = self
+            .store
+            .synced_of(self.pair.id)?
+            .into_iter()
+            .map(|s| (s.rel_path.clone(), s))
+            .partition(|(_, s)| s.md5.as_deref() == Some(LINK_MARK));
+        // O que casa `IgnoreRules` fica fora dos dois lados: nunca é baixado, enviado nem
+        // apagado (as `ExcludedFolders` continuam tendo a precedência delas).
+        let ignored =
+            |rel: &str, is_dir: bool| !self.is_excluded(rel) && ignore.ignored(rel, is_dir);
+        let mut locals = locals;
+        locals.retain(|rel, l| {
+            !links.contains_key(rel) && !link_bases.contains_key(rel) && !ignored(rel, l.is_dir)
+        });
+        remotes.retain(|rel, item| !ignored(rel, item.kind == ItemKind::Folder));
+        links.retain(|rel, _| !ignored(rel, false));
+        bases.retain(|rel, b| !ignored(rel, b.is_dir));
+        link_bases.retain(|rel, _| !ignored(rel, false));
         let root = (String::new(), self.pair.remote_id.0.clone());
         let dirs = remotes
             .iter()
@@ -557,14 +605,6 @@ impl FolderSync {
             .map(|(rel, item)| (rel.clone(), item.id.0.clone()))
             .chain([root])
             .collect();
-        let (link_bases, bases): (BTreeMap<_, _>, BTreeMap<_, _>) = self
-            .store
-            .synced_of(self.pair.id)?
-            .into_iter()
-            .map(|s| (s.rel_path.clone(), s))
-            .partition(|(_, s)| s.md5.as_deref() == Some(LINK_MARK));
-        let mut locals = locals;
-        locals.retain(|rel, _| !links.contains_key(rel) && !link_bases.contains_key(rel));
         Ok(View {
             locals,
             remotes,
@@ -1332,7 +1372,11 @@ impl SessionSlot for KvSession<'_> {
 
 /// Arquivos e pastas sob `root` (sem atalhos simbólicos nem arquivos especiais), pelo caminho
 /// relativo. Uma pasta ilegível falha a varredura: ausente, ela iria para a lixeira do Drive.
-fn scan(root: &Path, excluded_rels: &[String]) -> io::Result<BTreeMap<String, Local>> {
+fn scan(
+    root: &Path,
+    excluded_rels: &[String],
+    ignore: &IgnoreRules,
+) -> io::Result<BTreeMap<String, Local>> {
     let mut out = BTreeMap::new();
     let walker = walkdir::WalkDir::new(root)
         .min_depth(1)
@@ -1342,7 +1386,8 @@ fn scan(root: &Path, excluded_rels: &[String]) -> io::Result<BTreeMap<String, Lo
                 return false;
             }
             if let Some(rel) = e.path().strip_prefix(root).ok().and_then(Path::to_str)
-                && excluded_rels.iter().any(|ex| inside(rel, ex))
+                && (excluded_rels.iter().any(|ex| inside(rel, ex))
+                    || ignore.ignored(rel, e.file_type().is_dir()))
             {
                 return false;
             }
@@ -2327,6 +2372,106 @@ mod tests {
         assert_eq!(sync.state().unwrap(), gdl_store::folders::PairState::Active);
         assert!(w.fake.find_live("excluir").is_empty());
         assert!(w.local.join("excluir/f0.txt").exists());
+    }
+
+    #[tokio::test]
+    async fn ignore_rules_skip_both_sides_without_deleting_anything() {
+        let w = World::new().await;
+        let cache = w.fake.add_folder(&w.folder, "cache");
+        w.fake
+            .add_file(&cache, "data.bin", b"remoto-cache".to_vec());
+        w.fake
+            .add_file(&w.folder, "remoto.tmp", b"nao-baixar".to_vec());
+        w.fake.add_file(&w.folder, "manter.txt", b"baixar".to_vec());
+        w.write("manter-local.txt", b"subir");
+        w.write("nota.tmp", b"nao-subir");
+        w.write("guardar.tmp", b"subir-mesmo-assim");
+        w.write("build/out.o", b"artefato");
+        w.write("logs/antigo/a.log", b"log");
+
+        let patterns = ["*.tmp", "build/", "cache/", "logs/", "!guardar.tmp"]
+            .into_iter()
+            .map(str::to_owned)
+            .collect();
+        let sync = w.sync_with(8).with_ignore_rules(patterns);
+        w.refresh().await;
+        let report = sync.reconcile().await.unwrap();
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+
+        assert!(w.fake.find_live("nota.tmp").is_empty());
+        assert!(w.fake.find_live("out.o").is_empty());
+        assert!(w.fake.find_live("a.log").is_empty());
+        assert_eq!(w.fake.find_live("guardar.tmp").len(), 1);
+        assert_eq!(
+            w.local_names(),
+            vec![
+                "build".to_string(),
+                "guardar.tmp".to_string(),
+                "logs".to_string(),
+                "manter-local.txt".to_string(),
+                "manter.txt".to_string(),
+                "nota.tmp".to_string(),
+            ]
+        );
+        // O que foi ignorado continua no computador e no Drive, sem cópia do outro lado.
+        assert_eq!(w.read("build/out.o"), b"artefato");
+        assert!(w.local.join("logs/antigo/a.log").exists());
+        assert_eq!(w.read("manter.txt"), b"baixar");
+        assert!(!w.local.join("remoto.tmp").exists());
+        assert!(!w.local.join("cache/data.bin").exists());
+        assert_eq!(w.fake.find_live("cache").len(), 1);
+        assert_eq!(w.fake.find_live("data.bin").len(), 1);
+    }
+
+    #[tokio::test]
+    async fn adding_an_ignore_rule_keeps_what_was_synced_and_removing_it_resumes() {
+        let w = World::new().await;
+        w.write("viejo.tmp", b"versao 1");
+        w.reconcile().await;
+        let id = w.remote("viejo.tmp");
+        assert_eq!(w.fake.content(&id), b"versao 1");
+
+        // A regra chega depois: o arquivo que já estava dos dois lados não some nem muda.
+        w.write("viejo.tmp", b"versao 2 local");
+        let ignored = w.sync_with(8).with_ignore_rules(vec!["*.tmp".into()]);
+        w.refresh().await;
+        let report = ignored.reconcile().await.unwrap();
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert_eq!(w.fake.content(&id), b"versao 1", "não sobe ignorado");
+        assert_eq!(w.read("viejo.tmp"), b"versao 2 local");
+        assert_eq!(
+            w.store.synced_of(w.pair.id).unwrap().len(),
+            1,
+            "a base continua guardada para quando a regra sair"
+        );
+        assert_eq!(w.fake.find_live("viejo.tmp"), vec![id.clone()]);
+
+        // Sem a regra, a edição local guardada segue para o Drive.
+        w.refresh().await;
+        let report = w.sync_with(8).reconcile().await.unwrap();
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert_eq!(w.fake.content(&id), b"versao 2 local");
+    }
+
+    #[tokio::test]
+    async fn ignore_rules_also_keep_mirror_files_remote() {
+        let w = World::mirror().await;
+        let root = w.fake.root_id();
+        let cache = w.fake.add_folder(&root, "cache");
+        w.fake.add_file(&cache, "data.bin", b"cache".to_vec());
+        w.fake.add_file(&root, "manter.txt", b"ok".to_vec());
+        w.fake.add_folder(&root, "node_modules");
+
+        let sync = w
+            .sync_with(8)
+            .with_ignore_rules(vec!["cache/".into(), "node_modules/".into()]);
+        w.refresh().await;
+        let report = sync.reconcile().await.unwrap();
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert_eq!(w.read("manter.txt"), b"ok");
+        assert!(!w.local.join("cache").exists());
+        assert!(!w.local.join("node_modules").exists());
+        assert_eq!(w.fake.find_live("data.bin").len(), 1);
     }
 
     #[tokio::test]
