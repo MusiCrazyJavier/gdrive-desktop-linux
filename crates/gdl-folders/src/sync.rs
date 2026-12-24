@@ -1594,6 +1594,23 @@ mod tests {
             }
         }
 
+        /// Uma pasta só de descida (`DownloadOnly`) ligada à pasta "Pasta".
+        async fn download_only() -> World {
+            let mut w = World::new().await;
+            w.store.remove_pair(w.pair.id).unwrap();
+            let id = w
+                .store
+                .add_pair(
+                    &w.local,
+                    &ItemId(w.folder.clone()),
+                    PairKind::Folder,
+                    Direction::DownloadOnly,
+                )
+                .unwrap();
+            w.pair = w.store.pair(id).unwrap().unwrap();
+            w
+        }
+
         /// Um backup só de subida (o modo `UploadOnly`) ligado à pasta "Pasta".
         async fn upload_only() -> World {
             let mut w = World::new().await;
@@ -2472,6 +2489,68 @@ mod tests {
         assert!(!w.local.join("cache").exists());
         assert!(!w.local.join("node_modules").exists());
         assert_eq!(w.fake.find_live("data.bin").len(), 1);
+    }
+
+    #[tokio::test]
+    async fn download_only_follows_drive_without_uploading_or_losing_local_work() {
+        let w = World::download_only().await;
+        let remoto = w.fake.add_file(&w.folder, "remoto.txt", b"v1".to_vec());
+        let apagar = w.fake.add_file(&w.folder, "apagar.txt", b"some".to_vec());
+        w.reconcile().await;
+        assert_eq!(w.read("remoto.txt"), b"v1");
+        assert_eq!(w.read("apagar.txt"), b"some");
+
+        // O que muda no Drive desce.
+        w.fake.modify_remote(&remoto, b"v2".to_vec());
+        w.reconcile().await;
+        assert_eq!(w.read("remoto.txt"), b"v2");
+
+        // Edição local não sobe: vira cópia de conflito ao lado e a versão do Drive volta.
+        w.write("remoto.txt", b"editado aqui");
+        w.reconcile().await;
+        assert_eq!(w.read("remoto.txt"), b"v2");
+        let names = w.local_names();
+        assert_eq!(names.len(), 3, "{names:?}");
+        let copia = names
+            .iter()
+            .find(|n| *n != "remoto.txt" && *n != "apagar.txt")
+            .unwrap()
+            .clone();
+        assert_eq!(w.read(&copia), b"editado aqui");
+        assert_eq!(w.fake.content(&remoto), b"v2");
+        assert!(
+            w.fake.find_live(&copia).is_empty(),
+            "a cópia local não pode subir"
+        );
+        w.reconcile().await;
+        assert_eq!(w.local_names().len(), 3, "a cópia não se multiplica");
+
+        // Excluir no computador traz de volta.
+        std::fs::remove_file(w.local.join("remoto.txt")).unwrap();
+        w.reconcile().await;
+        assert_eq!(w.read("remoto.txt"), b"v2");
+
+        // Arquivo novo só no computador fica local, sem subir.
+        w.write("so-local.txt", b"meu");
+        w.reconcile().await;
+        assert_eq!(w.read("so-local.txt"), b"meu");
+        assert!(w.fake.find_live("so-local.txt").is_empty());
+
+        // Editado aqui e apagado no Drive: a edição fica no computador, sem subir.
+        w.write("remoto.txt", b"edicao antes de apagar");
+        w.fake.trash_remote(&remoto);
+        w.reconcile().await;
+        assert_eq!(w.read("remoto.txt"), b"edicao antes de apagar");
+        assert!(w.fake.find_live("remoto.txt").is_empty());
+
+        // Apagado no Drive sem edição local vai para a lixeira do sistema.
+        w.fake.trash_remote(&apagar);
+        w.reconcile().await;
+        assert!(!w.local.join("apagar.txt").exists());
+        assert_eq!(
+            std::fs::read(w.trash_dir.join("files/apagar.txt")).unwrap(),
+            b"some"
+        );
     }
 
     #[tokio::test]

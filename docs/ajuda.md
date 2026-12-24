@@ -136,7 +136,25 @@ agrega la regla, se queda como está hasta que la regla se quite. Un `/` al inic
 ancla el patrón a la raíz de la carpeta; sin `/` vale para cualquier profundidad; `*`, `?`,
 `[abc]`, `**`, `!` y `#` funcionan como en git.
 
-## Menú contextual
+## Sincronización selectiva y en un solo sentido
+
+Al agregar una carpeta en **Preferencias › Mi computadora**, además de la carpeta local se puede
+elegir el destino en Drive —**Computadoras (respaldo)** o cualquier otra carpeta de Mi unidad o de
+una unidad compartida— y el sentido de la sincronización: **En ambos sentidos**, **Solo subir
+(respaldo)** o **Solo descargar**.
+
+- **Solo subir:** lo que cambia en el computador sube al Drive; lo que cambia o se borra en el
+  Drive no se baja ni borra la copia local, y borrar en el computador tampoco borra en Drive. Si
+  ambos lados cambiaron, la versión local sube como copia con sufijo de conflicto sin sobrescribir
+  la del Drive.
+- **Solo descargar:** el computador sigue al Drive. Una edición local nunca sube: se conserva como
+  copia con sufijo de conflicto y la versión del Drive vuelve al camino; un archivo borrado en el
+  computador se restaura; un archivo que sale del Drive sin edición local va a la papelera del
+  sistema; si se editó aquí y se borró en Drive, la edición local queda en el computador.
+- Los archivos que solo existen en el lado que no corresponde no se borran: al agregar un par
+  selectivo, lo que ya estaba en la carpeta local o en la carpeta de Drive se conserva.
+
+## Menú contextual## Menú contextual
 
 En los archivos y carpetas de Drive (también en las carpetas sincronizadas locales, fuera de la
 montura), el administrador de archivos gana el submenú **Google Drive**: abrir en el navegador,

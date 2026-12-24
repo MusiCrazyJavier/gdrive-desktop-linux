@@ -135,6 +135,51 @@
   gap: 8px;
 }
 
+.folder-config .choices {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.folder-config .destination-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.folder-config .remote-browser {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 240px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-shape-small);
+}
+
+.folder-config .remote-browser[hidden] {
+  display: none;
+}
+
+.folder-config .remote-folders {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.folder-config .remote-folder {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+
 .preferences .save-footer {
   width: 100%;
   flex: none;

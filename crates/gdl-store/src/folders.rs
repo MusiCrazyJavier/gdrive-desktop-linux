@@ -27,6 +27,8 @@ pub enum Direction {
     TwoWay,
     /// Só do computador para o Drive; nada do Drive volta nem é apagado no computador.
     UploadOnly,
+    /// Só do Drive para o computador; nada do computador sobe nem apaga no Drive.
+    DownloadOnly,
 }
 
 /// Por que um par parou.
@@ -286,17 +288,22 @@ impl PairKind {
 }
 
 impl Direction {
-    fn as_str(self) -> &'static str {
+    pub fn as_str(self) -> &'static str {
         match self {
             Direction::TwoWay => "two-way",
             Direction::UploadOnly => "upload-only",
+            Direction::DownloadOnly => "download-only",
         }
     }
 
-    fn parse(text: &str) -> Option<Direction> {
-        [Direction::TwoWay, Direction::UploadOnly]
-            .into_iter()
-            .find(|d| d.as_str() == text)
+    pub fn parse(text: &str) -> Option<Direction> {
+        [
+            Direction::TwoWay,
+            Direction::UploadOnly,
+            Direction::DownloadOnly,
+        ]
+        .into_iter()
+        .find(|d| d.as_str() == text)
     }
 }
 
@@ -403,6 +410,18 @@ mod tests {
             pin: PinState::None,
             version: 0,
         }
+    }
+
+    #[test]
+    fn directions_round_trip_through_text() {
+        for direction in [
+            Direction::TwoWay,
+            Direction::UploadOnly,
+            Direction::DownloadOnly,
+        ] {
+            assert_eq!(Direction::parse(direction.as_str()), Some(direction));
+        }
+        assert_eq!(Direction::parse("nada"), None);
     }
 
     #[test]

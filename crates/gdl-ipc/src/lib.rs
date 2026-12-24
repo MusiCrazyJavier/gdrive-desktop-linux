@@ -682,6 +682,17 @@ pub trait Service {
     /// `CheckLocalFolder`). Devolve o ID da pasta.
     fn add_local_folder(&self, account: &str, path: &str, merge: bool)
     -> Result<i64, ServiceError>;
+    /// Sincroniza `path` com a pasta do Drive `remote_id` (vazio: "Computadores", usando
+    /// `merge`) no sentido `direction` (`two-way`, `upload-only` ou `download-only`). Devolve o
+    /// ID do par.
+    fn add_sync_folder(
+        &self,
+        account: &str,
+        path: &str,
+        remote_id: &str,
+        direction: &str,
+        merge: bool,
+    ) -> Result<i64, ServiceError>;
     /// Os dispositivos removíveis conectados e os de escolha guardada.
     fn devices(&self) -> Result<Vec<DeviceItem>, ServiceError>;
     /// Faz backup do dispositivo conectado `id` em "Computadores/<este computador>/<rótulo>"

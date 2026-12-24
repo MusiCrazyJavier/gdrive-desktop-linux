@@ -331,6 +331,19 @@ impl Service {
         self.daemon.add_local_folder(account, path, merge).await
     }
 
+    async fn add_sync_folder(
+        &self,
+        account: &str,
+        path: &str,
+        remote_id: &str,
+        direction: &str,
+        merge: bool,
+    ) -> Result<i64, ServiceError> {
+        self.daemon
+            .add_sync_folder(account, path, remote_id, direction, merge)
+            .await
+    }
+
     async fn remove_local_folder(&self, account: &str, id: i64) -> Result<(), ServiceError> {
         self.daemon.remove_local_folder(account, id).await
     }
