@@ -1366,6 +1366,63 @@ async fn connected_folders_view_lists_the_pairs() {
 /// (o mesmo do Dolphin).
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "precisa do scripts/e2e.sh"]
+async fn computer_tab_syncs_a_chosen_drive_folder_one_way() {
+    let service = service().await;
+    let dir = computer_folder("Seletiva");
+    let path = dir.display().to_string();
+    let session = Session::open(&format!("preferences:folder:{path}")).await;
+    session
+        .wait_text(".dialog .folder-summary", "1 arquivo")
+        .await;
+
+    // Escolhe a pasta "Documentos" do Drive pelo navegador do configurador.
+    session
+        .click("input[name='sync-destination'][value='chosen']")
+        .await;
+    session.click(".pick-destination").await;
+    session.wait_text(".remote-browser", "Meu Drive").await;
+    session.click(".remote-browser .remote-folder").await;
+    session.wait_text(".remote-browser", "Documentos").await;
+    let clicked = session
+        .eval(
+            "const b = [...document.querySelectorAll('.remote-browser .remote-folder')] \
+             .find((x) => x.textContent.includes('Documentos')); if (b) b.click(); return !!b",
+        )
+        .await;
+    assert_eq!(clicked, json!(true));
+    session.wait_text(".remote-browser", "Documentos").await;
+    session.click(".remote-use").await;
+    session.wait_text(".chosen-destination", "Documentos").await;
+    session
+        .click("input[name='sync-direction'][value='download-only']")
+        .await;
+    session.click(".dialog .filled").await;
+    session.wait_text(".toast", "está sendo sincronizada").await;
+    let added = until("a pasta seletiva sincronizando", async || {
+        let folders = service.local_folders().await.unwrap();
+        folders.into_iter().find(|f| f.path == path)
+    })
+    .await;
+    until("relatório.pdf baixado do Drive", async || {
+        std::fs::read(dir.join("relatório.pdf")).ok().map(|_| ())
+    })
+    .await;
+    // O arquivo que só existe no computador não sobe no sentido de descida.
+    let local_only = dir.join("so-local.txt");
+    std::fs::write(&local_only, b"fica aqui").unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    let found = service.search("", "so-local.txt").await.unwrap();
+    service.remove_local_folder("", added.id).await.unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+
+    assert!(
+        found.iter().all(|item| item.name != "so-local.txt"),
+        "não podia subir: {found:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "precisa do scripts/e2e.sh"]
 async fn computer_tab_adds_and_stops_a_folder() {
     let service = service().await;
     let dir = computer_folder("Documentos");

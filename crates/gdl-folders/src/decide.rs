@@ -57,6 +57,7 @@ pub fn decide(local: &Side, remote: &Side, base: Option<&Base>, direction: Direc
     match direction {
         Direction::TwoWay => action,
         Direction::UploadOnly => backup(action, local, base),
+        Direction::DownloadOnly => download_only(action, remote, base),
     }
 }
 
@@ -99,6 +100,27 @@ fn backup(action: Action, local: &Side, base: Option<&Base>) -> Action {
         TrashRemote => ForgetBase,
         TrashLocal => send(local),
         Conflict => UploadAsConflict,
+        other => other,
+    }
+}
+
+/// O download puro só traz o Drive: edição local nunca sobe (vira cópia de conflito ao lado e a
+/// versão do Drive volta), exclusão local é refeita, e o que sai do Drive vai para a lixeira do
+/// sistema. Se o arquivo local mudou e o do Drive sumiu, a edição fica no computador em vez de
+/// ser apagada.
+fn download_only(action: Action, remote: &Side, base: Option<&Base>) -> Action {
+    use Action::*;
+    match action {
+        Upload if base.is_some() => {
+            if matches!(remote, Side::Absent) {
+                ForgetBase
+            } else {
+                Conflict
+            }
+        }
+        Upload | CreateRemoteDir => Nothing,
+        UploadAsConflict => Conflict,
+        TrashRemote => Download,
         other => other,
     }
 }
@@ -324,6 +346,45 @@ mod tests {
         );
     }
 
+    #[test]
+    fn download_only_only_comes_down_and_preserves_local_edits_aside() {
+        let b = &base("a");
+        let none = &Side::Absent;
+        let down = |l: &Side, r: &Side, base| decide(l, r, base, Direction::DownloadOnly);
+        assert_eq!(down(none, &file("a"), None), Download);
+        assert_eq!(down(&Side::Dir, none, None), Nothing);
+        assert_eq!(down(&file("a"), none, None), Nothing, "extra local fica");
+        assert_eq!(down(none, &Side::Dir, None), CreateLocalDir);
+        assert_eq!(
+            down(&file("b"), &file("a"), Some(b)),
+            Conflict,
+            "edição local vira cópia de conflito e a do Drive volta"
+        );
+        assert_eq!(
+            down(&file("b"), &file("c"), Some(b)),
+            Conflict,
+            "os dois mudaram: vale o Drive, sem perder a cópia local"
+        );
+        assert_eq!(
+            down(none, &file("a"), Some(b)),
+            Download,
+            "excluir no computador traz de volta"
+        );
+        assert_eq!(
+            down(&file("a"), none, Some(b)),
+            TrashLocal,
+            "excluir no Drive manda a cópia local para a lixeira"
+        );
+        assert_eq!(
+            down(&file("b"), none, Some(b)),
+            ForgetBase,
+            "editado aqui e apagado no Drive: a edição local fica"
+        );
+        assert_eq!(down(&file("a"), &file("a"), Some(b)), Nothing);
+        assert_eq!(down(&file("a"), none, None), Nothing);
+        assert_eq!(down(&file("a"), none, None), Nothing);
+    }
+
     /// O que existiu em algum lado continua existindo em algum lugar depois da ação: nos
     /// lados, na lixeira do Drive ou na do sistema.
     #[test]
@@ -333,7 +394,11 @@ mod tests {
         sides.extend(contents.map(file));
         let mut bases = vec![None, Some(dir_base())];
         bases.extend(contents.map(|c| Some(base(c))));
-        for direction in [Direction::TwoWay, Direction::UploadOnly] {
+        for direction in [
+            Direction::TwoWay,
+            Direction::UploadOnly,
+            Direction::DownloadOnly,
+        ] {
             for local in &sides {
                 for remote in &sides {
                     for b in &bases {

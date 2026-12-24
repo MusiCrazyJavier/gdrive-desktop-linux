@@ -3899,6 +3899,81 @@ async fn ignore_rules_preference_is_saved_as_a_list_without_restart() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn add_sync_folder_uses_the_chosen_drive_folder_and_one_way_direction() {
+    let h = Harness::new().await;
+    let root = h.fake.root_id();
+    let remote = h.fake.add_folder(&root, "Seletiva");
+    h.fake.add_file(&remote, "remoto.txt", b"do Drive".to_vec());
+    h.logged_in().await;
+
+    let local = local_folder(&h, "Baixada");
+    std::fs::write(local.join("so-local.txt"), b"fica aqui").unwrap();
+    let path = local.to_str().unwrap();
+    let id = h
+        .proxy
+        .add_sync_folder("", path, &remote, "download-only", false)
+        .await
+        .unwrap();
+    wait_until("remoto.txt baixado", || {
+        std::fs::read(local.join("remoto.txt")).is_ok_and(|c| c == b"do Drive")
+    })
+    .await;
+    assert!(local.join("so-local.txt").is_file());
+    assert!(
+        h.fake.find_live("so-local.txt").is_empty(),
+        "só descida não sobe nada"
+    );
+    assert_eq!(
+        h.proxy
+            .local_folders()
+            .await
+            .unwrap()
+            .iter()
+            .map(|f| (f.id, f.path.as_str()))
+            .collect::<Vec<_>>(),
+        [(id, path)]
+    );
+
+    // Destinos inválidos e repetidos são recusados com motivo próprio.
+    let out = local_folder(&h, "Outra");
+    let err = h
+        .proxy
+        .add_sync_folder("", out.to_str().unwrap(), &remote, "two-way", false)
+        .await
+        .unwrap_err();
+    assert_eq!(err.short_name(), "Refused");
+    assert!(
+        matches!(&err, ServiceError::Refused(r) if r == "remote-paired"),
+        "{err:?}"
+    );
+    let err = h
+        .proxy
+        .add_sync_folder("", out.to_str().unwrap(), "nao-existe", "two-way", false)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&err, ServiceError::Refused(r) if r == "remote-missing"),
+        "{err:?}"
+    );
+    let err = h
+        .proxy
+        .add_sync_folder("", out.to_str().unwrap(), &root, "two-way", false)
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(&err, ServiceError::Refused(r) if r == "remote-root"),
+        "{err:?}"
+    );
+    let err = h
+        .proxy
+        .add_sync_folder("", out.to_str().unwrap(), &remote, "nada", false)
+        .await
+        .unwrap_err();
+    assert_eq!(err.short_name(), "InvalidArgs");
+    h.proxy.remove_local_folder("", id).await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn deleted_folders_leave_connected_and_excluded_lists() {
     let h = Harness::new().await;
     h.logged_in().await;

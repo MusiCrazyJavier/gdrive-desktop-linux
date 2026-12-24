@@ -240,6 +240,13 @@ impl Bridge {
             "add_local_folder" => {
                 j!(s.add_local_folder(a.account(), a.str("path")?, a.bool("merge")?))
             }
+            "add_sync_folder" => j!(s.add_sync_folder(
+                a.account(),
+                a.str("path")?,
+                a.str("remote_id")?,
+                a.str("direction")?,
+                a.bool("merge")?
+            )),
             "remove_local_folder" => j!(s.remove_local_folder(a.account(), a.i64("id")?)),
             "relocate_local_folder" => {
                 j!(s.relocate_local_folder(a.account(), a.i64("id")?, a.str("path")?))

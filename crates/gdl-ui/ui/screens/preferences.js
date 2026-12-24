@@ -2,7 +2,7 @@
 // "Alterações pendentes", Cancelar e Salvar (todas as mudanças num `set_preferences` só). Uma
 // chave da política aparece bloqueada. A lógica fica em `preferences/model.js`.
 
-import { attempt, choice, confirmDialog, el, icon, saveFooter, stylesheet, toast, toastError } from '../components.js';
+import { attempt, choice, confirmDialog, crumbs, el, icon, saveFooter, stylesheet, toast, toastError } from '../components.js';
 import { folderItems, refusalToast } from './folder-actions.js';
 import { formatSize } from '../format.js';
 import { screenArg } from '../router.js';
@@ -512,8 +512,9 @@ async function backupDevice(row) {
     .catch(refusalToast(t));
 }
 
-// O configurador da pasta `path`: a conta, o tamanho e a contagem (ou o motivo da recusa), a
-// sincronização com o Drive e, se a pasta já está em "Computadores", se junta com ela.
+// O configurador da pasta `path`: a conta, o tamanho e a contagem (ou o motivo da recusa), o
+// destino no Drive ("Computadores" ou uma pasta escolhida), o sentido da sincronização e, se a
+// pasta já está em "Computadores", se junta com ela.
 async function addFolder(path) {
   const { api, t, locale } = screen.ctx;
   const name = folderName(path);
@@ -523,7 +524,28 @@ async function addFolder(path) {
   const sync = el('input', { type: 'checkbox', class: 'folder-sync', checked: true });
   const merge = el('input', { type: 'checkbox', class: 'folder-merge', checked: true });
   const mergeRow = choice(merge, t('folder-config-merge'));
+  const destComputers = el('input', { type: 'radio', name: 'sync-destination', value: 'computers', checked: true });
+  const destChosen = el('input', { type: 'radio', name: 'sync-destination', value: 'chosen' });
+  const pickRow = el('div', { class: 'destination-pick' },
+    el('button', { type: 'button', class: 'tonal pick-destination' }, t('folder-config-pick-destination')),
+    el('span', { class: 'meta chosen-destination' }, t('folder-config-destination-none')));
+  const chosenText = pickRow.querySelector('.chosen-destination');
+  const remoteBrowser = el('div', { class: 'remote-browser', hidden: true });
+  const directions = [
+    ['two-way', 'direction-two-way'],
+    ['upload-only', 'direction-upload-only'],
+    ['download-only', 'direction-download-only'],
+  ];
+  const directionInputs = directions.map(([value, label], i) =>
+    choice(el('input', { type: 'radio', name: 'sync-direction', value, checked: i === 0 }), t(label)));
   let state = null;
+  let remote = null;
+  let trail = [];
+  const updateReady = () => {
+    mergeRow.hidden = !(state?.askMerge && destComputers.checked);
+    pickRow.hidden = !destChosen.checked;
+    body.dispatchEvent(new Event('input', { bubbles: true }));
+  };
   const check = async () => {
     state = null;
     summary.textContent = '';
@@ -535,28 +557,80 @@ async function addFolder(path) {
       ? t(state.refusal)
       : t('folder-config-summary', { files: state.files, size: formatSize(state.size, locale) });
     summary.classList.toggle('field-error', Boolean(state.refusal));
-    mergeRow.hidden = !state.askMerge;
-    // O diálogo reavalia o Concluído a cada `input`.
-    body.dispatchEvent(new Event('input', { bubbles: true }));
+    updateReady();
   };
-  account.addEventListener('change', check);
+  const folderOf = () => trail.at(-1)?.id ?? '';
+  const drawRemote = (folders) => {
+    const steps = [{ name: t('folder-config-pick-destination') }, ...trail];
+    const list = el('ul', { class: 'list remote-folders' }, ...(folders.length
+      ? folders.map((folder) => el('li', { 'data-folder': folder.id },
+        el('button', {
+          type: 'button', class: 'text remote-folder',
+          onclick: () => { trail = [...trail, { id: folder.id, name: folder.name }]; loadRemote(); },
+        }, icon('folder'), el('span', { class: 'name' }, folder.name),
+        folder.has_children ? icon('chevron_right') : [])))
+      : [el('li', { class: 'empty' }, t('shortcut-no-subfolders'))]));
+    const use = el('button', {
+      type: 'button', class: 'tonal remote-use', disabled: !trail.length,
+      onclick: () => {
+        remote = { id: folderOf(), path: trail.map((step) => step.name).join(' / ') };
+        chosenText.textContent = t('folder-config-selected', { path: remote.path });
+        remoteBrowser.hidden = true;
+        body.dispatchEvent(new Event('input', { bubbles: true }));
+      },
+    }, t('folder-config-use-destination'));
+    remoteBrowser.replaceChildren(
+      el('nav', { class: 'crumbs' }, crumbs(steps, (i) => { trail = trail.slice(0, i); loadRemote(); })),
+      list,
+      el('div', { class: 'row-buttons' }, use));
+  };
+  const loadRemote = async () => {
+    const folders = await api.call('folders', { account: account.value, parent_id: folderOf() }).catch(toastError);
+    if (folders) drawRemote(folders);
+  };
+  pickRow.querySelector('button').addEventListener('click', () => {
+    remoteBrowser.hidden = false;
+    loadRemote();
+  });
+  for (const radio of [destComputers, destChosen]) radio.addEventListener('change', updateReady);
+  account.addEventListener('change', () => {
+    remote = null;
+    trail = [];
+    remoteBrowser.hidden = true;
+    chosenText.textContent = t('folder-config-destination-none');
+    check();
+  });
   const body = el('div', { class: 'folder-config' },
     el('p', { class: 'path' }, path),
     computer.accounts.length > 1 ? el('label', { class: 'field' }, el('span', {}, t('folder-config-account')), account) : [],
     summary,
     choice(sync, t('folder-config-sync')),
+    el('div', { class: 'field' },
+      el('span', {}, t('folder-config-destination')),
+      el('div', { class: 'choices' }, choice(destComputers, t('folder-config-computers')), choice(destChosen, t('folder-config-pick-destination'))),
+      pickRow,
+      remoteBrowser),
+    el('div', { class: 'field' },
+      el('span', {}, t('folder-config-direction')),
+      el('div', { class: 'choices' }, directionInputs)),
     mergeRow);
   const answer = confirmDialog({
     title: t('folder-config-title'),
     body,
     confirm: t('folder-config-done'),
     cancel: t('action-cancel'),
-    ready: () => Boolean(state && !state.refusal && sync.checked),
+    ready: () => Boolean(state && !state.refusal && sync.checked && (destComputers.checked || remote)),
   });
   await check();
   if (!(await answer)) return;
-  const args = { account: account.value, path, merge: state.askMerge && merge.checked };
-  api.call('add_local_folder', args)
+  const args = {
+    account: account.value,
+    path,
+    remote_id: destComputers.checked ? '' : remote.id,
+    direction: (directionInputs.find((option) => option.querySelector('input').checked).querySelector('input')).value,
+    merge: destComputers.checked && state.askMerge && merge.checked,
+  };
+  api.call('add_sync_folder', args)
     .then(() => toast(t('folder-added', { name })))
     .catch(refusalToast(t));
 }

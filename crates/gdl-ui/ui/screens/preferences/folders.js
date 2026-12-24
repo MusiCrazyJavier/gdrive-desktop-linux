@@ -4,7 +4,8 @@
 // Os motivos de recusa que têm texto próprio no `ui.ftl` (`folder-refused-<motivo>`).
 const REFUSALS = new Set([
   'missing', 'unreadable', 'nested', 'contains', 'network', 'folders-disabled', 'mirror-disabled', 'mirror-pending',
-  'devices-disabled',
+  'devices-disabled', 'remote-missing', 'remote-not-folder', 'remote-root', 'remote-read-only',
+  'remote-paired',
 ]);
 
 // A pasta do argumento da janela `folder:<caminho>` (o Dolphin e os avisos abrem assim), ou `null`.

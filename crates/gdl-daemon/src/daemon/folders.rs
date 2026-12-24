@@ -13,7 +13,7 @@ use gdl_folders::sync::{Failure, FolderSync, Links};
 use gdl_folders::trash::Trash;
 use gdl_ipc::{FolderCheck, LocalFolder, ServiceError};
 use gdl_store::folders::{Direction, Pair, PairKind, PairState, StopReason};
-use gdl_store::{Item, ItemId};
+use gdl_store::{Inode, Item, ItemId, ItemKind};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 
@@ -538,6 +538,74 @@ impl Daemon {
             .map_err(failed)?;
         self.restart_folder(&account, id).await?;
         Ok(id)
+    }
+
+    /// Sincroniza `path` com `remote_id` (vazio: "Computadores", com `merge`) no sentido dado.
+    /// Um destino escolhido no Drive precisa ser uma pasta viva, editável nos sentidos que
+    /// sobem, e não pode já estar sincronizado por outro par desta conta.
+    pub async fn add_sync_folder(
+        self: &Arc<Self>,
+        account: &str,
+        path: &str,
+        remote_id: &str,
+        direction: &str,
+        merge: bool,
+    ) -> Result<i64, ServiceError> {
+        self.folders_refused()?;
+        let direction = Direction::parse(direction)
+            .ok_or_else(|| ServiceError::InvalidArgs("direction".into()))?;
+        let account = self.folder_account(account).await?;
+        let engine = &account.engine;
+        let local = self.validated(path, None).await?;
+        let remote = if remote_id.is_empty() {
+            match self.existing_folder(engine, &local).await? {
+                Some(id) if merge => id,
+                _ => self.new_computer_folder(engine, &file_name(&local)).await?,
+            }
+        } else {
+            self.destination_folder(engine, remote_id, direction)?
+        };
+        if engine
+            .store()
+            .pairs()
+            .map_err(failed)?
+            .iter()
+            .any(|p| p.kind == PairKind::Folder && p.remote_id.0 == remote)
+        {
+            return Err(ServiceError::Refused("remote-paired".into()));
+        }
+        let id = engine
+            .store()
+            .add_pair(&local, &ItemId(remote), PairKind::Folder, direction)
+            .map_err(failed)?;
+        self.restart_folder(&account, id).await?;
+        Ok(id)
+    }
+
+    /// Confere a pasta escolhida no Drive para um par seletivo.
+    fn destination_folder(
+        &self,
+        engine: &Arc<Engine>,
+        remote_id: &str,
+        direction: Direction,
+    ) -> Result<String, ServiceError> {
+        let store = engine.store();
+        let id = ItemId(remote_id.to_string());
+        let item = store
+            .get(&id)
+            .map_err(failed)?
+            .filter(|i| !i.trashed)
+            .ok_or_else(|| ServiceError::Refused("remote-missing".into()))?;
+        if item.kind != ItemKind::Folder {
+            return Err(ServiceError::Refused("remote-not-folder".into()));
+        }
+        if store.by_inode(Inode::ROOT).map_err(failed)?.map(|i| i.id) == Some(id.clone()) {
+            return Err(ServiceError::Refused("remote-root".into()));
+        }
+        if !item.can_edit && direction != Direction::DownloadOnly {
+            return Err(ServiceError::Refused("remote-read-only".into()));
+        }
+        Ok(item.id.0)
     }
 
     /// Uma pasta nova em "Computadores/<este computador>", chamada `name` (ou `name (2)`…).
