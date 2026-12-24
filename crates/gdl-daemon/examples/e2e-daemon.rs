@@ -170,6 +170,7 @@ async fn main() -> Result<(), Error> {
         // Fora das imagens não há versão nova; com ela, o instalador daqui recusa.
         install_kind: InstallKind::Rpm,
         installer: Arc::new(NoInstaller),
+        headless: false,
     })?;
     let conn = zbus::connection::Builder::session()
         .serve_at(OBJECT_PATH, Service::new(daemon.clone()))

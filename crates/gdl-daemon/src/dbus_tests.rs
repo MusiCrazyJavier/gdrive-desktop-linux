@@ -3965,6 +3965,44 @@ async fn docs_conversion_preference_applies_live_to_running_folders() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn headless_account_syncs_folders_without_mounting() {
+    let h = Harness::headless().await;
+    let root = h.fake.root_id();
+    let remote = h.fake.add_folder(&root, "Remota");
+    h.fake.add_file(&remote, "remoto.txt", b"do Drive".to_vec());
+    h.logged_in().await;
+
+    let status = h.proxy.status("").await.unwrap();
+    assert_eq!(status.account, h.fake.email());
+    assert!(
+        !std::path::Path::new(&status.mount_point).exists(),
+        "modo headless não monta FUSE: {}",
+        status.mount_point
+    );
+    // A Réplica (que depende da montagem/FUSE) é recusada no modo headless.
+    let err = h.proxy.mirror_check("", "/tmp/espelho-headless").await;
+    assert!(matches!(err, Ok(ref m) if !m.refusal.is_empty()), "{err:?}");
+
+    let docs = local_folder(&h, "Documentos");
+    h.proxy
+        .add_sync_folder("", docs.to_str().unwrap(), &remote, "download-only", false)
+        .await
+        .unwrap();
+    wait_until("arquivo baixado sem FUSE", || {
+        std::fs::read(docs.join("remoto.txt")).is_ok_and(|b| b == b"do Drive")
+    })
+    .await;
+    let folders = h.proxy.local_folders().await.unwrap();
+    assert_eq!(folders.len(), 1);
+    assert_eq!(folders[0].direction, "download-only");
+    h.proxy
+        .remove_local_folder(&folders[0].account, folders[0].id)
+        .await
+        .unwrap();
+    assert!(h.proxy.local_folders().await.unwrap().is_empty());
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cloud_browser_lists_navigates_creates_and_trashes() {
     let h = Harness::new().await;
     let root = h.fake.root_id();

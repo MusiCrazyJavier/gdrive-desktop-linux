@@ -342,7 +342,7 @@ impl Daemon {
                 // Com a política, os pares ficam guardados mas não rodam.
                 let allowed = |kind| match kind {
                     PairKind::Folder => self.folders_refused().is_ok(),
-                    PairKind::Mirror => self.mirror_refused().is_ok(),
+                    PairKind::Mirror => !self.config.headless && self.mirror_refused().is_ok(),
                     PairKind::Device => false,
                 };
                 for pair in pairs.into_iter().filter(|p| allowed(p.kind)) {

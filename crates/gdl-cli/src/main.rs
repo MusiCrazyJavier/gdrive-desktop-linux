@@ -95,6 +95,41 @@ enum Command {
         #[arg(long)]
         yes: bool,
     },
+    /// Lista as pastas sincronizadas do computador (uma por linha: conta, id, sentido, estado, exclusões e caminho).
+    Folders,
+    /// Adiciona uma pasta do computador à sincronização (para `remote_id` ou "Computadores").
+    AddFolder {
+        path: PathBuf,
+        /// Pasta do Drive de destino (vazio: "Computadores").
+        #[arg(long, default_value = "")]
+        remote_id: String,
+        /// `two-way`, `upload-only` ou `download-only`.
+        #[arg(long, default_value = "two-way")]
+        direction: String,
+        /// Junta com a pasta de mesmo nome que já exista no destino.
+        #[arg(long)]
+        merge: bool,
+        #[command(flatten)]
+        account: AccountArg,
+    },
+    /// Para de sincronizar a pasta do computador `id`.
+    RemoveFolder {
+        id: i64,
+        #[command(flatten)]
+        account: AccountArg,
+    },
+    /// Muda o sentido da pasta do computador `id`.
+    SetFolderDirection {
+        id: i64,
+        /// `two-way`, `upload-only` ou `download-only`.
+        direction: String,
+        #[command(flatten)]
+        account: AccountArg,
+    },
+    /// Lista as preferências (chave, valor em JSON e se são da política).
+    Preferences,
+    /// Altera uma preferência pelo nome (valor em JSON; `null` apaga).
+    SetPreference { key: String, value: String },
 }
 
 #[derive(clap::Args)]
@@ -216,6 +251,64 @@ async fn service(command: Command, i18n: &I18n) -> Res {
             menu_action(&conn, &proxy, &action, &paths, i18n).await
         }
         Command::Uninstall { purge, yes } => uninstall(&proxy, purge, yes, i18n).await,
+        Command::Folders => {
+            for folder in proxy.local_folders().await? {
+                println!(
+                    "{}\t{}\t{}\t{}\t{}\t{}",
+                    folder.account,
+                    folder.id,
+                    folder.direction,
+                    folder.state,
+                    folder.deletes,
+                    folder.path
+                );
+            }
+            Ok(())
+        }
+        Command::AddFolder {
+            path,
+            remote_id,
+            direction,
+            merge,
+            account,
+        } => {
+            let id = proxy
+                .add_sync_folder(
+                    &account.account,
+                    &absolute(&path)?,
+                    &remote_id,
+                    &direction,
+                    merge,
+                )
+                .await?;
+            println!("{id}");
+            Ok(())
+        }
+        Command::RemoveFolder { id, account } => {
+            proxy.remove_local_folder(&account.account, id).await
+        }
+        Command::SetFolderDirection {
+            id,
+            direction,
+            account,
+        } => {
+            proxy
+                .set_folder_direction(&account.account, id, &direction)
+                .await
+        }
+        Command::Preferences => {
+            for pref in proxy.preferences().await? {
+                println!("{}\t{}\t{}", pref.key, pref.value, pref.managed);
+            }
+            Ok(())
+        }
+        Command::SetPreference { key, value } => {
+            let restart = proxy.set_preferences(&[(&key, &value)]).await?;
+            if restart {
+                println!("restart-needed");
+            }
+            Ok(())
+        }
         Command::OpenPointer { .. } => unreachable!("tratado sem o serviço"),
     }
 }
@@ -433,5 +526,44 @@ mod tests {
     #[test]
     fn login_takes_the_users_client_id() {
         assert!(Cli::try_parse_from(["gdrive-desktop-linux", "login", "--client-id", "x"]).is_ok());
+    }
+
+    #[test]
+    fn headless_commands_parse() {
+        assert!(
+            Cli::try_parse_from([
+                "gdrive-desktop-linux",
+                "add-folder",
+                "/srv/dados",
+                "--direction",
+                "upload-only",
+                "--remote-id",
+                "abc",
+                "--account",
+                "a@b.c",
+            ])
+            .is_ok()
+        );
+        assert!(Cli::try_parse_from(["gdrive-desktop-linux", "folders"]).is_ok());
+        assert!(Cli::try_parse_from(["gdrive-desktop-linux", "remove-folder", "4"]).is_ok());
+        assert!(
+            Cli::try_parse_from([
+                "gdrive-desktop-linux",
+                "set-folder-direction",
+                "4",
+                "download-only",
+            ])
+            .is_ok()
+        );
+        assert!(
+            Cli::try_parse_from([
+                "gdrive-desktop-linux",
+                "set-preference",
+                "DocsConversion",
+                "\"office\"",
+            ])
+            .is_ok()
+        );
+        assert!(Cli::try_parse_from(["gdrive-desktop-linux", "preferences"]).is_ok());
     }
 }

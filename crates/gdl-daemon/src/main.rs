@@ -10,7 +10,7 @@ use gdl_daemon::daemon::Exit;
 use gdl_daemon::{Api, Config, Daemon, Service, logging};
 use gdl_drive::client::Backoff;
 use gdl_drive::oauth::OAuthEndpoints;
-use gdl_drive::token_store::SecretServiceStore;
+use gdl_drive::token_store::{FileTokenStore, SecretServiceStore, TokenStore};
 use gdl_engine::engine::Intervals;
 use gdl_ipc::launcher::Launcher;
 use gdl_ipc::{BUS_NAME, OBJECT_PATH};
@@ -27,34 +27,48 @@ gerenciadores de arquivos pelo D-Bus. Normalmente é iniciado pelo systemd ou pe
 se já estiver rodando, outra cópia sai sem fazer nada.
 
 Opções:
-  -h, --help     mostra esta ajuda e sai
-  -V, --version  mostra a versão e sai
+  -h, --help      mostra esta ajuda e sai
+  -V, --version   mostra a versão e sai
+      --headless  modo servidor: sem montagem FUSE, integrações de área de trabalho nem
+                  atualização automática; usa credenciais em arquivo e sincroniza só as
+                  pastas do computador (também vale com GDL_HEADLESS=1)
 "
     )
 }
 
+/// O modo headless está ligado pela variável `GDL_HEADLESS` (1/true/yes) ou por `--headless`.
+fn headless_env() -> bool {
+    std::env::var("GDL_HEADLESS").is_ok_and(|v| {
+        !v.is_empty() && !matches!(v.to_ascii_lowercase().as_str(), "0" | "false" | "no")
+    })
+}
+
 fn main() -> ExitCode {
     gdl_common::crash::install(DAEMON);
+    let mut headless = headless_env();
     // Antes de tudo: as opções só respondem, sem tocar no barramento nem na conta.
-    match std::env::args().nth(1).as_deref() {
-        None => serve(),
-        Some("-V" | "--version") => {
-            println!("{} {}", DAEMON, env!("CARGO_PKG_VERSION"));
-            ExitCode::SUCCESS
-        }
-        Some("-h" | "--help") => {
-            print!("{}", help());
-            ExitCode::SUCCESS
-        }
-        Some(other) => {
-            eprintln!("{}: opção desconhecida: {other}\n\n{}", DAEMON, help());
-            ExitCode::from(2)
+    for arg in std::env::args().skip(1) {
+        match arg.as_str() {
+            "--headless" => headless = true,
+            "-V" | "--version" => {
+                println!("{} {}", DAEMON, env!("CARGO_PKG_VERSION"));
+                return ExitCode::SUCCESS;
+            }
+            "-h" | "--help" => {
+                print!("{}", help());
+                return ExitCode::SUCCESS;
+            }
+            other => {
+                eprintln!("{}: opção desconhecida: {other}\n\n{}", DAEMON, help());
+                return ExitCode::from(2);
+            }
         }
     }
+    serve(headless)
 }
 
 #[tokio::main]
-async fn serve() -> ExitCode {
+async fn serve(headless: bool) -> ExitCode {
     // Antes de qualquer atualização trocar o arquivo: é este caminho que volta a rodar.
     gdl_common::paths::startup_exe();
     let state_dir = Paths::from_env().state_dir;
@@ -64,7 +78,7 @@ async fn serve() -> ExitCode {
     }
     // Fora do systemd, `Restart` sobe o serviço de novo aqui mesmo.
     loop {
-        let exit = run(&log).await;
+        let exit = run(&log, headless).await;
         if matches!(exit, Ok(Exit::Restart | Exit::Upgrade))
             && std::env::var_os("INVOCATION_ID").is_some()
         {
@@ -87,7 +101,7 @@ async fn serve() -> ExitCode {
     }
 }
 
-async fn run(log: &logging::LogHandle) -> Result<Exit, Box<dyn std::error::Error>> {
+async fn run(log: &logging::LogHandle, headless: bool) -> Result<Exit, Box<dyn std::error::Error>> {
     let home = std::env::var_os("HOME").ok_or("HOME não definido")?;
     let paths = Paths::from_env();
     let lang = i18n::env_lang();
@@ -95,13 +109,20 @@ async fn run(log: &logging::LogHandle) -> Result<Exit, Box<dyn std::error::Error
     if let Err(e) = i18n::ensure_effective_locale(&paths, &lang).await {
         tracing::warn!(erro = %e, idioma = %i18n::language(&lang), "não deu para preparar o idioma do sistema");
     }
+    let tokens: Arc<dyn TokenStore> = if headless {
+        Arc::new(FileTokenStore::new(
+            paths.config_dir.join("headless-tokens.json"),
+        ))
+    } else {
+        Arc::new(SecretServiceStore::new().await?)
+    };
     let config = Config {
         paths,
         lang,
         home: home.into(),
         oauth: OAuthEndpoints::google(),
         api: Api::google(),
-        tokens: Arc::new(SecretServiceStore::new().await?),
+        tokens,
         browser: None,
         ui: Launcher::default_program(),
         backoff: Backoff::default(),
@@ -116,6 +137,7 @@ async fn run(log: &logging::LogHandle) -> Result<Exit, Box<dyn std::error::Error
                 .unwrap_or(std::path::Path::new("/")),
         ),
         installer: Arc::new(gdl_daemon::upgrade::install::SystemInstaller),
+        headless,
     };
     let daemon = Daemon::new(config)?;
     daemon.set_log(log.clone());
@@ -131,15 +153,21 @@ async fn run(log: &logging::LogHandle) -> Result<Exit, Box<dyn std::error::Error
         return Ok(Exit::Quit);
     }
     daemon.attach(conn.clone()).await?;
-    daemon.offer_crash_reports().await;
-    daemon.announce_upgrade().await;
-    daemon.watch_releases();
+    if !headless {
+        daemon.offer_crash_reports().await;
+        daemon.announce_upgrade().await;
+        daemon.watch_releases();
+    } else {
+        tracing::info!("modo headless: sem montagem FUSE nem integrações de área de trabalho");
+    }
     // A conexão limitada (NetworkManager) e os dispositivos (UDisks2) vêm do barramento do
     // sistema.
     match zbus::Connection::system().await {
         Ok(system) => {
             daemon.watch_metered(system.clone());
-            daemon.watch_devices(system);
+            if !headless {
+                daemon.watch_devices(system);
+            }
         }
         Err(e) => tracing::info!(
             erro = %e,
@@ -208,5 +236,12 @@ mod tests {
         let unit = format!("{DAEMON}.service");
         let args: Vec<_> = command.get_args().collect();
         assert_eq!(args, ["--user", "--no-block", "restart", unit.as_str()]);
+    }
+
+    #[test]
+    fn help_mentions_headless_and_its_env() {
+        let text = help();
+        assert!(text.contains("--headless"), "{text}");
+        assert!(text.contains("GDL_HEADLESS"), "{text}");
     }
 }

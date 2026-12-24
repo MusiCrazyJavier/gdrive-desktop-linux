@@ -151,6 +151,7 @@ pub(crate) struct Harness {
     pub installer: Arc<FakeInstaller>,
     /// Como o serviço acha que foi instalado (`Config::install_kind`), mantido nos reinícios.
     install_kind: InstallKind,
+    headless: bool,
     pub daemon: Arc<Daemon>,
     pub proxy: ServiceProxy<'static>,
     pub tokens: Arc<MemoryStore>,
@@ -168,15 +169,20 @@ impl Harness {
 
     /// `policy`: conteúdo do `policies.toml` do administrador.
     pub async fn with_policy(policy: &str) -> Harness {
-        Harness::with(policy, InstallKind::Deb).await
+        Harness::with(policy, InstallKind::Deb, false).await
+    }
+
+    /// Serviço em modo headless (sem montagem FUSE): as pastas do computador continuam.
+    pub async fn headless() -> Harness {
+        Harness::with("", InstallKind::Deb, true).await
     }
 
     /// Instalado como `kind` (o padrão dos testes é o `.deb`).
     pub async fn with_install_kind(kind: InstallKind) -> Harness {
-        Harness::with("", kind).await
+        Harness::with("", kind, false).await
     }
 
-    async fn with(policy: &str, install_kind: InstallKind) -> Harness {
+    async fn with(policy: &str, install_kind: InstallKind, headless: bool) -> Harness {
         let fake = FakeDrive::start().await;
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path().join("home");
@@ -185,12 +191,14 @@ impl Harness {
         let notes = Arc::new(Mutex::new(Vec::new()));
         let installer = Arc::new(FakeInstaller::default());
         write_policy(dir.path(), policy);
-        let config = config(&fake, dir.path(), &tokens, &installer, &install_kind);
+        let mut config = config(&fake, dir.path(), &tokens, &installer, &install_kind);
+        config.headless = headless;
         let (daemon, proxy, client, server) = serve(config, &notes).await;
         Harness {
             fake,
             installer,
             install_kind,
+            headless,
             daemon,
             proxy,
             tokens,
@@ -215,17 +223,15 @@ impl Harness {
         if let Some(policy) = policy {
             write_policy(self.dir.path(), policy);
         }
-        let (daemon, proxy, client, server) = serve(
-            config(
-                &self.fake,
-                self.dir.path(),
-                &self.tokens,
-                &self.installer,
-                &self.install_kind,
-            ),
-            &self.notes,
-        )
-        .await;
+        let mut config = config(
+            &self.fake,
+            self.dir.path(),
+            &self.tokens,
+            &self.installer,
+            &self.install_kind,
+        );
+        config.headless = self.headless;
+        let (daemon, proxy, client, server) = serve(config, &self.notes).await;
         (self.daemon, self.proxy) = (daemon, proxy);
         (self.client, self._server) = (client, server);
     }
@@ -521,6 +527,7 @@ fn config(
         },
         install_kind: install_kind.clone(),
         installer: installer.clone(),
+        headless: false,
     }
 }
 

@@ -235,6 +235,36 @@ La navegación por **Mi unidad** y las unidades compartidas habilitadas sale del
 cuenta (funciona también sin conexión para listar y filtrar); crear, eliminar, copiar el vínculo,
 abrir y la lista de **Compartidos conmigo** necesitan conexión con Drive.
 
+## Modo headless (servidor)
+
+Para computadores sem área de trabalho (servidores), o serviço pode rodar com
+`gdrive-desktop-linuxd --headless` (ou `GDL_HEADLESS=1`). Nesse modo:
+
+- **Não monta o FUSE** nem altera Locais do Dolphin, favoritos GTK, Baloo ou ações do COSMIC;
+  também não consulta atualizações nem dispositivos removíveis. A pasta da montagem não é criada;
+  o que sincroniza são as **carpetas do computador** (`Carpetas conectadas`).
+- **Credenciais em arquivo**: sem o chaveiro do sistema (Secret Service), o login fica em
+  `<config_dir>/headless-tokens.json` com permissão `0600`; proteja esse arquivo como uma senha.
+- Continua atendendo pelo D-Bus da sessão (use `systemd --user` ou `dbus-run-session`), então a
+  CLI e o serviço funcionam sem janela nem bandeja. A **Réplica** é recusada nesse modo.
+
+Roteiro típico:
+
+```sh
+gdrive-desktop-linuxd --headless &
+gdrive-desktop-linux login                 # imprime o link para abrir no navegador de outra máquina
+gdrive-desktop-linux add-folder /srv/dados --direction upload-only
+gdrive-desktop-linux folders               # conta, id, sentido, estado, exclusões e caminho
+gdrive-desktop-linux set-folder-direction 1 download-only
+gdrive-desktop-linux set-preference DocsConversion '"office"'
+gdrive-desktop-linux status
+gdrive-desktop-linux remove-folder 1
+```
+
+As regras de exclusão (`IgnoreRules`), pastas excluídas (`ExcludedFolders`), conversão de
+Documentos Google (`DocsConversion`) e demais preferências continuam valendo e podem ser
+alteradas com `set-preference` (valor em JSON) ou editando `preferences.toml`.
+
 ## Menú contextual
 
 En los archivos y carpetas de Drive (también en las carpetas sincronizadas locales, fuera de la
