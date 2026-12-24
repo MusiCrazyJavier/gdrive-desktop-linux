@@ -4,7 +4,7 @@
 
 # gdrive-desktop-linux
 
-![版本](https://img.shields.io/badge/versi%C3%B3n-1.4.27-blue)
+![版本](https://img.shields.io/badge/versi%C3%B3n-1.4.28-blue)
 ![状态](https://img.shields.io/badge/estado-estable-brightgreen)
 ![许可证](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![语言](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)

@@ -1,5 +1,23 @@
 # Novedades
 
+## [1.4.28] - 2026-12-24
+
+### Interfaz
+
+- **Navegador de nube reorganizado**: en la cabecera, el selector de ubicación queda junto a
+  **Navegador de la nube**, compacto y con el mismo estilo redondeado del buscador; el filtro de
+  la carpeta abierta lo sigue con el mismo tamaño. Las migas de pan siguen permitiendo volver a
+  cualquier carpeta anterior.
+- **Menú Nuevo**: los botones separados de creación se sustituyen por un solo botón **Nuevo** que
+  despliega **Documento de Google**, **Hoja de cálculo de Google**, **Presentación de Google** y
+  **Nueva carpeta**.
+- **Creación visible y Recientes**: al crear un Documento, una Hoja de cálculo o una Presentación
+  el elemento se abre en el navegador; la carpeta nueva queda destacada en la lista. Lo creado o
+  abierto se guarda en el apartado **Recientes** al inicio de la vista, persistente por cuenta, y
+  se quita al enviar el elemento a la papelera.
+- **Traducciones y documentación**: las claves nuevas y actualizadas se tradujeron en los 12
+  idiomas; se actualizaron la ayuda, la matriz de paridad, los README y el registro de pruebas.
+
 ## [1.4.27] - 2026-12-24
 
 ### Novedades

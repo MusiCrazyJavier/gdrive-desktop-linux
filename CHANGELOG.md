@@ -5,6 +5,22 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.28] - 2026-12-24
+
+### Interface
+
+- **Navegador de nuvem reorganizado**: no cabeçalho, o seletor de local fica ao lado de
+  **Navegador de nuvem**, compacto e com o mesmo estilo arredondado do buscador; o filtro da pasta
+  aberta vem em seguida, do mesmo tamanho. As migalhas de pão continuam permitindo voltar a
+  qualquer pasta anterior.
+- **Menu Novo**: os botões separados de criação dão lugar a um único botão **Novo**, que abre
+  **Documento Google**, **Planilha Google**, **Apresentação Google** e **Nova pasta**.
+- **Criação visível e Recentes**: ao criar um Documento, uma Planilha ou uma Apresentação, o item
+  abre no navegador; a pasta nova fica destacada na lista. O que é criado ou aberto fica guardado
+  em **Recentes** no início da vista, persistente por conta, e sai ao enviar o item para a lixeira.
+- **Traduções e documentação**: as chaves novas e atualizadas foram traduzidas nos 12 idiomas; a
+  ajuda, a matriz de paridade, os READMEs e o registro de testes foram atualizados.
+
 ## [1.4.27] - 2026-12-24
 
 ### Novidades
