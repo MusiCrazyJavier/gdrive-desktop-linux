@@ -437,6 +437,7 @@ folder-config-destination = Drive 文件夹
 folder-config-computers = 计算机（备份）
 folder-config-pick-destination = 在 Drive 中选择其他文件夹
 folder-config-destination-none = 未选择文件夹
+folder-config-network = 网络文件夹（NAS）：每 6 小时比较一次，不实时监视更改。
 folder-config-selected = 已选文件夹：{ $path }
 folder-config-use-destination = 使用此文件夹
 folder-config-direction = 同步方向

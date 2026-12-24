@@ -137,8 +137,9 @@ La liste complète et détaillée se trouve dans la spécification sous [`docs/`
 - **Sauvegardes de dossiers :** l'API publique ne crée pas la section « Ordinateurs » de Drive. Les
   sauvegardes restent dans `Mi unidad/Computadoras/<nombre-de-la-computadora>/`, et le dossier de
   l'application affiche « Ordinateurs » comme dans l'originale.
-- **Dossiers réseau (NAS) :** ne peuvent pas être synchronisés ; l'application refuse les volumes
-  réseau et FUSE.
+- **Dossiers réseau (NAS) :** peuvent être synchronisés comme les dossiers de l'ordinateur : ils sont
+  comparés toutes les 6 heures (sans inotify) et sont par défaut en mode Téléverser uniquement
+  (sauvegarde) ; le Miroir n'accepte toujours pas les volumes réseau.
 - **« Ajouter au miroir » dans le menu de Dolphin :** n'existe pas, car sous Linux le Miroir porte
   toujours sur tout Mon Drive (pas sur des dossiers choisis).
 - **Raccourci global :** utilise uniquement le portail XDG GlobalShortcuts, que Plasma 6 et

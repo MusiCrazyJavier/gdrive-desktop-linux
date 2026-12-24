@@ -12,7 +12,7 @@ Leyenda: **HECHO**, **PARCIAL** (existe, pero incompleto), **FALTA**.
 | 6.7–6.11 (ventana principal, bandeja, búsqueda, Preferencias, primer uso) | 79 | 0 | 1 |
 | 6.12–6.17 (Dolphin, compartir y versiones, notificaciones, diagnóstico, políticas, MCP) | 72 | 0 | 2 |
 
-Los cuatro elementos en FALTA (NAS, atajo global por KGlobalAccel, "Agregar a la réplica" y
+Los tres elementos en FALTA (atajo global por KGlobalAccel, "Agregar a la réplica" y
 "Preguntar a Gemini" en Dolphin) están en "Diferencias inevitables" en el README.
 
 Los paquetes `.deb` y `.rpm` exigidos por la 1.0 ya salen en cada lanzamiento (`packaging/nfpm.yaml`,
@@ -117,7 +117,7 @@ Leyenda: HECHO, PARCIAL, FALTA. Rutas relativas a `crates/`. Resumen general: ha
 | Prohibir anidar carpetas sincronizadas | HECHO | `gdl-folders/src/guard.rs` (`overlap`, rechazos `nested`/`contains`) |
 | Dispositivos extraíbles mediante UDisks2 (notificación, recordar, ignorados, respaldo único, "quitar de forma segura") | HECHO | `gdl-daemon/src/devices.rs` y `daemon/devices.rs` (`Devices`, `BackupDevice`, `IgnoreDevice`, `ForgetDevice`); el aviso tiene "Hacer respaldo", "Hacer respaldo siempre" e "Ignorar este dispositivo" (`DEVICE_ALWAYS`, `DEVICE_IGNORE`) |
 | `DisableExternalMediaSync` y preferencia "preguntar sobre dispositivos" | HECHO | `devices_refused`, `PromptToBackupDevices` en la pestaña "Mi computadora" |
-| Recursos compartidos de red (NAS), respaldo cada 6 h | FALTA | Los volúmenes de red y FUSE se rechazan (`guard::network_fs`); registrado en "Diferencias inevitables" |
+| Recursos compartidos de red (NAS), respaldo cada 6 h | HECHO | `guard::check_folder` acepta y marca `network`; `FolderSync` compara sin inotify cada `Timing::network` (6 h), con Solo subir por defecto en el configurador; la Réplica sigue rechazando red (`mirror_place`). Pruebas `network_volume_is_accepted_and_flagged` y `network_folder_uses_periodic_compare_without_inotify` |
 | `DisableMirroredMyDrive` y `DisableMirroredFolders` | HECHO | `mirror_refused`, `folders_refused` (pares guardados no se ejecutan con la política) |
 
 ### 6.6 Unidades compartidas, "Compartidos conmigo" y accesos directos

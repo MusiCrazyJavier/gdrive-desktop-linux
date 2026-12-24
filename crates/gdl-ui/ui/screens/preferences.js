@@ -574,8 +574,16 @@ async function addFolder(path) {
     ['upload-only', 'direction-upload-only'],
     ['download-only', 'direction-download-only'],
   ];
-  const directionInputs = directions.map(([value, label], i) =>
-    choice(el('input', { type: 'radio', name: 'sync-direction', value, checked: i === 0 }), t(label)));
+  let directionTouched = false;
+  const directionInputs = directions.map(([value, label], i) => {
+    const input = el('input', { type: 'radio', name: 'sync-direction', value, checked: i === 0 });
+    input.addEventListener('change', () => { directionTouched = true; });
+    return choice(input, t(label));
+  });
+  const directionRadio = (value) => directionInputs
+    .find((option) => option.querySelector('input').value === value)
+    .querySelector('input');
+  const networkNote = el('p', { class: 'meta folder-network-note', hidden: true }, t('folder-config-network'));
   let state = null;
   let remote = null;
   let trail = [];
@@ -595,6 +603,10 @@ async function addFolder(path) {
       ? t(state.refusal)
       : t('folder-config-summary', { files: state.files, size: formatSize(state.size, locale) });
     summary.classList.toggle('field-error', Boolean(state.refusal));
+    networkNote.hidden = !state.network;
+    // Numa pasta de rede (NAS), o padrão é o backup só de subida; o usuário ainda pode trocar.
+    if (state.network && !directionTouched) directionRadio('upload-only').checked = true;
+    if (!state.network && !directionTouched) directionRadio('two-way').checked = true;
     updateReady();
   };
   const folderOf = () => trail.at(-1)?.id ?? '';
@@ -642,6 +654,7 @@ async function addFolder(path) {
     el('p', { class: 'path' }, path),
     computer.accounts.length > 1 ? el('label', { class: 'field' }, el('span', {}, t('folder-config-account')), account) : [],
     summary,
+    networkNote,
     choice(sync, t('folder-config-sync')),
     el('div', { class: 'field' },
       el('span', {}, t('folder-config-destination')),

@@ -135,7 +135,7 @@ La lista completa y detallada está en la especificación en [`docs/`](docs/).
 - **Respaldos de carpetas:** la API pública no crea la sección «Computadoras» de Drive. Los respaldos
   quedan en `Mi unidad/Computadoras/<nombre-de-la-computadora>/`, y la carpeta de la app muestra
   «Computadoras» como en la original.
-- **Carpetas de red (NAS):** no se pueden sincronizar; la app rechaza volúmenes de red y FUSE.
+- **Carpetas de red (NAS):** se pueden sincronizar como carpetas del computador; se comparan cada 6 h (sin inotify) y, por defecto, se propone Solo subir (respaldo). La Réplica sigue sin aceptar volúmenes de red.
 - **«Agregar a la réplica» en el menú de Dolphin:** no existe, porque en Linux la Réplica es siempre
   de Mi unidad completa (no de carpetas elegidas).
 - **Atajo global:** usa solo el portal XDG GlobalShortcuts, que Plasma 6 y GNOME 48 ya implementan;

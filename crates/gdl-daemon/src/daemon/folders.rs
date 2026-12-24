@@ -513,6 +513,7 @@ impl Daemon {
                 size: info.size,
                 files: info.files,
                 exists: self.existing_folder(&engine, &local).await?.is_some(),
+                network: info.network,
             },
             Err(refusal) => FolderCheck {
                 refusal: refusal_text(refusal).into(),

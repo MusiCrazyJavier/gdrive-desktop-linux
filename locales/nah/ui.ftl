@@ -437,6 +437,7 @@ folder-config-destination = Carpeta Drive
 folder-config-computers = Computadoras (respaldo)
 folder-config-pick-destination = Xicpehpena oc ce carpeta itech Drive
 folder-config-destination-none = Amo onca carpeta opehpenaloc
+folder-config-network = Carpeta de red (NAS): se compara cada 6 horas, sin vigilancia de cambios en tiempo real.
 folder-config-selected = Carpeta opehpenaloc: { $path }
 folder-config-use-destination = Xictequipano inin carpeta
 folder-config-direction = Dirección de sincronización

@@ -437,6 +437,7 @@ folder-config-destination = Pasta no Drive
 folder-config-computers = Computadores (backup)
 folder-config-pick-destination = Escolher outra pasta no Drive
 folder-config-destination-none = Nenhuma pasta escolhida
+folder-config-network = Pasta de rede (NAS): é comparada a cada 6 horas, sem vigilância de mudanças em tempo real.
 folder-config-selected = Pasta escolhida: { $path }
 folder-config-use-destination = Usar esta pasta
 folder-config-direction = Sentido da sincronização

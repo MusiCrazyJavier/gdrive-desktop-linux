@@ -451,6 +451,8 @@ pub struct FolderCheck {
     /// O Drive já tem, neste computador, uma pasta com o mesmo nome (reinstalação): a interface
     /// pergunta se junta as duas.
     pub exists: bool,
+    /// A pasta está num volume de rede/FUSE (NAS): comparação periódica, sem inotify.
+    pub network: bool,
 }
 
 /// O que `MirrorCheck` acha de levar o Meu Drive para uma pasta do computador (Espelho).

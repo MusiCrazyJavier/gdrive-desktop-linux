@@ -23,6 +23,8 @@ pub struct Timing {
     pub every: Duration,
     /// Sem observadores do inotify (limite do sistema), a comparação periódica fica mais curta.
     pub without_watch: Duration,
+    /// Pasta de rede/FUSE (NAS): sem inotify, comparação periódica a cada 6 h por padrão.
+    pub network: Duration,
 }
 
 impl Default for Timing {
@@ -31,6 +33,7 @@ impl Default for Timing {
             quiet: Duration::from_secs(2),
             every: Duration::from_secs(3600),
             without_watch: Duration::from_secs(300),
+            network: Duration::from_secs(6 * 3600),
         }
     }
 }
@@ -47,16 +50,31 @@ impl FolderSync {
         let (tx, mut changed) = mpsc::channel(1);
         // Fica vivo até o fim do laço; cada aviso (inclusive o de fila estourada) pede a
         // comparação completa.
-        let watcher = watch(&self.pair().local, tx);
-        let every = match &watcher {
-            Ok(_) => timing.every,
-            Err(e) => {
-                tracing::warn!(
-                    pair = self.pair().id,
-                    "sem observar a pasta ({e}): comparando a cada {:?}",
+        let network = self.is_network();
+        let watcher = if network {
+            None
+        } else {
+            Some(watch(&self.pair().local, tx))
+        };
+        let every = if network {
+            tracing::debug!(
+                pair = self.pair().id,
+                "pasta de rede: comparando a cada {:?}",
+                timing.network
+            );
+            timing.network
+        } else {
+            match &watcher {
+                Some(Ok(_)) => timing.every,
+                Some(Err(e)) => {
+                    tracing::warn!(
+                        pair = self.pair().id,
+                        "sem observar a pasta ({e}): comparando a cada {:?}",
+                        timing.without_watch
+                    );
                     timing.without_watch
-                );
-                timing.without_watch
+                }
+                None => unreachable!(),
             }
         };
         let mut ticks = tokio::time::interval_at(Instant::now() + every, every);

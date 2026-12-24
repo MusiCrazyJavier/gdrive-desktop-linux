@@ -180,7 +180,21 @@ botones **Actualizar** y **Regenerar clave**. Al regenerar la clave se crea otra
 conectadas y los demás equipos la recogen del Drive en menos de un minuto; hasta entonces no
 descargan archivos entre sí.
 
-## Menú contextual## Menú contextual## Menú contextual
+## Carpetas de red (NAS)
+
+Las carpetas en volúmenes de red o FUSE (NFS, SMB/CIFS, SMB2, AFS, 9P, Ceph, sshfs y similares)
+se pueden agregar en **Preferencias › Mi computadora** igual que una carpeta local. El
+configurador las marca como *Carpeta de red (NAS)* y, por defecto, propone **Solo subir
+(respaldo)**, aunque se puede elegir En ambos sentidos, Solo subir o Solo descargar antes de
+confirmar.
+
+Estas carpetas no usan inotify: se comparan al agregarlas y después cada **6 horas** (o al
+pulsar **Actualizar la carpeta** en el menú contextual, o al cambiar el sentido). En pares de
+dos sentidos o de descarga, los cambios que llegan del Drive siguen apareciendo por los avisos
+del motor. Si el volumen de red desaparece o se desmonta, el par se detiene sin modificar el
+Drive. La Réplica de Mi unidad sigue sin aceptar volúmenes de red.
+
+## Menú contextual## Menú contextual## Menú contextual## Menú contextual
 
 En los archivos y carpetas de Drive (también en las carpetas sincronizadas locales, fuera de la
 montura), el administrador de archivos gana el submenú **Google Drive**: abrir en el navegador,

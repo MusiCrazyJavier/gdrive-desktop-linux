@@ -130,6 +130,8 @@ pub struct FolderSync {
     links: Option<Links>,
     /// A raiz é um ponto de montagem agora (injetável nos testes).
     is_mount_point: fn(&Path) -> bool,
+    /// A raiz está num volume de rede/FUSE (injetável nos testes).
+    is_network: fn(&Path) -> bool,
     screen: Option<Screen>,
     rename_screen: Option<RenameScreen>,
     /// Subpastas (absolutas ou relativas à raiz do par) que não sobem nem descem. O que já
@@ -171,6 +173,7 @@ impl FolderSync {
             synced_notify: tokio::sync::Notify::new(),
             links: None,
             is_mount_point: guard::is_mount_point,
+            is_network: guard::network_fs,
             screen: None,
             rename_screen: None,
             excluded_folders: Mutex::default(),
@@ -185,6 +188,17 @@ impl FolderSync {
     pub fn with_mount_check(mut self, check: fn(&Path) -> bool) -> FolderSync {
         self.is_mount_point = check;
         self
+    }
+
+    /// Troca a detecção de volume de rede (os testes não montam NFS/SMB).
+    pub fn with_network_fs(mut self, check: fn(&Path) -> bool) -> FolderSync {
+        self.is_network = check;
+        self
+    }
+
+    /// A raiz está num volume de rede/FUSE (comparação periódica, sem inotify)?
+    pub fn is_network(&self) -> bool {
+        (self.is_network)(&self.pair.local)
     }
 
     /// Confere cada arquivo antes de ele subir (`Screen`).
@@ -1800,6 +1814,39 @@ mod tests {
             names.sort();
             names
         }
+    }
+
+    #[tokio::test]
+    async fn network_folder_uses_periodic_compare_without_inotify() {
+        let w = World::new().await;
+        let sync = Arc::new(w.sync_with(8).with_network_fs(|_| true));
+        assert!(sync.is_network());
+        let (events_tx, events_rx) = tokio::sync::broadcast::channel(16);
+        let stop = tokio_util::sync::CancellationToken::new();
+        let timing = crate::watch::Timing {
+            quiet: Duration::from_millis(20),
+            every: Duration::from_secs(3600),
+            without_watch: Duration::from_secs(3600),
+            network: Duration::from_millis(100),
+        };
+        let running = {
+            let (sync, stop) = (sync.clone(), stop.clone());
+            tokio::spawn(async move { sync.run(events_rx, timing, stop).await })
+        };
+        tokio::time::sleep(Duration::from_millis(60)).await;
+        w.write("da-rede.txt", b"no NAS");
+        let mut uploaded = false;
+        for _ in 0..100 {
+            if !w.fake.find_live("da-rede.txt").is_empty() {
+                uploaded = true;
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        stop.cancel();
+        running.await.unwrap();
+        drop(events_tx);
+        assert!(uploaded, "a comparação periódica da rede subiu o arquivo");
     }
 
     #[tokio::test]

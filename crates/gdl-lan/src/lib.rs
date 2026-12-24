@@ -1130,4 +1130,118 @@ mod tests {
         assert_eq!(announce.port, 5555);
         assert_eq!(announce.account, id.account);
     }
+
+    /// Teste sintético: `covers` confere contra a união ingênua de intervalos em casos aleatórios.
+    #[test]
+    fn random_ranges_cover_matches_reference() {
+        let mut state = 0x1234_5678_9abc_def0u64;
+        let mut next = move || {
+            state = state
+                .wrapping_mul(2862933555777941757)
+                .wrapping_add(3037000493);
+            (state >> 32) as u32
+        };
+        for _ in 0..300 {
+            let size = (next() % 500) as u64;
+            let mut ranges = Vec::new();
+            let mut at = (next() % 10) as u64;
+            while at < size {
+                let end = (at + 1 + (next() % 30) as u64).min(size);
+                ranges.push((at, end));
+                at = end + 1 + (next() % 8) as u64;
+            }
+            let file = SharedFile {
+                id: "f".into(),
+                size,
+                md5: "m".into(),
+                ranges: ranges.clone(),
+            };
+            for _ in 0..50 {
+                let start = (next() % (size as u32 + 10)) as u64;
+                let length = 1 + (next() % 40) as u64;
+                let end = start + length;
+                let mut expected = false;
+                if end <= size {
+                    let mut covered = start;
+                    for &(rs, re) in &ranges {
+                        if rs > covered {
+                            break;
+                        }
+                        if re > covered {
+                            covered = re;
+                            if covered >= end {
+                                break;
+                            }
+                        }
+                    }
+                    expected = covered >= end;
+                }
+                assert_eq!(
+                    file.covers(start, end),
+                    expected,
+                    "size={size} ranges={ranges:?} [{start},{end})"
+                );
+            }
+        }
+    }
+
+    /// Teste sintético: bytes aleatórios no anúncio de descoberta não derrubam o parser.
+    #[test]
+    fn random_announce_bytes_never_panic() {
+        let mut state = 0xdead_beef_cafe_babeu64;
+        for _ in 0..2000 {
+            state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+            let len = (state % 128) as usize;
+            let mut bytes = ANNOUNCE_MAGIC.to_vec();
+            if state & 1 == 0 {
+                bytes.clear();
+            }
+            let mut rest = state;
+            for _ in 0..len {
+                rest = rest.wrapping_mul(1103515245).wrapping_add(12345);
+                bytes.push((rest >> 16) as u8);
+            }
+            let _ = Announce::decode(&bytes);
+        }
+    }
+
+    /// Teste sintético: aperto de mão truncado/lixo não derruba nem trava o servidor; um cliente
+    /// válido continua sendo atendido depois.
+    #[tokio::test]
+    async fn malformed_handshakes_do_not_break_the_server() {
+        use tokio::io::AsyncWriteExt;
+
+        let key = AccountKey::generate();
+        let server_id = identity(&key, "servidor");
+        let client_id = identity(&key, "cliente");
+        let bytes = b"conteudo".to_vec();
+        let file = sample_file(&bytes);
+        let content = Arc::new(MemoryContent::new(file.clone(), bytes));
+        let server = PeerServer::bind(server_id, content).await.unwrap();
+        let addr = server.local_addr().unwrap();
+        let stop = CancellationToken::new();
+        let running = tokio::spawn(server.run(stop.clone()));
+
+        for (i, payload) in [
+            vec![0xff; 4],
+            vec![0, 0, 0, 100],
+            vec![0, 0, 0, 3, 1, 2, 3],
+            b"GDL-LAN1 lixo".to_vec(),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let mut raw = tokio::net::TcpStream::connect(addr).await.unwrap();
+            let _ = raw.write_all(&payload).await;
+            if i % 2 == 0 {
+                let _ = raw.shutdown().await;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+
+        let mut session = PeerSession::connect(&client_id, addr).await.unwrap();
+        assert_eq!(session.inventory().await.unwrap(), [file]);
+        stop.cancel();
+        running.await.unwrap().unwrap();
+    }
 }

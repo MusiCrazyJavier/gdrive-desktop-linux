@@ -437,6 +437,7 @@ folder-config-destination = Папка на Диске
 folder-config-computers = Компьютеры (резервная копия)
 folder-config-pick-destination = Выбрать другую папку на Диске
 folder-config-destination-none = Папка не выбрана
+folder-config-network = Сетевая папка (NAS): сравнивается каждые 6 часов, без отслеживания изменений в реальном времени.
 folder-config-selected = Выбранная папка: { $path }
 folder-config-use-destination = Использовать эту папку
 folder-config-direction = Направление синхронизации

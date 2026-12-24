@@ -437,6 +437,7 @@ folder-config-destination = Drive फ़ोल्डर
 folder-config-computers = कंप्यूटर (बैकअप)
 folder-config-pick-destination = Drive में कोई दूसरा फ़ोल्डर चुनें
 folder-config-destination-none = कोई फ़ोल्डर नहीं चुना गया
+folder-config-network = नेटवर्क फ़ोल्डर (NAS): हर 6 घंटे में तुलना की जाती है, बिना रीयल-टाइम बदलाव निगरानी के।
 folder-config-selected = चुना गया फ़ोल्डर: { $path }
 folder-config-use-destination = यह फ़ोल्डर उपयोग करें
 folder-config-direction = सिंक की दिशा
