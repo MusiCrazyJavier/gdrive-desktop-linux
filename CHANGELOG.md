@@ -5,6 +5,57 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.27] - 2026-12-24
+
+### Novidades
+
+- **Regras de exclusão no estilo `.gitignore`**: nova preferência `IgnoreRules`, editada em
+  Preferências › Meu computador, com `#` para comentários, `!` para exceções, `/` ancorado ou de
+  pasta, `*`, `?`, `[abc]` e `**`. O que casa fica fora dos dois lados: não sobe, não desce e não é
+  apagado; as `ExcludedFolders` continuam tendo precedência e mandando para a lixeira o que já
+  estava no Drive.
+- **Sincronização seletiva e em um sentido**: as pastas do computador podem ser ligadas a uma
+  pasta escolhida no Drive (com navegador de pastas), em `two-way`, `upload-only` ou
+  `download-only`; o sentido pode ser trocado ao vivo no menu ⋮ de cada pasta, sem reiniciar, e a
+  interface mostra o sentido atual.
+- **Pastas de rede (NAS)**: volumes de rede/FUSE passam a ser aceitos como pastas do computador,
+  marcados no configurador com aviso e sugestão de **Solo subir (respaldo)**. Sem inotify, são
+  comparados a cada 6 horas (ou ao pedir Atualizar), com a primeira comparação ao adicionar. A
+  Réplica continua recusando volumes de rede.
+- **Cache cooperativa na rede local**: descoberta UDP e transferência autenticada e cifrada
+  (HMAC-SHA256 e ChaCha20-Poly1305) entre computadores da mesma conta, com chave guardada nas
+  `appProperties` privadas da pasta de apoio do computador. Inclui preferências `LanDownload` e
+  `LanSharing`, oferta de arquivos completos e trechos parciais, verificação MD5 com queda para o
+  Drive, painel com equipamentos conectados e bytes transferidos, além de **Regenerar chave** com
+  atualização automática nos outros equipamentos.
+- **Conversão de Documentos Google**: nova preferência `DocsConversion` em Preferências ›
+  Configuração para guardar Documentos, Planilhas e Apresentações Google como Microsoft Office
+  (`.docx`, `.xlsx`, `.pptx`) ou OpenDocument (`.odt`, `.ods`, `.odp`) nas pastas sincronizadas.
+  Edições locais voltam convertidas para o mesmo item do Drive; revisão remota separada, colisões
+  de nome, conflitos binários, renomear dos dois lados e troca/desativação de formato sem perder
+  edições. Vale na hora, sem reiniciar.
+- **Navegador de nuvem**: nova vista lateral com Meu Drive, Compartilhados comigo e Drives
+  compartilhados habilitados, migalhas de pão, filtro por pasta, abrir na web, copiar vínculo,
+  compartilhar, mover para a lixeira e criar pasta/Documentos/Planilhas/Apresentações.
+- **Modo headless para servidores**: `gdrive-desktop-linuxd --headless` (ou `GDL_HEADLESS=1`)
+  sincroniza pastas do computador sem montar FUSE nem integrações de área de trabalho, com
+  credenciais em arquivo privado `0600` no lugar do chaveiro do sistema. A CLI ganhou `folders`,
+  `add-folder`, `remove-folder`, `set-folder-direction`, `preferences` e `set-preference`.
+- **Traduções e documentação**: todas as chaves novas de `ui.ftl` e `main.ftl` foram traduzidas nos
+  12 idiomas; ajuda, paridade e READMEs atualizados, incluindo o `README.nah.md` que faltava.
+
+### Correções
+
+- **`**` sozinho nas regras de exclusão** não casava nenhum caminho; agora casa qualquer nome e
+  profundidade (`**/` continua valendo só para pastas).
+- **Edição de Documento Google** perdia a extensão `.gdoc` do nome local no banco (e a Réplica
+  voltava a gravar o ponteiro sem extensão); o nome derivado agora é preservado.
+- **Preferências**: uma resposta tardia de `preferences` podia sobrescrever um campo alterado
+  enquanto a leitura voltava; agora não aplica sobre edições pendentes.
+- **Testes sintéticos**: fuzz determinístico de `IgnoreRules`, propriedade de cobertura de
+  intervalos de `SharedFile::covers`, anúncios UDP aleatórios e aperto de mão malformados no
+  servidor LAN.
+
 ## [1.4.26] - 2026-12-24
 
 ### Interface

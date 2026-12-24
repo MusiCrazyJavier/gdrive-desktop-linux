@@ -1,5 +1,56 @@
 # Novedades
 
+## [1.4.27] - 2026-12-24
+
+### Novedades
+
+- **Reglas de exclusión al estilo `.gitignore`**: nueva preferencia `IgnoreRules`, editada en
+  Preferencias › Mi computadora, con `#` para comentarios, `!` para excepciones, `/` anclado o de
+  carpeta, `*`, `?`, `[abc]` y `**`. Lo que coincide queda fuera de ambos lados: no se sube, no se
+  baja y no se borra; las `ExcludedFolders` siguen teniendo precedencia y mandan a la papelera lo
+  que ya estaba en Drive.
+- **Sincronización selectiva y en un solo sentido**: las carpetas de la computadora se pueden
+  enlazar a una carpeta elegida en Drive (con navegador de carpetas), en `two-way`, `upload-only` o
+  `download-only`; el sentido se cambia al momento desde el menú ⋮ de cada carpeta, sin reiniciar,
+  y la interfaz lo muestra en la fila.
+- **Carpetas de red (NAS)**: los volúmenes de red/FUSE se aceptan como carpetas de la computadora,
+  con aviso en el configurador y propuesta por defecto **Solo subir (respaldo)**. Sin inotify, se
+  comparan cada 6 horas (o al pulsar Actualizar), con la primera comparación al agregarlas. La
+  Réplica sigue rechazando volúmenes de red.
+- **Caché cooperativa en la red local**: descubrimiento UDP y transferencia autenticada y cifrada
+  (HMAC-SHA256 y ChaCha20-Poly1305) entre equipos de la misma cuenta, con la clave guardada en las
+  `appProperties` privadas de la carpeta de apoyo de este computador. Incluye las preferencias
+  `LanDownload` y `LanSharing`, oferta de archivos completos y rangos parciales, verificación MD5
+  con vuelta a Drive, panel con equipos conectados y bytes transferidos, y **Regenerar clave** con
+  actualización automática en los demás equipos.
+- **Conversión de Documentos de Google**: nueva preferencia `DocsConversion` en Preferencias ›
+  Configuración para guardar Documentos, Hojas de cálculo y Presentaciones de Google como Microsoft
+  Office (`.docx`, `.xlsx`, `.pptx`) u OpenDocument (`.odt`, `.ods`, `.odp`) en las carpetas
+  sincronizadas. Las ediciones locales vuelven convertidas al mismo elemento de Drive; revisión
+  remota separada, colisiones de nombre, conflictos binarios, renombrado en ambos lados y
+  cambio/desactivación de formato sin perder ediciones. Se aplica al momento, sin reiniciar.
+- **Navegador de nube**: nueva vista lateral con Mi unidad, Compartidos conmigo y unidades
+  compartidas habilitadas, migas de pan, filtro por carpeta, abrir en la web, copiar vínculo,
+  compartir, mover a la papelera y crear carpeta/Documentos/Hojas de cálculo/Presentaciones.
+- **Modo headless para servidores**: `gdrive-desktop-linuxd --headless` (o `GDL_HEADLESS=1`)
+  sincroniza carpetas de la computadora sin montar FUSE ni integraciones de escritorio, con
+  credenciales en archivo privado `0600` en lugar del chaveiro del sistema. La CLI añade `folders`,
+  `add-folder`, `remove-folder`, `set-folder-direction`, `preferences` y `set-preference`.
+- **Traducciones y documentación**: todas las claves nuevas de `ui.ftl` y `main.ftl` se tradujeron
+  en los 12 idiomas; ayuda, paridad y READMEs actualizados, incluido el `README.nah.md` que
+  faltaba.
+
+### Correcciones
+
+- **`**` solo en las reglas de exclusión** no coincidía con ningún camino; ahora coincide con
+  cualquier nombre y profundidad (`**/` sigue valiendo solo para carpetas).
+- **Edición de un Documento de Google** perdía la extensión `.gdoc` del nombre local en la base
+  (y la Réplica volvía a escribir el puntero sin extensión); el nombre derivado ahora se conserva.
+- **Preferencias**: una respuesta tardía de `preferences` podía sobrescribir un campo cambiado
+  mientras volvía la lectura; ahora no se aplica sobre ediciones pendientes.
+- **Pruebas sintéticas**: fuzz determinista de `IgnoreRules`, propiedad de cobertura de rangos de
+  `SharedFile::covers`, anuncios UDP aleatorios y apretones de manos malformados en el servidor LAN.
+
 ## [1.4.26] - 2026-12-24
 
 ### Interfaz
