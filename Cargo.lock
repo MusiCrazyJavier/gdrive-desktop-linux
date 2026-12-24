@@ -1722,6 +1722,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "gdl-lan"
+version = "1.4.26"
+dependencies = [
+ "async-trait",
+ "base64 0.23.1",
+ "gdl-common",
+ "rand 0.10.5",
+ "ring",
+ "serde",
+ "serde_json",
+ "socket2",
+ "tempfile",
+ "thiserror 2.0.24",
+ "tokio",
+ "tokio-util",
+ "tracing",
+]
+
+[[package]]
 name = "gdl-mcp"
 version = "1.4.26"
 dependencies = [
