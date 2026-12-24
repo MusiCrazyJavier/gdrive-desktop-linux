@@ -125,6 +125,22 @@ impl Bridge {
         self.service.inner().connection()
     }
 
+    /// Os textos usados pela ponte (erros e títulos); compartilhado com quem clonou o `I18n`.
+    pub fn i18n(&self) -> &I18n {
+        &self.i18n
+    }
+
+    /// Troca o idioma dos erros da ponte e devolve o idioma realmente carregado.
+    pub fn reload_language(&self, locale: &str, paths: &gdl_common::paths::Paths) -> String {
+        self.i18n.set_locale(paths, locale)
+    }
+
+    /// Troca os textos da ponte pelos que vieram do serviço.
+    pub fn set_locale_strings(&self, strings: &gdl_ipc::LocaleStrings) {
+        self.i18n
+            .set_sources(&strings.locale, &strings.main, &strings.brand);
+    }
+
     /// O serviço respondeu na última tentativa.
     pub fn is_up(&self) -> bool {
         self.up.load(Ordering::Relaxed)
@@ -256,6 +272,7 @@ impl Bridge {
             "logout" => j!(s.logout(a.account(), a.str("mode")?, a.str("dir")?)),
             "logout_all" => j!(s.logout_all(a.str("mode")?, a.str("dir")?)),
             "preferences" => j!(s.preferences()),
+            "locale_strings" => j!(s.locale_strings()),
             "set_preferences" => j!(s.set_preferences(&a.pairs("values")?)),
             "reset_preferences" => j!(s.reset_preferences()),
             "reset_local_data" => j!(s.reset_local_data(a.account())),

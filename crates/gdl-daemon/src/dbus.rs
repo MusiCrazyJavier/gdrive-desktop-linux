@@ -4,10 +4,10 @@ use std::sync::Arc;
 
 use gdl_drive::token_store::ClientCredentials;
 use gdl_ipc::{
-    AccountInfo, ActivityItem, DeviceItem, FolderCheck, FolderItem, LocalFolder, MenuEntry,
-    MirrorCheck, NotificationItem, NotificationSetting, OfflineEntry, OfflineSummary, PathStatus,
-    Pref, SearchResult, ServiceError, SharedDriveItem, SharedItem, Sharing, Status, SyncErrorItem,
-    SyncHistory, UpdateInfo, Versions,
+    AccountInfo, ActivityItem, DeviceItem, FolderCheck, FolderItem, LocalFolder, LocaleStrings,
+    MenuEntry, MirrorCheck, NotificationItem, NotificationSetting, OfflineEntry, OfflineSummary,
+    PathStatus, Pref, SearchResult, ServiceError, SharedDriveItem, SharedItem, Sharing, Status,
+    SyncErrorItem, SyncHistory, UpdateInfo, Versions,
 };
 use zbus::object_server::SignalEmitter;
 
@@ -469,6 +469,10 @@ impl Service {
 
     fn preferences(&self) -> Result<Vec<Pref>, ServiceError> {
         self.daemon.preferences()
+    }
+
+    fn locale_strings(&self) -> LocaleStrings {
+        self.daemon.locale_strings()
     }
 
     /// Grava as preferências (`chave`, valor em JSON) todas ou nenhuma; `true` se alguma só

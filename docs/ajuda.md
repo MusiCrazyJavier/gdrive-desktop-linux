@@ -116,6 +116,16 @@ conexión** muestra lo que está en la computadora y el espacio usado. Cambiar l
 la configuración lleva los archivos descargados al lugar nuevo sin reiniciar la app, con un aviso que
 muestra el porcentaje.
 
+## Idioma
+
+En **Preferencias › Configuración › Idioma**, «Automático» usa el idioma del sistema cuando es
+uno de los ofrecidos. Español (México), portugués (Brasil) e inglés ya vienen en el paquete; chino
+mandarín, hindi, árabe estándar moderno, francés, ruso, náhuat, maya, mixteco y tsotsil se descargan
+del repositorio del proyecto la primera vez que se eligen (o al arrancar si el sistema está en uno
+de ellos) y quedan guardados en la carpeta de datos. La ventana, los menús, los avisos y las
+notificaciones cambian al guardar; los nombres de las carpetas virtuales de la montura (como
+«Mi unidad») toman el idioma nuevo después de reiniciar el servicio.
+
 ## Menú contextual
 
 En los archivos y carpetas de Drive (también en las carpetas sincronizadas locales, fuera de la

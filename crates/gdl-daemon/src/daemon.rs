@@ -438,7 +438,7 @@ impl Daemon {
         let (prefs, _) = load_preferences(&config.paths)?;
         gdl_drive::set_http(network_of(&prefs), tls_of(&prefs));
         let bandwidth = Arc::new(Bandwidth::default());
-        let i18n = I18n::new(&config.lang);
+        let i18n = I18n::from_paths(&config.paths, &config.lang);
         apply_bandwidth(&bandwidth, &prefs);
         let data_dir = &config.paths.data_dir;
         let resuming = data_dir.join(ACCOUNTS).exists() || data_dir.join(CURRENT_ACCOUNT).exists();
@@ -552,6 +552,19 @@ impl Daemon {
         self.exit.send_replace(Some(Exit::Restart));
     }
 
+    /// Os textos do idioma efetivo para a janela (`ui.ftl`, `main.ftl` e o `gerasync.ftl`).
+    pub fn locale_strings(&self) -> gdl_ipc::LocaleStrings {
+        let wanted = gdl_common::i18n::desired_locale(&self.config.paths, &self.config.lang);
+        let (locale, main, ui, brand) =
+            gdl_common::i18n::locale_sources(&wanted, &self.config.paths);
+        gdl_ipc::LocaleStrings {
+            locale,
+            main,
+            ui,
+            brand,
+        }
+    }
+
     /// As preferências com o valor efetivo, em JSON.
     pub fn preferences(&self) -> Result<Vec<Pref>, ServiceError> {
         let values = pref_values(&self.config.paths).map_err(failed)?;
@@ -585,6 +598,38 @@ impl Daemon {
                 .transpose()
                 .map_err(|e| invalid(&e))?;
             parsed.push((key, value));
+        }
+        if let Some((_, value)) = parsed.iter().find(|(key, _)| key == "Language") {
+            let locale = match value {
+                Some(toml::Value::String(locale)) => {
+                    if !gdl_common::i18n::is_locale(locale) {
+                        return Err(ServiceError::InvalidArgs(
+                            "Language: idioma desconhecido".into(),
+                        ));
+                    }
+                    gdl_common::i18n::language(locale).to_string()
+                }
+                None => gdl_common::i18n::language(&self.config.lang).to_string(),
+                Some(_) => {
+                    return Err(ServiceError::InvalidArgs("Language: tipo errado".into()));
+                }
+            };
+            if gdl_common::i18n::is_downloadable(&locale) {
+                let refresh = value.is_some();
+                gdl_common::i18n::ensure_locale_at(
+                    &self.config.paths,
+                    &locale,
+                    refresh,
+                    gdl_common::brand::LOCALES_URL,
+                )
+                .await
+                .map_err(|e| {
+                    tracing::warn!(erro = %e, idioma = %locale, "não deu para baixar o idioma");
+                    ServiceError::Failed(
+                        self.i18n.tr("err-locale-download", &[("locale", &locale)]),
+                    )
+                })?;
+            }
         }
         let _saving = self.saving.lock().await;
         let cache = self.prefs().content_cache_path.clone();
@@ -649,6 +694,10 @@ impl Daemon {
             != prefs.pause_syncing_on_metered_connection;
         let excluded: Vec<PathBuf> = prefs.excluded_folders.iter().map(PathBuf::from).collect();
         *self.prefs.write().unwrap_or_else(|e| e.into_inner()) = Arc::new(prefs);
+        // As notificações, menus e erros do serviço passam a falar o idioma escolhido na hora;
+        // os nomes das pastas da montagem só mudam ao reiniciar (`Language` é chave de reinício).
+        self.i18n
+            .reload_from_paths(&self.config.paths, &self.config.lang);
         for account in self.accounts.lock().await.iter() {
             account.folders.set_excluded_folders(excluded.clone());
         }

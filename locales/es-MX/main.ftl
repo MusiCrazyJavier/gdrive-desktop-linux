@@ -333,3 +333,4 @@ err-thumb-invalid = Imagen no válida: { $detail }
 err-thumb-write = No se pudo escribir el PNG: { $detail }
 err-store-db = Error en la base de datos: { $detail }
 err-store-value = Valor no válido en la base de datos: { $detail }
+err-locale-download = No se pudo descargar el idioma { $locale } del repositorio del proyecto

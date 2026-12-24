@@ -89,9 +89,15 @@ async fn serve() -> ExitCode {
 
 async fn run(log: &logging::LogHandle) -> Result<Exit, Box<dyn std::error::Error>> {
     let home = std::env::var_os("HOME").ok_or("HOME não definido")?;
+    let paths = Paths::from_env();
+    let lang = i18n::env_lang();
+    // O idioma automático pode ser um dos baixados do repositório: baixa antes de montar os textos.
+    if let Err(e) = i18n::ensure_effective_locale(&paths, &lang).await {
+        tracing::warn!(erro = %e, idioma = %i18n::language(&lang), "não deu para preparar o idioma do sistema");
+    }
     let config = Config {
-        paths: Paths::from_env(),
-        lang: i18n::env_lang(),
+        paths,
+        lang,
         home: home.into(),
         oauth: OAuthEndpoints::google(),
         api: Api::google(),

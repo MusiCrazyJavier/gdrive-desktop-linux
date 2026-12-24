@@ -1566,7 +1566,13 @@ async fn screenshots_for_the_readme() {
     };
 
     let home = Session::open("home").await;
-    home.wait_text(".cards", "Gemini").await;
+    until("os cartões do Início", async || {
+        let ready = home
+            .eval("return document.querySelectorAll('.cards .card').length > 0")
+            .await;
+        ready.as_bool().unwrap_or(false).then_some(())
+    })
+    .await;
     until("a foto da conta", async || {
         let loaded = home
             .eval("return !!document.querySelector('.account-button img.avatar')?.complete")
@@ -1602,14 +1608,26 @@ async fn screenshots_for_the_readme() {
     drop(gear);
 
     let search = Session::open("home").await;
-    search.wait_text(".cards", "Gemini").await;
+    until("os cartões do Início na pesquisa", async || {
+        let ready = search
+            .eval("return document.querySelectorAll('.cards .card').length > 0")
+            .await;
+        ready.as_bool().unwrap_or(false).then_some(())
+    })
+    .await;
     search.fill(".search", "r").await;
     search.wait_text(".search-results", "relatório.pdf").await;
     save(&search, "pesquisa").await;
     drop(search);
 
     let more = Session::open("home").await;
-    more.wait_text(".cards", "Gemini").await;
+    until("os cartões do Início no menu", async || {
+        let ready = more
+            .eval("return document.querySelectorAll('.cards .card').length > 0")
+            .await;
+        ready.as_bool().unwrap_or(false).then_some(())
+    })
+    .await;
     more.post("window/rect", json!({ "width": 900, "height": 960 }))
         .await;
     more.click(".more-button").await;
@@ -1909,4 +1927,71 @@ async fn tour_walks_the_home_screen() {
     assert_eq!(outlined, json!(true));
     assert_eq!(seen, 5);
     assert_eq!(gone, json!(true));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "precisa do scripts/e2e.sh"]
+async fn language_menu_lists_automatic_and_all_offered_languages() {
+    let service = service().await;
+    let session = Session::open("preferences:settings").await;
+    session.find(".pref[data-key='Language'] select").await;
+    let values = session
+        .eval(
+            "return [...document.querySelectorAll(\".pref[data-key='Language'] select option\")].map((o) => o.value)",
+        )
+        .await;
+    assert_eq!(
+        values,
+        json!([
+            "", "es-MX", "pt-BR", "en", "zh-CN", "hi", "ar", "fr", "ru", "nah", "yua", "mix", "tzo"
+        ])
+    );
+    let selected = session
+        .eval("return document.querySelector(\".pref[data-key='Language'] select\").value")
+        .await;
+    assert_eq!(selected, json!(""), "automático por padrão");
+
+    // Troca para o espanhol embutido: a janela redesenha na hora, o rodapé e o aviso saem no
+    // idioma novo e o serviço guarda a preferência (com a marca de reinício).
+    let choose = async |value: &str| {
+        session
+            .eval(&format!(
+                "const s = document.querySelector(\".pref[data-key='Language'] select\"); \
+                 s.value = {value:?}; s.dispatchEvent(new Event('change', {{ bubbles: true }})); \
+                 return s.value"
+            ))
+            .await
+    };
+    assert_eq!(choose("es-MX").await, json!("es-MX"));
+    session.click(".save").await;
+    session.wait_text(".pref-nav", "Configuración").await;
+    session.wait_text(".toast", "Preferencias guardadas").await;
+    let pref = service
+        .preferences()
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|p| p.key == "Language")
+        .unwrap();
+    assert_eq!(pref.value, "\"es-MX\"");
+    assert!(pref.restart);
+    let selected = session
+        .eval("return document.querySelector(\".pref[data-key='Language'] select\").value")
+        .await;
+    assert_eq!(selected, json!("es-MX"));
+
+    // Volta ao automático (o sistema do e2e é pt-BR): a janela volta ao português e a
+    // preferência some.
+    assert_eq!(choose("").await, json!(""));
+    session.click(".save").await;
+    session.wait_text(".pref-nav", "Configurações").await;
+    session.wait_text(".toast", "Preferências salvas").await;
+    let pref = service
+        .preferences()
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|p| p.key == "Language")
+        .unwrap();
+    assert_eq!(pref.value, "null");
 }

@@ -28,9 +28,19 @@ export function parseFtl(source) {
 
 export class I18n {
   constructor(messages, locale) {
+    this.set(messages, locale);
+  }
+
+  // Troca os textos e o idioma sem recriar a instância: quem guardou `t` (as telas) passa a ver
+  // o idioma novo na hora.
+  set(messages, locale) {
     this.messages = messages;
     this.locale = locale;
-    this.plural = new Intl.PluralRules(locale);
+    try {
+      this.plural = new Intl.PluralRules(locale);
+    } catch {
+      this.plural = new Intl.PluralRules('en');
+    }
   }
 
   // O texto de `key` com `args`; a própria chave se ela não existir. Campo com seta para poder

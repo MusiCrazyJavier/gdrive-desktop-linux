@@ -1,5 +1,31 @@
 # Novedades
 
+## [1.4.26] - 2026-12-24
+
+### Interfaz
+
+- **Selector de idioma en Preferencias › Configuración**: nueva opción **Idioma** justo debajo de
+  **Tema**, con «Automático (idioma del sistema)» y todos los idiomas ofrecidos. Español (México),
+  portugués (Brasil) e inglés siguen incluidos en el paquete; chino (simplificado), hindi, árabe
+  estándar moderno, francés, ruso, náhuat, maya, mixteco y tsotsil se descargan del repositorio del
+  proyecto la primera vez que se eligen y quedan guardados en `<data_dir>/locales/<código>`. La
+  ventana, los menús, los avisos y las notificaciones cambian al idioma nuevo al guardar; los
+  nombres de las carpetas virtuales de la montura toman el idioma nuevo tras reiniciar el servicio.
+- **Avisos y notificaciones en el idioma elegido**: se tradujeron `main.ftl`, `ui.ftl` y
+  `gerasync.ftl` de los nueve idiomas nuevos, y la comprobación del repositorio verifica claves,
+  variables, plurales y la sintaxis Fluent de todos contra el inglés. La descarga se limita a
+  512 KiB por archivo, se valida con el analizador de Fluent y se guarda de forma atómica; una
+  actualización fallida conserva el idioma ya guardado, y sin red la ventana avisa con
+  `err-locale-download` cuando hace falta descargarlo.
+- **Ventana, bandeja y servicio sincronizados**: la ventana recibe del servicio los textos completos
+  del idioma efectivo (sin leer la misma carpeta de datos), los títulos de las ventanas abiertas y
+  los errores de la conexión se actualizan junto, y la bandeja relee el idioma cuando cambian las
+  preferencias.
+- **README y capturas en todos los idiomas**: la cabecera de `README.md` añade enlaces a los README
+  en portugués (Brasil), inglés, chino, hindi, árabe, francés, ruso, náhuat, maya, mixteco y tsotsil,
+  cada uno con sus 24 capturas de la interfaz en su idioma en `docs/imagens/<código>/`. La página de
+  ayuda en español describe el selector de idioma.
+
 ## [1.4.25] - 2026-12-23
 
 ### Seguridad, correcciones y rendimiento

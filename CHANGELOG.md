@@ -5,6 +5,30 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.26] - 2026-12-24
+
+### Interface
+
+- **Seletor de idioma em Preferências › Configuração**: nova opção **Idioma** logo abaixo de
+  **Tema**, com «Automático (idioma do sistema)» e todos os idiomas oferecidos. Español (México),
+  português (Brasil) e inglês continuam embutidos no pacote; chinês (simplificado), hindi, árabe
+  padrão moderno, francês, russo, náhuat, maia, mixteco e tsotsil são baixados do repositório do
+  projeto na primeira vez que são escolhidos e ficam guardados em `<data_dir>/locales/<código>`.
+  A janela, os menus, os avisos e as notificações passam para o idioma novo ao salvar; os nomes
+  das pastas virtuais da montagem passam a valer depois de reiniciar o serviço.
+- **Avisos e notificações no idioma escolhido**: `main.ftl`, `ui.ftl` e `gerasync.ftl` dos nove
+  idiomas novos foram traduzidos, e a checagem do repositório confere chaves, variáveis, plurais e
+  a sintaxe Fluent de todos eles contra o inglês. O download é limitado a 512 KiB por arquivo,
+  validado pelo parser Fluent e gravado de forma atômica; uma atualização que falhe mantém o
+  idioma já guardado, e sem rede a janela avisa com `err-locale-download` quando é preciso baixar.
+- **Janela, bandeja e serviço sincronizados**: a janela recebe do serviço os textos completos do
+  idioma efetivo (sem depender de ler a mesma pasta de dados), os títulos das janelas abertas e os
+  erros da ponte são atualizados junto, e a bandeja relê o idioma quando as preferências mudam.
+- **READMEs e capturas em todos os idiomas**: o cabeçalho do `README.md` ganhou links para os
+  READMEs em português (Brasil), inglês, chinês, hindi, árabe, francês, russo, náhuat, maia,
+  mixteco e tsotsil, cada um com as 24 capturas da interface no seu idioma em
+  `docs/imagens/<código>/`. A página de ajuda em espanhol descreve o seletor de idioma.
+
 ## [1.4.25] - 2026-12-23
 
 ### Segurança, correções e desempenho

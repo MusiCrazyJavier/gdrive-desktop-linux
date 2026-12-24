@@ -287,7 +287,12 @@ fn ticker(every: Duration) -> tokio::time::Interval {
 }
 
 async fn run() -> Result<(), Error> {
-    let i18n = I18n::from_env();
+    let paths = Paths::from_env();
+    let system_lang = gdl_common::i18n::env_lang();
+    if let Err(e) = gdl_common::i18n::ensure_effective_locale(&paths, &system_lang).await {
+        tracing::debug!(erro = %e, "não deu para baixar o idioma do sistema; segue com o disponível");
+    }
+    let i18n = I18n::from_paths(&paths, &system_lang);
     let conn = Connection::session().await?;
     // Uma bandeja só: a segunda (o "Google Drive" do menu com o app aberto) mostra a principal.
     if !gdl_ipc::claim_name(&conn, gdl_ipc::TRAY_BUS_NAME).await? {
@@ -367,6 +372,10 @@ async fn run() -> Result<(), Error> {
                     }
                     changed
                 });
+                app.i18n = I18n::from_env();
+                let title = app.i18n.tr("notify-title", &[]);
+                app.handle.update(|tray| tray.title = title).await;
+                app.refresh().await;
             }
             _ = frames.tick(), if app.view.animated() => {
                 app.handle.update(|t| t.frame = t.frame.wrapping_add(1)).await;

@@ -24,6 +24,22 @@ import {
 
 // O atalho quando `SearchHotKey` não foi definido (o mesmo `DEFAULT_TRIGGER` da bandeja).
 const DEFAULT_HOTKEY = 'Ctrl+Alt+G';
+// Os idiomas oferecidos: os três embutidos e os baixados do repositório ao serem escolhidos.
+// O nome de cada um fica no próprio idioma; "Automático" vem do `ui.ftl` do idioma atual.
+const LANGUAGES = [
+  { value: 'es-MX', label: 'Español (México)' },
+  { value: 'pt-BR', label: 'Português (Brasil)' },
+  { value: 'en', label: 'English' },
+  { value: 'zh-CN', label: '中文（简体）' },
+  { value: 'hi', label: 'हिन्दी' },
+  { value: 'ar', label: 'العربية' },
+  { value: 'fr', label: 'Français' },
+  { value: 'ru', label: 'Русский' },
+  { value: 'nah', label: 'Náhuat' },
+  { value: 'yua', label: 'Maya' },
+  { value: 'mix', label: 'Mixteco' },
+  { value: 'tzo', label: 'Tsotsil' },
+];
 // O estado entre as chamadas de `render` (ela é chamada de novo quando o serviço volta).
 const screen = {
   root: null, ctx: null, section: 'drive', folderArg: null, sharedDrivesArg: '',
@@ -325,12 +341,17 @@ function changeMount(path) {
 
 function save() {
   const { api, t } = screen.ctx;
-  attempt(api.call('set_preferences', { values: pending() }), (restart) => {
+  const values = pending();
+  const languageChanged = values.some(([key]) => key === 'Language');
+  attempt(api.call('set_preferences', { values }), (restart) => {
     form.original = { ...form.edited };
     form.restartDue ||= restart;
     ui.banner.hidden = !form.restartDue;
-    toast(t('pref-saved'));
     updateFooter();
+    if (languageChanged) screen.ctx.reloadLanguage()
+      .then(() => toast(screen.ctx.t('pref-saved')))
+      .catch(toastError);
+    else toast(t('pref-saved'));
   });
 }
 
@@ -649,7 +670,8 @@ function settingsPage() {
     section('pref-section-system',
       checkbox('AutoStartOnLogin', 'pref-autostart'),
       checkbox('PauseSyncingOnMeteredConnection', 'pref-metered'),
-      theme()),
+      theme(),
+      language()),
     section('pref-section-network', proxy(), limit('BandwidthRxKBPS', 'pref-bandwidth-rx'), limit('BandwidthTxKBPS', 'pref-bandwidth-tx')),
     section('pref-section-other',
       hotkey(),
@@ -779,4 +801,15 @@ function theme() {
     el('option', { value: 'light', selected: form.edited.UITheme === 'light' }, t('pref-theme-light')));
   select.addEventListener('change', () => set({ UITheme: select.value || null }));
   return row('UITheme', el('label', { class: 'field' }, el('span', {}, t('pref-theme')), select));
+}
+
+function language() {
+  const { t } = screen.ctx;
+  const current = form.edited.Language ?? '';
+  const select = el('select', { 'aria-label': t('pref-language') },
+    el('option', { value: '', selected: current === '' }, t('pref-language-auto')),
+    ...LANGUAGES.map(({ value, label }) =>
+      el('option', { value, selected: current === value }, label)));
+  select.addEventListener('change', () => set({ Language: select.value || null }));
+  return row('Language', el('label', { class: 'field' }, el('span', {}, t('pref-language')), select));
 }

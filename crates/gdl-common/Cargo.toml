@@ -18,6 +18,10 @@ fluent-bundle.workspace = true
 unic-langid.workspace = true
 url.workspace = true
 tempfile.workspace = true
+reqwest.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["macros", "rt-multi-thread", "net", "io-util"] }
 
 [lints]
 workspace = true

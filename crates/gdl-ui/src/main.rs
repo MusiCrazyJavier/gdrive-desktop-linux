@@ -71,8 +71,53 @@ async fn call(
 }
 
 #[tauri::command]
-fn strings(strings: State<'_, UiStrings>) -> UiStrings {
-    strings.inner().clone()
+async fn strings(bridge: State<'_, Arc<Bridge>>, app: AppHandle) -> Result<UiStrings, String> {
+    let strings = match bridge.call("locale_strings", Value::Null).await {
+        Ok(value) => serde_json::from_value::<gdl_ipc::LocaleStrings>(value)
+            .ok()
+            .map(|reply| {
+                bridge.set_locale_strings(&reply);
+                UiStrings {
+                    locale: reply.locale.clone(),
+                    source: gdl_common::i18n::combine_ui(&reply.ui, &reply.brand),
+                    official: gdl_common::brand::OFFICIAL,
+                }
+            }),
+        Err(_) => None,
+    }
+    .unwrap_or_else(|| {
+        // Sem o serviço, a janela ainda lê a preferência `Language` e o que estiver baixado em
+        // seus próprios diretórios; se o idioma não estiver lá, cai no inglês.
+        let paths = Paths::from_env();
+        let locale = gdl_common::i18n::desired_locale(&paths, &env_lang());
+        let loaded = bridge.reload_language(&locale, &paths);
+        UiStrings::for_locale(&loaded, &paths)
+    });
+    // Os títulos das janelas já abertas também passam para o idioma novo.
+    for (label, window) in app.webview_windows() {
+        if let Ok(screen) = screens::find(&label) {
+            let title = app.state::<I18n>().tr(&screen.title_key(), &[]);
+            if let Err(e) = window.set_title(&title) {
+                tracing::warn!(erro = %e, janela = %label, "não deu para trocar o título");
+            }
+        }
+    }
+    Ok(strings)
+}
+
+/// Avisa as outras janelas que o idioma mudou; cada uma relê `strings` e se redesenha. A
+/// própria janela que salvou chama `reloadLanguage` e redesenha antes de mostrar o aviso.
+#[tauri::command]
+fn language_changed(app: AppHandle, window: tauri::Window) -> Result<(), String> {
+    let source = window.label().to_string();
+    for (label, other) in app.webview_windows() {
+        if label != source {
+            other
+                .emit("language-changed", ())
+                .map_err(|e| e.to_string())?;
+        }
+    }
+    Ok(())
 }
 
 /// As bibliotecas que vão no app, em JSON (geradas no build pelo `build.rs`), para o "Sobre".
@@ -293,15 +338,15 @@ fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let lang = env_lang();
     let result = tauri::Builder::default()
         .manage(bridge.clone())
-        // Os títulos das janelas (Rust) e os textos das telas (JavaScript).
-        .manage(I18n::new(&lang))
-        .manage(UiStrings::new(&lang))
+        // Os títulos das janelas (Rust) e os textos das telas (JavaScript); os dois usam o mesmo
+        // `I18n`, que o comando `strings` atualiza quando o idioma muda.
+        .manage(bridge.i18n().clone())
         .invoke_handler(tauri::generate_handler![
             call,
             strings,
+            language_changed,
             third_party,
             clipboard_write,
             close_window,

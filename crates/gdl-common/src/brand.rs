@@ -9,6 +9,11 @@ pub const PROJECT_URL: &str = "https://github.com/MusiCrazyJavier/gdrive-desktop
 #[cfg(gerasync)]
 pub const PROJECT_URL: &str = "https://github.com/junior9283/gdrive-desktop-linux";
 
+/// Onde ficam os idiomas que não vão embutidos no programa (`locales/<código>/*.ftl`): sempre no
+/// repositório do fork, também na variante GeraSync.
+pub const LOCALES_URL: &str =
+    "https://raw.githubusercontent.com/MusiCrazyJavier/gdrive-desktop-linux/main/locales";
+
 /// Define as constantes de uma variante. As do D-Bus e dos programas derivam dos literais
 /// (`concat!` só aceita literais, e os atributos do zbus precisam deles).
 macro_rules! brand {

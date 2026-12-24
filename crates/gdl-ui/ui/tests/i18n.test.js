@@ -45,6 +45,22 @@ test('variável ausente fica com o nome', () => {
   assert.equal(pt.t('hello'), 'Olá, $name!');
 });
 
+test('set troca os textos mantendo a função t já passada às telas', () => {
+  const { t } = pt;
+  assert.equal(t('hello', { name: 'Ana' }), 'Olá, Ana!');
+  pt.set({ hello: 'Hello, { $name }!' }, 'en');
+  assert.equal(t('hello', { name: 'Ana' }), 'Hello, Ana!');
+  assert.equal(pt.locale, 'en');
+});
+
+test('locale sem dados de plural cai nas regras do inglês', () => {
+  const nah = new I18n({
+    files: '{ $count ->\n    [one] { $count } archivo\n   *[other] { $count } archivos\n}',
+  }, 'nah');
+  assert.equal(nah.t('files', { count: 1 }), '1 archivo');
+  assert.equal(nah.t('files', { count: 4 }), '4 archivos');
+});
+
 test('parseFtl guarda as seleções cruas', () => {
   const map = parseFtl(
     '# comentário\nsimple = Olá, { $name }!\n\nfiles = { $count ->\n    [one] 1 arquivo\n   *[other] { $count } arquivos\n}\n',

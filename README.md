@@ -4,10 +4,12 @@
 
 # gdrive-desktop-linux
 
-![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.25-blue)
+![Versión](https://img.shields.io/badge/versi%C3%B3n-1.4.26-blue)
 ![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Lenguaje](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+
+**Idiomas:** [Español](README.md) · [Português (Brasil)](README.pt-BR.md) · [English](README.en.md) · [中文（简体）](README.zh-CN.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Náhuat](README.nah.md) · [Maya](README.yua.md) · [Mixteco](README.mix.md) · [Tsotsil](README.tzo.md)
 
 Cliente **no oficial** de Google Drive para Linux, escrito en Rust, con el mismo comportamiento,
 aspecto y funcionalidades que Google Drive para computadora (versión Windows).
@@ -44,6 +46,7 @@ Este proyecto quiere llenar ese hueco con una app **nativa de Linux**, hecha des
 | **Sincronización** | ✅ Subida y descarga automáticas, cola que sobrevive reinicios, conflictos guardados en Lost and Found, papelera (restaurar es arrastrar de vuelta), límites de ancho de banda y pausa. |
 | **Documentos de Google** | ✅ Documentos, Hojas de cálculo y Presentaciones aparecen en la carpeta y se abren en el navegador con doble clic. |
 | **Bandeja y ventana** | ✅ Icono en la bandeja, ventana principal minimalista con búsqueda en línea desplegable, botón de pausa y engrane de «Más opciones» en la barra superior, botón para reducir la barra lateral antes de la búsqueda, actividad e historial fusionados con estado de la cola y filtros Todo/Sincronizados/Eliminados, Preferencias unificadas con menú lateral (Mi computadora, Google Drive, Configuración, Archivos sin conexión, Compartidos conmigo, Unidades compartidas —con pestañas Lista y Administrar—, Lista de errores, Preferencias de notificaciones y Acerca de, con los Vínculos centrados al final de Acerca de), notificaciones y menú de la cuenta con foto y uso del espacio. |
+| **Idiomas** | ✅ Español (México), portugués (Brasil) e inglés van incluidos en la instalación; chino mandarín, hindi, árabe estándar moderno, francés, ruso, náhuat, maya, mixteco y tsotsil se descargan del repositorio al elegirlos. En Preferencias › Configuración › Idioma, «Automático» toma el idioma del sistema; la ventana, los menús, los avisos y las notificaciones usan el idioma elegido. |
 | **Primer uso** | ✅ Guía del ID de cliente dentro de la app, con botones que abren cada página de Google Cloud, Resumen de lo elegido y recorrido por la ventana principal. |
 | **Miniaturas** | ✅ Las imágenes se ven con miniatura en Dolphin y otros administradores de archivos, usando las miniaturas de Google, sin descargar los archivos. |
 | **Menú contextual** | ✅ Abrir en el navegador, copiar vínculo (con el aviso de quién puede abrir), agregar acceso directo a Drive, agregar una carpeta a Carpetas Sincronizadas (única opción en carpetas todavía no sincronizadas), sin conexión / solo en línea en la montura y en las carpetas sincronizadas locales, nuevo Documento, Hoja de cálculo o Presentación, actualizar y papelera, en Dolphin, Nautilus, Nemo, Caja, Thunar y COSMIC Files. |

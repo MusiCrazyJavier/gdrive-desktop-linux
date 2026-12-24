@@ -131,6 +131,7 @@ preferences! {
     "TrustSystemRootCerts" => trust_system_root_certs: bool = true;
     "TrustedRootCertsFile" => trusted_root_certs_file: PathBuf;
     "UITheme" => ui_theme: String;
+    "Language" => language: String;
 }
 
 fn policies_path(paths: &Paths) -> PathBuf {
@@ -219,6 +220,7 @@ const RESTART_KEYS: &[&str] = &[
     "DirectConnection",
     "DisableLocalizedVirtualFolders",
     "DisableSSLValidation",
+    "Language",
     "ProxyServer",
     "TrustSystemRootCerts",
     "TrustedRootCertsFile",
@@ -297,6 +299,11 @@ impl Layer {
             }
         }
         let fail = |msg: &str| Err(serde::de::Error::custom(msg));
+        if let Some(locale) = &self.language
+            && !crate::i18n::is_locale(locale)
+        {
+            return fail("idioma desconhecido");
+        }
         let paths = [&self.content_cache_path, &self.default_mount_point];
         if paths.into_iter().flatten().any(|p| !p.is_absolute()) {
             return fail("caminho absoluto esperado");
@@ -586,6 +593,32 @@ mod tests {
         );
         assert_eq!(get("ProxyServer").value, None, "sem padrão");
         assert!(needs_restart("ContentCacheMaxKbytes") && !needs_restart("UITheme"));
+    }
+
+    #[test]
+    fn language_preference_only_accepts_offered_locales() {
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = Paths::for_test(tmp.path());
+        for locale in [
+            "es-MX", "pt-BR", "en", "zh-CN", "hi", "ar", "fr", "ru", "nah", "yua", "mix", "tzo",
+        ] {
+            save_user_preference(&paths, "Language", toml::Value::String(locale.into())).unwrap();
+            let (prefs, _) = load_preferences(&paths).unwrap();
+            assert_eq!(prefs.language.as_deref(), Some(locale), "{locale}");
+        }
+        for bad in ["", "de", "pt", "zh", "klingon"] {
+            let err = save_user_preference(&paths, "Language", toml::Value::String(bad.into()))
+                .unwrap_err();
+            assert!(
+                matches!(err, ConfigError::InvalidValue { ref key, .. } if key == "Language"),
+                "{bad}: {err}"
+            );
+        }
+        // Apagar a chave volta ao automático (o idioma do sistema).
+        set_user_preferences(&paths, &[("Language".into(), None)]).unwrap();
+        let (prefs, _) = load_preferences(&paths).unwrap();
+        assert_eq!(prefs.language, None);
+        assert!(needs_restart("Language"));
     }
 
     #[test]

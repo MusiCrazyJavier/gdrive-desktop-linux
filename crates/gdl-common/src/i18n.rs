@@ -1,8 +1,20 @@
-//! Textos traduzidos (pt-BR, inglês e espanhol do México) em arquivos Fluent.
+//! Textos traduzidos (pt-BR, inglês, espanhol do México e mais idiomas) em arquivos Fluent.
+//!
+//! Os três idiomas históricos vão embutidos no programa. Os demais ficam no repositório e são
+//! baixados para `<data_dir>/locales/<código>` quando o usuário escolhe o idioma (ou quando o
+//! idioma do sistema é um deles).
+
+use std::path::PathBuf;
+use std::sync::{Arc, RwLock};
+use std::time::Duration;
 
 use fluent_bundle::concurrent::FluentBundle;
 use fluent_bundle::{FluentArgs, FluentResource};
 use unic_langid::LanguageIdentifier;
+
+use crate::brand::{LOCALES_URL, PACKAGE};
+use crate::fs::write_atomic;
+use crate::paths::{Paths, create_private_dir};
 
 /// O `gerasync.ftl` de `lang`, que no GeraSync troca o nome do app nos textos; vazio na variante
 /// de sempre.
@@ -25,22 +37,29 @@ const ES_MX: &str = include_str!("../../../locales/es-MX/main.ftl");
 const BRAND_PT_BR: &str = brand_ftl!("pt-BR");
 const BRAND_EN: &str = brand_ftl!("en");
 const BRAND_ES_MX: &str = brand_ftl!("es-MX");
-// O `i18n.js` fica com o último valor de cada chave: o do `gerasync.ftl`, que vem depois.
-const UI_PT_BR: &str = concat!(
-    include_str!("../../../locales/pt-BR/ui.ftl"),
-    "\n",
-    brand_ftl!("pt-BR")
-);
-const UI_EN: &str = concat!(
-    include_str!("../../../locales/en/ui.ftl"),
-    "\n",
-    brand_ftl!("en")
-);
-const UI_ES_MX: &str = concat!(
-    include_str!("../../../locales/es-MX/ui.ftl"),
-    "\n",
-    brand_ftl!("es-MX")
-);
+const UI_PT_BR_RAW: &str = include_str!("../../../locales/pt-BR/ui.ftl");
+const UI_EN_RAW: &str = include_str!("../../../locales/en/ui.ftl");
+const UI_ES_MX_RAW: &str = include_str!("../../../locales/es-MX/ui.ftl");
+
+/// Os idiomas que vão embutidos no programa.
+pub const EMBEDDED_LOCALES: &[&str] = &["pt-BR", "es-MX", "en"];
+/// Os idiomas que só existem no repositório e são baixados ao serem escolhidos.
+pub const DOWNLOADABLE_LOCALES: &[&str] =
+    &["zh-CN", "hi", "ar", "fr", "ru", "nah", "yua", "mix", "tzo"];
+/// Todos os idiomas oferecidos, na ordem em que a tela mostra.
+pub const LOCALES: &[&str] = &[
+    "es-MX", "pt-BR", "en", "zh-CN", "hi", "ar", "fr", "ru", "nah", "yua", "mix", "tzo",
+];
+
+/// Um idioma da lista (`es-MX`, `zh-CN`, `nah`…)?
+pub fn is_locale(locale: &str) -> bool {
+    LOCALES.contains(&locale)
+}
+
+/// Um idioma que não vai embutido e precisa ser baixado do repositório?
+pub fn is_downloadable(locale: &str) -> bool {
+    DOWNLOADABLE_LOCALES.contains(&locale)
+}
 
 /// Idioma do sistema, pelas variáveis `LC_ALL`, `LC_MESSAGES` e `LANG`, nessa ordem.
 pub fn env_lang() -> String {
@@ -50,61 +69,272 @@ pub fn env_lang() -> String {
         .unwrap_or_default()
 }
 
-/// O idioma dos textos para `lang` (formato de `LANG`, como `pt_BR.UTF-8`): `pt-BR` quando ele
-/// começa com `pt`, `es-MX` quando começa com `es`, senão `en`.
+/// O idioma para `lang` (formato de `LANG`, como `pt_BR.UTF-8`, ou um código já canônico):
+/// `pt-BR` quando começa com `pt`, `es-MX` quando começa com `es`, `zh-CN` para `zh`, e os
+/// demais códigos suportados; o que não for conhecido cai em `en`.
 pub fn language(lang: &str) -> &'static str {
-    match lang.split(['_', '-', '.', '@']).next() {
-        Some("pt") => "pt-BR",
-        Some("es") => "es-MX",
+    let code = lang.trim();
+    if let Some(found) = LOCALES.iter().find(|l| l.eq_ignore_ascii_case(code)) {
+        return found;
+    }
+    let primary = code
+        .split(['_', '-', '.', '@'])
+        .next()
+        .unwrap_or("")
+        .to_ascii_lowercase();
+    match primary.as_str() {
+        "pt" => "pt-BR",
+        "es" => "es-MX",
+        "zh" => "zh-CN",
+        "hi" => "hi",
+        "ar" => "ar",
+        "fr" => "fr",
+        "ru" => "ru",
+        "nah" => "nah",
+        "yua" => "yua",
+        "mix" => "mix",
+        "tzo" => "tzo",
         _ => "en",
     }
 }
 
-/// O arquivo `ui.ftl` (textos da janela) do idioma `language`.
-pub fn ui_source(language: &str) -> &'static str {
-    match language {
-        "pt-BR" => UI_PT_BR,
-        "es-MX" => UI_ES_MX,
-        _ => UI_EN,
+struct Sources {
+    main: String,
+    ui: String,
+    brand: String,
+}
+
+fn embedded_sources(locale: &str) -> Option<Sources> {
+    let (main, ui, brand) = match locale {
+        "pt-BR" => (PT_BR, UI_PT_BR_RAW, BRAND_PT_BR),
+        "es-MX" => (ES_MX, UI_ES_MX_RAW, BRAND_ES_MX),
+        "en" => (EN, UI_EN_RAW, BRAND_EN),
+        _ => return None,
+    };
+    Some(Sources {
+        main: main.to_string(),
+        ui: ui.to_string(),
+        brand: brand.to_string(),
+    })
+}
+
+/// Pasta onde ficam guardados os idiomas baixados do repositório.
+pub fn locale_dir(paths: &Paths, locale: &str) -> PathBuf {
+    paths.data_dir.join("locales").join(locale)
+}
+
+fn downloaded_sources(locale: &str, paths: &Paths) -> Option<Sources> {
+    let dir = locale_dir(paths, locale);
+    let main = std::fs::read_to_string(dir.join("main.ftl")).ok()?;
+    let ui = std::fs::read_to_string(dir.join("ui.ftl")).ok()?;
+    let brand = std::fs::read_to_string(dir.join("gerasync.ftl")).unwrap_or_default();
+    Some(Sources { main, ui, brand })
+}
+
+fn sources_for(locale: &str, paths: &Paths) -> Option<(String, Sources)> {
+    let canonical = language(locale);
+    if !is_locale(canonical) {
+        return None;
+    }
+    let sources = match embedded_sources(canonical) {
+        Some(sources) => sources,
+        None if is_downloadable(canonical) => downloaded_sources(canonical, paths)?,
+        None => return None,
+    };
+    Some((canonical.to_string(), sources))
+}
+
+pub fn combine_ui(ui: &str, brand: &str) -> String {
+    if brand.trim().is_empty() {
+        ui.to_string()
+    } else {
+        format!("{ui}\n{brand}")
     }
 }
 
-/// Textos do app (`main.ftl`) no idioma de `language`; os da janela (`ui.ftl`) vão crus para
-/// o front-end (`ui_source`).
-pub struct I18n {
+fn combined_ui(sources: &Sources) -> String {
+    combine_ui(&sources.ui, &sources.brand)
+}
+
+/// O idioma efetivo: a preferência `Language` do usuário, ou o idioma do sistema quando ela
+/// não está definida.
+pub fn desired_locale(paths: &Paths, system_lang: &str) -> String {
+    let preferred = crate::config::load_preferences(paths)
+        .ok()
+        .and_then(|(prefs, _)| prefs.language);
+    match preferred {
+        Some(locale) => language(&locale).to_string(),
+        None => language(system_lang).to_string(),
+    }
+}
+
+/// Os textos completos de `locale` (ou do inglês embutido): `(idioma carregado, main.ftl,
+/// ui.ftl, gerasync.ftl)`. Serve para a janela receber do serviço o mesmo idioma das notificações.
+pub fn locale_sources(locale: &str, paths: &Paths) -> (String, String, String, String) {
+    if let Some((actual, sources)) = sources_for(locale, paths) {
+        return (actual, sources.main, sources.ui, sources.brand);
+    }
+    let sources = embedded_sources("en").expect("inglês embutido");
+    ("en".to_string(), sources.main, sources.ui, sources.brand)
+}
+
+/// `locale` está pronto para uso: embutido ou baixado em `<data_dir>/locales`.
+pub fn locale_installed(paths: &Paths, locale: &str) -> bool {
+    let locale = language(locale);
+    if EMBEDDED_LOCALES.contains(&locale) {
+        return true;
+    }
+    if !is_downloadable(locale) {
+        return false;
+    }
+    let dir = locale_dir(paths, locale);
+    ["main.ftl", "ui.ftl", "gerasync.ftl"]
+        .iter()
+        .all(|file| dir.join(file).is_file())
+}
+
+/// O `ui.ftl` do idioma (com o `gerasync.ftl` junto, no GeraSync) e o idioma realmente carregado;
+/// se o arquivo baixado não existir, cai no inglês embutido.
+pub fn ui_locale_and_source(locale: &str, paths: &Paths) -> (String, String) {
+    if let Some((actual, sources)) = sources_for(locale, paths) {
+        return (actual, combined_ui(&sources));
+    }
+    let sources = embedded_sources("en").expect("inglês embutido");
+    ("en".to_string(), combined_ui(&sources))
+}
+
+/// O arquivo `ui.ftl` (textos da janela) do idioma `language` (com o `gerasync.ftl`, no
+/// GeraSync), para quem já tem um idioma em mãos; sem o arquivo baixado, cai no inglês.
+pub fn ui_source(language: &str) -> String {
+    let locale = self::language(language);
+    ui_locale_and_source(locale, &Paths::from_env()).1
+}
+
+fn build_bundle(locale: &str, sources: &Sources) -> Option<FluentBundle<FluentResource>> {
+    let langid: LanguageIdentifier = locale.parse().ok()?;
+    let mut bundle = FluentBundle::new_concurrent(vec![langid]);
+    bundle.set_use_isolating(false);
+    let main = FluentResource::try_new(sources.main.clone()).ok()?;
+    bundle.add_resource(main).ok()?;
+    if !sources.brand.trim().is_empty() {
+        let brand = FluentResource::try_new(sources.brand.clone()).ok()?;
+        bundle.add_resource_overriding(brand);
+    }
+    Some(bundle)
+}
+
+struct State {
+    locale: String,
     bundle: FluentBundle<FluentResource>,
 }
 
-impl I18n {
-    /// `lang` no formato das variáveis `LANG`/`LC_MESSAGES`, como `pt_BR.UTF-8`.
-    pub fn new(lang: &str) -> I18n {
-        let id = language(lang);
-        let (main, brand) = match id {
-            "pt-BR" => (PT_BR, BRAND_PT_BR),
-            "es-MX" => (ES_MX, BRAND_ES_MX),
-            _ => (EN, BRAND_EN),
-        };
-        let langid: LanguageIdentifier = id.parse().expect("identificador de idioma fixo");
-        let mut bundle = FluentBundle::new_concurrent(vec![langid]);
-        bundle.set_use_isolating(false);
-        let resource =
-            FluentResource::try_new(main.to_string()).expect("arquivo .ftl embutido válido");
-        bundle
-            .add_resource(resource)
-            .expect("chaves .ftl sem duplicatas");
-        let brand = FluentResource::try_new(brand.to_string()).expect("gerasync.ftl válido");
-        bundle.add_resource_overriding(brand);
-        I18n { bundle }
+impl State {
+    fn load(paths: &Paths, locale: &str) -> State {
+        if let Some((actual, sources)) = sources_for(locale, paths)
+            && let Some(bundle) = build_bundle(&actual, &sources)
+        {
+            return State {
+                locale: actual,
+                bundle,
+            };
+        }
+        if language(locale) != "en" {
+            tracing::warn!(idioma = %locale, "idioma indisponível ou inválido; usando inglês");
+        }
+        let sources = embedded_sources("en").expect("inglês embutido");
+        let bundle = build_bundle("en", &sources).expect("inglês embutido válido");
+        State {
+            locale: "en".into(),
+            bundle,
+        }
     }
 
-    /// Idioma do sistema (`env_lang`).
+    fn format(&self, key: &str, fargs: FluentArgs) -> String {
+        let Some(pattern) = self.bundle.get_message(key).and_then(|m| m.value()) else {
+            return key.to_string();
+        };
+        let mut errors = vec![];
+        self.bundle
+            .format_pattern(pattern, Some(&fargs), &mut errors)
+            .into_owned()
+    }
+}
+
+/// Textos do app (`main.ftl`) no idioma escolhido; os da janela (`ui.ftl`) vão crus para o
+/// front-end (`ui_locale_and_source`). É compartilhável e pode trocar de idioma sem reiniciar.
+#[derive(Clone)]
+pub struct I18n {
+    inner: Arc<RwLock<State>>,
+}
+
+impl I18n {
+    /// `lang` no formato das variáveis `LANG`/`LC_MESSAGES`, como `pt_BR.UTF-8`, ou um código
+    /// canônico (`zh-CN`, `nah`). Não lê a preferência do usuário.
+    pub fn new(lang: &str) -> I18n {
+        Self::for_locale(&Paths::from_env(), language(lang))
+    }
+
+    /// Idioma `locale` (ou o inglês embutido se o arquivo ainda não foi baixado).
+    pub fn for_locale(paths: &Paths, locale: &str) -> I18n {
+        I18n {
+            inner: Arc::new(RwLock::new(State::load(paths, locale))),
+        }
+    }
+
+    /// Idioma efetivo para `system_lang`: a preferência `Language` ou o idioma do sistema.
+    pub fn from_paths(paths: &Paths, system_lang: &str) -> I18n {
+        Self::for_locale(paths, &desired_locale(paths, system_lang))
+    }
+
+    /// Idioma efetivo do ambiente (`LANG` e a preferência do usuário).
     pub fn from_env() -> I18n {
-        I18n::new(&env_lang())
+        Self::from_paths(&Paths::from_env(), &env_lang())
+    }
+
+    /// Troca os textos para `locale` (mantendo o inglês se o arquivo não estiver disponível) e
+    /// devolve o idioma realmente carregado. Quem compartilha o `I18n` vê a troca na hora.
+    pub fn set_locale(&self, paths: &Paths, locale: &str) -> String {
+        let state = State::load(paths, locale);
+        let loaded = state.locale.clone();
+        *self.inner.write().unwrap_or_else(|e| e.into_inner()) = state;
+        loaded
+    }
+
+    /// Troca os textos pelos que o serviço mandou (a janela não lê a pasta de dados do serviço).
+    pub fn set_sources(&self, locale: &str, main: &str, brand: &str) {
+        let sources = Sources {
+            main: main.to_string(),
+            ui: String::new(),
+            brand: brand.to_string(),
+        };
+        if let Some(bundle) = build_bundle(locale, &sources) {
+            let mut state = self.inner.write().unwrap_or_else(|e| e.into_inner());
+            *state = State {
+                locale: locale.to_string(),
+                bundle,
+            };
+        }
+    }
+
+    /// Relê o idioma efetivo (preferência ou sistema) e devolve o idioma carregado.
+    pub fn reload_from_paths(&self, paths: &Paths, system_lang: &str) -> String {
+        let wanted = desired_locale(paths, system_lang);
+        self.set_locale(paths, &wanted)
+    }
+
+    /// O idioma realmente carregado (`en` se o pedido não estava disponível).
+    pub fn locale(&self) -> String {
+        self.inner
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .locale
+            .clone()
     }
 
     /// Texto traduzido de `key`; se a chave não existir, devolve a própria chave.
     pub fn tr(&self, key: &str, args: &[(&str, &str)]) -> String {
-        self.format(key, args.iter().copied().collect())
+        let fargs: FluentArgs = args.iter().copied().collect();
+        self.format(key, fargs)
     }
 
     /// `tr` com `$count` como número, para os plurais (`[1]`, `*[other]`) escolherem a forma.
@@ -196,14 +426,113 @@ impl I18n {
     }
 
     fn format(&self, key: &str, fargs: FluentArgs) -> String {
-        let Some(pattern) = self.bundle.get_message(key).and_then(|m| m.value()) else {
-            return key.to_string();
-        };
-        let mut errors = vec![];
-        self.bundle
-            .format_pattern(pattern, Some(&fargs), &mut errors)
-            .into_owned()
+        self.inner
+            .read()
+            .unwrap_or_else(|e| e.into_inner())
+            .format(key, fargs)
     }
+}
+
+/// Tamanho máximo de um arquivo de idioma baixado (os atuais têm menos de 50 KB).
+const MAX_LOCALE_BYTES: usize = 512 * 1024;
+const LOCALE_FILES: [&str; 3] = ["main.ftl", "ui.ftl", "gerasync.ftl"];
+
+async fn fetch_locale_files(
+    locale: &str,
+    base_url: &str,
+) -> Result<Vec<(&'static str, String)>, String> {
+    let client = reqwest::Client::builder()
+        .user_agent(format!("{PACKAGE}/{}", env!("CARGO_PKG_VERSION")))
+        .connect_timeout(Duration::from_secs(10))
+        .timeout(Duration::from_secs(30))
+        .build()
+        .map_err(|e| e.to_string())?;
+    let base = base_url.trim_end_matches('/');
+    let mut files = Vec::with_capacity(LOCALE_FILES.len());
+    for file in LOCALE_FILES {
+        let url = format!("{base}/{locale}/{file}");
+        let resp = client
+            .get(&url)
+            .send()
+            .await
+            .map_err(|e| format!("{file}: {e}"))?;
+        if !resp.status().is_success() {
+            return Err(format!("{file}: HTTP {}", resp.status()));
+        }
+        if resp
+            .content_length()
+            .is_some_and(|n| n > MAX_LOCALE_BYTES as u64)
+        {
+            return Err(format!("{file}: arquivo grande demais"));
+        }
+        let bytes = resp.bytes().await.map_err(|e| format!("{file}: {e}"))?;
+        if bytes.len() > MAX_LOCALE_BYTES {
+            return Err(format!("{file}: arquivo grande demais"));
+        }
+        let text =
+            String::from_utf8(bytes.to_vec()).map_err(|_| format!("{file}: UTF-8 inválido"))?;
+        FluentResource::try_new(text.clone()).map_err(|_| format!("{file}: Fluent inválido"))?;
+        files.push((file, text));
+    }
+    Ok(files)
+}
+
+/// Busca o idioma em `base_url` (o repositório ou um servidor de teste) e grava em
+/// `<data_dir>/locales/<locale>`. Com `refresh` falso, um idioma já guardado não é baixado de
+/// novo; se o download de uma atualização falhar, o guardado continua valendo.
+pub async fn ensure_locale_at(
+    paths: &Paths,
+    locale: &str,
+    refresh: bool,
+    base_url: &str,
+) -> Result<(), String> {
+    let locale = language(locale);
+    if !is_downloadable(locale) {
+        return Ok(());
+    }
+    let cached = locale_installed(paths, locale);
+    if cached && !refresh {
+        return Ok(());
+    }
+    match fetch_locale_files(locale, base_url).await {
+        Ok(files) => {
+            let dir = locale_dir(paths, locale);
+            create_private_dir(&dir).map_err(|e| e.to_string())?;
+            for (name, text) in files {
+                write_atomic(&dir.join(name), text.as_bytes()).map_err(|e| e.to_string())?;
+            }
+            tracing::info!(idioma = locale, "idioma baixado do repositório");
+            Ok(())
+        }
+        Err(e) => {
+            if cached {
+                tracing::warn!(
+                    idioma = locale,
+                    erro = %e,
+                    "não deu para atualizar o idioma; usando o guardado"
+                );
+                Ok(())
+            } else {
+                tracing::warn!(idioma = locale, erro = %e, "não deu para baixar o idioma");
+                Err(e)
+            }
+        }
+    }
+}
+
+/// Como `ensure_locale_at`, usando o repositório do projeto e os diretórios XDG do usuário.
+pub async fn ensure_locale(locale: &str, refresh: bool) -> Result<(), String> {
+    ensure_locale_at(&Paths::from_env(), locale, refresh, LOCALES_URL).await
+}
+
+/// Garante o idioma efetivo (preferência ou sistema) quando ele é um dos baixados e devolve o
+/// código resolvido. Sem rede, quem chama usa o inglês embutido ou o que já estiver guardado.
+pub async fn ensure_effective_locale(paths: &Paths, system_lang: &str) -> Result<String, String> {
+    let locale = desired_locale(paths, system_lang);
+    if is_downloadable(&locale) {
+        ensure_locale_at(paths, &locale, false, LOCALES_URL).await?;
+    }
+    Ok(locale)
 }
 
 #[cfg(test)]
@@ -337,7 +666,8 @@ mod tests {
             let i18n = I18n::new(lang);
             assert_eq!(i18n.tr("notify-title", &[]), crate::brand::DISPLAY_NAME);
             // A janela fica com o último valor de cada chave (`parseFtl`, no `i18n.js`).
-            let ui: std::collections::HashMap<_, _> = entries(ui_source(language(lang))).collect();
+            let source = ui_source(language(lang));
+            let ui: std::collections::HashMap<_, _> = entries(&source).collect();
             let main = match language(lang) {
                 "pt-BR" => PT_BR,
                 "es-MX" => ES_MX,
@@ -463,5 +793,233 @@ mod tests {
     #[test]
     fn missing_key_returns_the_key() {
         assert_eq!(I18n::new("en").tr("nao-existe", &[]), "nao-existe");
+    }
+
+    #[test]
+    fn new_languages_and_automatic_resolution() {
+        for (lang, want) in [
+            ("zh_CN.UTF-8", "zh-CN"),
+            ("zh-Hans", "zh-CN"),
+            ("hi_IN", "hi"),
+            ("ar_EG.UTF-8", "ar"),
+            ("fr_FR.UTF-8", "fr"),
+            ("ru_RU.UTF-8", "ru"),
+            ("nah_MX", "nah"),
+            ("yua_MX", "yua"),
+            ("mix_MX", "mix"),
+            ("tzo_MX", "tzo"),
+            ("de_DE", "en"),
+        ] {
+            assert_eq!(language(lang), want, "{lang}");
+        }
+        for locale in LOCALES {
+            assert!(is_locale(locale), "{locale}");
+        }
+        // Sem arquivo baixado, o idioma novo cai no inglês embutido.
+        let empty = tempfile::tempdir().unwrap();
+        let paths = Paths::for_test(empty.path());
+        let fallback = I18n::for_locale(&paths, "fr");
+        assert_eq!(fallback.locale(), "en", "francês ainda não baixado");
+        assert_eq!(fallback.tr("window-about", &[]), "About");
+        // Com o arquivo baixado, ele é usado e a troca de idioma é vista por todos os clones.
+        let original = std::fs::read_to_string(
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../locales/fr/main.ftl"),
+        )
+        .unwrap();
+        let dir = locale_dir(&paths, "fr");
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("main.ftl"), original).unwrap();
+        std::fs::write(dir.join("ui.ftl"), "about-name = gdrive-desktop-linux\n").unwrap();
+        std::fs::write(dir.join("gerasync.ftl"), "").unwrap();
+        let shared = fallback.clone();
+        assert_eq!(shared.set_locale(&paths, "fr"), "fr");
+        assert_eq!(shared.locale(), "fr");
+        assert_ne!(shared.tr("window-about", &[]), "About");
+    }
+
+    #[test]
+    fn automatic_and_explicit_language_come_from_preferences() {
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = Paths::for_test(tmp.path());
+        assert_eq!(desired_locale(&paths, "fr_FR.UTF-8"), "fr");
+        crate::config::save_user_preference(&paths, "Language", toml::Value::String("nah".into()))
+            .unwrap();
+        assert_eq!(desired_locale(&paths, "fr_FR.UTF-8"), "nah");
+        let none = I18n::from_paths(&paths, "es_MX.UTF-8");
+        assert_eq!(none.locale(), "en", "nah ainda não baixado");
+        crate::config::set_user_preferences(&paths, &[("Language".into(), None)]).unwrap();
+        assert_eq!(desired_locale(&paths, "pt_BR.UTF-8"), "pt-BR");
+        assert_eq!(I18n::from_paths(&paths, "pt_BR.UTF-8").locale(), "pt-BR");
+    }
+
+    #[test]
+    fn all_repository_locales_agree_on_keys_and_placeables() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../locales");
+        let read = |locale: &str, file: &str| -> String {
+            std::fs::read_to_string(root.join(locale).join(file))
+                .unwrap_or_else(|e| panic!("{locale}/{file}: {e}"))
+        };
+        let en_main = read("en", "main.ftl");
+        let en_ui = read("en", "ui.ftl");
+        let en_brand = read("en", "gerasync.ftl");
+        let base_main: std::collections::HashMap<_, _> = messages(&en_main).into_iter().collect();
+        let base_ui: std::collections::HashMap<_, _> = messages(&en_ui).into_iter().collect();
+        let base_brand: std::collections::HashMap<_, _> = messages(&en_brand).into_iter().collect();
+        for locale in LOCALES {
+            let main = read(locale, "main.ftl");
+            let ui = read(locale, "ui.ftl");
+            let brand = read(locale, "gerasync.ftl");
+            assert_eq!(keys(&main), keys(&en_main), "{locale} main.ftl keys");
+            assert_eq!(keys(&ui), keys(&en_ui), "{locale} ui.ftl keys");
+            assert_eq!(keys(&brand), keys(&en_brand), "{locale} gerasync.ftl keys");
+            // A sintaxe do Fluent (o `i18n.js` lê o `ui.ftl` cru, mas o Fluent do Rust e a
+            // validação do download usam o mesmo parser).
+            for (file, source) in [
+                ("main.ftl", &main),
+                ("ui.ftl", &ui),
+                ("gerasync.ftl", &brand),
+            ] {
+                if let Err((_, errors)) = FluentResource::try_new(source.clone()) {
+                    panic!("{locale} {file}: Fluent inválido: {errors:?}");
+                }
+            }
+            assert!(
+                build_bundle(
+                    locale,
+                    &Sources {
+                        main: main.clone(),
+                        ui: ui.clone(),
+                        brand: brand.clone(),
+                    }
+                )
+                .is_some(),
+                "{locale}: não montou o bundle"
+            );
+            for (file, source, base) in [
+                ("main.ftl", &main, &base_main),
+                ("ui.ftl", &ui, &base_ui),
+                ("gerasync.ftl", &brand, &base_brand),
+            ] {
+                for (key, value) in messages(source) {
+                    let expected = base
+                        .get(key)
+                        .unwrap_or_else(|| panic!("{locale} {file}: {key}"));
+                    let (mut got, mut want) = (variables(&value), variables(expected));
+                    got.sort();
+                    want.sort();
+                    assert_eq!(got, want, "{locale} {file} {key}");
+                }
+            }
+            // As variantes de plural e os marcadores de seleção são os mesmos do inglês: o
+            // `i18n.js` e o Fluent escolhem a forma certa em todas as línguas.
+            for (file, source, base) in [
+                ("main.ftl", &main, &base_main),
+                ("ui.ftl", &ui, &base_ui),
+                ("gerasync.ftl", &brand, &base_brand),
+            ] {
+                for (key, value) in messages(source) {
+                    let expected = base.get(key).unwrap();
+                    assert_eq!(
+                        variants(&value),
+                        variants(expected),
+                        "{locale} {file} {key}"
+                    );
+                }
+            }
+        }
+    }
+
+    /// Servidor HTTP mínimo numa thread do runtime: responde os arquivos de `files` por caminho.
+    async fn serve(files: &'static [(&'static str, &'static str)], requests: usize) -> String {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        tokio::spawn(async move {
+            for _ in 0..requests {
+                let Ok((mut socket, _)) = listener.accept().await else {
+                    break;
+                };
+                let mut buf = [0u8; 4096];
+                let n = socket.read(&mut buf).await.unwrap_or(0);
+                let request = String::from_utf8_lossy(&buf[..n]);
+                let path = request.split_whitespace().nth(1).unwrap_or("/");
+                if let Some((_, body)) = files.iter().find(|(p, _)| *p == path) {
+                    let reply = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                        body.len()
+                    );
+                    let _ = socket.write_all(reply.as_bytes()).await;
+                } else {
+                    let _ = socket
+                        .write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                        .await;
+                }
+            }
+        });
+        format!("http://{addr}/locales")
+    }
+
+    #[tokio::test]
+    async fn downloadable_locale_is_fetched_validated_cached_and_loaded() {
+        let files: &'static [(&'static str, &'static str)] = &[
+            ("/locales/fr/main.ftl", "hello = bonjour\n"),
+            ("/locales/fr/ui.ftl", "about-name = gdrive-desktop-linux\n"),
+            ("/locales/fr/gerasync.ftl", "# GeraSync\n"),
+        ];
+        let base = serve(files, 3).await;
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = Paths::for_test(tmp.path());
+
+        ensure_locale_at(&paths, "fr", false, &base).await.unwrap();
+
+        assert!(locale_installed(&paths, "fr"));
+        assert!(locale_installed(&paths, "fr"));
+        let i18n = I18n::for_locale(&paths, "fr");
+        assert_eq!(i18n.locale(), "fr");
+        assert_eq!(i18n.tr("hello", &[]), "bonjour");
+        let (locale, source) = ui_locale_and_source("fr", &paths);
+        assert_eq!(locale, "fr");
+        assert!(source.contains("about-name = gdrive-desktop-linux"));
+        // O arquivo guardado é usado sem pedir de novo a rede (o servidor só atendeu 3 pedidos).
+        ensure_locale_at(&paths, "fr", false, "http://127.0.0.1:1/nada")
+            .await
+            .unwrap();
+        // Um download inválido não substitui o idioma que já está guardado.
+        ensure_locale_at(&paths, "fr", true, "http://127.0.0.1:1/nada")
+            .await
+            .unwrap();
+        assert_eq!(I18n::for_locale(&paths, "fr").tr("hello", &[]), "bonjour");
+    }
+
+    #[tokio::test]
+    async fn broken_or_missing_download_is_an_error_without_cache() {
+        let files: &'static [(&'static str, &'static str)] = &[
+            ("/locales/fr/main.ftl", "chave sem valor\n"),
+            ("/locales/fr/ui.ftl", "about-name = gdrive-desktop-linux\n"),
+            ("/locales/fr/gerasync.ftl", "# GeraSync\n"),
+        ];
+        let base = serve(files, 3).await;
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = Paths::for_test(tmp.path());
+        assert!(ensure_locale_at(&paths, "fr", false, &base).await.is_err());
+        assert!(!locale_installed(&paths, "fr"));
+        assert_eq!(I18n::for_locale(&paths, "fr").locale(), "en");
+    }
+
+    #[test]
+    fn only_the_three_historic_locales_are_embedded() {
+        assert_eq!(EMBEDDED_LOCALES, ["pt-BR", "es-MX", "en"]);
+        assert_eq!(
+            LOCALES.len(),
+            EMBEDDED_LOCALES.len() + DOWNLOADABLE_LOCALES.len()
+        );
+        for locale in DOWNLOADABLE_LOCALES {
+            assert!(embedded_sources(locale).is_none(), "{locale}");
+            assert!(is_downloadable(locale), "{locale}");
+        }
+        for locale in EMBEDDED_LOCALES {
+            assert!(embedded_sources(locale).is_some(), "{locale}");
+        }
+        assert_eq!(LOCALES.len(), 12);
     }
 }

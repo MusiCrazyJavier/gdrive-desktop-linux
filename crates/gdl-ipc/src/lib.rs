@@ -99,6 +99,15 @@ pub fn nobody_there(e: &zbus::Error) -> bool {
     }
 }
 
+/// Os textos do serviço para a janela (`ui.ftl`, `main.ftl` e `gerasync.ftl` do idioma efetivo).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct LocaleStrings {
+    pub locale: String,
+    pub main: String,
+    pub ui: String,
+    pub brand: String,
+}
+
 /// Uma conta na lista de `Status`.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct AccountSummary {
@@ -757,6 +766,9 @@ pub trait Service {
     /// com `purge` (só sem conta conectada), apaga os dados locais; depois encerra o serviço.
     fn uninstall(&self, purge: bool) -> Result<(), ServiceError>;
     fn preferences(&self) -> Result<Vec<Pref>, ServiceError>;
+    /// Os textos do idioma efetivo, para a janela não depender de ler os mesmos arquivos que o
+    /// serviço baixou.
+    fn locale_strings(&self) -> Result<LocaleStrings, ServiceError>;
     /// Grava as preferências (`chave`, valor em JSON) todas ou nenhuma; `true` se alguma só
     /// vale depois de reiniciar.
     fn set_preferences(&self, values: &[(&str, &str)]) -> Result<bool, ServiceError>;

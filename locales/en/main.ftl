@@ -333,3 +333,4 @@ err-thumb-invalid = Invalid image: { $detail }
 err-thumb-write = Couldn't write the PNG: { $detail }
 err-store-db = Database error: { $detail }
 err-store-value = Invalid value in the database: { $detail }
+err-locale-download = Couldn't download the language { $locale } from the project repository

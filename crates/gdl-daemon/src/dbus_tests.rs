@@ -1170,6 +1170,47 @@ async fn managed_keys_are_reported_and_locked() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn language_preference_reloads_the_window_and_service_texts() {
+    let h = Harness::new().await;
+    assert_eq!(
+        h.proxy.locale_strings().await.unwrap().locale,
+        "pt-BR",
+        "o serviço de teste fala pt-BR por padrão"
+    );
+    let err = h
+        .proxy
+        .set_preferences(&[("Language", "\"de\"")])
+        .await
+        .unwrap_err();
+    assert_eq!(err.short_name(), "InvalidArgs", "{err}");
+    assert!(
+        h.proxy
+            .set_preferences(&[("Language", "\"es-MX\"")])
+            .await
+            .unwrap(),
+        "idioma só vale para a montagem depois de reiniciar"
+    );
+    let strings = h.proxy.locale_strings().await.unwrap();
+    assert_eq!(strings.locale, "es-MX");
+    assert!(
+        strings.ui.contains("about-version = Versión"),
+        "{}",
+        strings.ui
+    );
+    assert!(strings.main.contains("notify-offline-title = Sin conexión"));
+    assert!(
+        h.proxy
+            .preferences()
+            .await
+            .unwrap()
+            .iter()
+            .any(|p| { p.key == "Language" && p.value == "\"es-MX\"" && p.restart })
+    );
+    h.proxy.reset_preferences().await.unwrap();
+    assert_eq!(h.proxy.locale_strings().await.unwrap().locale, "pt-BR");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn restart_flag_only_for_restart_keys() {
     use futures_util::StreamExt;
 

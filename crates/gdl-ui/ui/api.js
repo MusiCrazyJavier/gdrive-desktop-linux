@@ -46,6 +46,8 @@ export function createApi(tauri, getAccount = () => '') {
     },
 
     strings: () => invoke('strings'),
+    // Avisa as janelas abertas que o idioma mudou; cada uma relê `strings` e se redesenha.
+    languageChanged: () => invoke('language_changed'),
     version: () => invoke('plugin:app|version'),
     // As bibliotecas que vão no app, `[{ name, version, license }]` (geradas no build).
     thirdParty: async () => JSON.parse(await invoke('third_party')),

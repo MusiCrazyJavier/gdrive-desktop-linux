@@ -6,12 +6,14 @@
 # (pulado) sem o WebKitWebDriver, o tauri-driver, o openbox ou o xdotool.
 # Um argumento filtra os testes pelo nome (`scripts/e2e.sh search`).
 # `GDL_SCREENSHOTS=docs/imagens scripts/e2e.sh screenshots` gera as imagens do README: em alta
-# densidade, numa tela virtual que cabe as janelas inteiras.
+# densidade, numa tela virtual que cabe as janelas inteiras. `GDL_SCREENSHOT_LANG=fr` (ou outro
+# idioma oferecido) gera no idioma pedido; sem ela, em es-MX.
 set -eu
 screen=1920x1080
 if [ -n "${GDL_SCREENSHOTS:-}" ]; then
   GDL_SCREENSHOTS=$(realpath -m "$GDL_SCREENSHOTS")
   export GDL_SCREENSHOTS GDK_SCALE=2
+  export GDL_SCREENSHOT_LANG="${GDL_SCREENSHOT_LANG:-es-MX}"
   screen=3840x2160
 fi
 cd "$(dirname "$0")/.."
@@ -44,13 +46,40 @@ shift
 # Daqui para baixo: dentro do barramento e do Xvfb.
 work=$(mktemp -d)
 export XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache"
+# As imagens num idioma baixado usam os arquivos do repositório já na pasta de dados da janela e
+# da bandeja (o serviço de teste faz o mesmo na pasta dele), sem pedir nada à rede.
+if [ -n "${GDL_SCREENSHOTS:-}" ]; then
+  case "$GDL_SCREENSHOT_LANG" in
+    es-MX|pt-BR|en) ;;
+    *)
+      mkdir -p "$XDG_DATA_HOME/gdrive-desktop-linux/locales/$GDL_SCREENSHOT_LANG"
+      cp "locales/$GDL_SCREENSHOT_LANG"/*.ftl "$XDG_DATA_HOME/gdrive-desktop-linux/locales/$GDL_SCREENSHOT_LANG/"
+      ;;
+  esac
+fi
 export NO_AT_BRIDGE=1
 # Sem WAYLAND_DISPLAY, o GTK ainda tenta o wayland-0 e abriria as janelas na sessão de quem roda os
 # testes: só o X do Xvfb.
 export GDK_BACKEND=x11
-# Os testes conferem os textos em pt-BR; as imagens do README saem em es-MX.
+# Os testes conferem os textos em pt-BR; as imagens do README saem em es-MX ou no idioma
+# escolhido em GDL_SCREENSHOT_LANG.
 if [ -n "${GDL_SCREENSHOTS:-}" ]; then
-  export LANG=es_MX.UTF-8 LC_ALL=es_MX.UTF-8
+  case "$GDL_SCREENSHOT_LANG" in
+    es-MX) locale=es_MX.UTF-8 ;;
+    pt-BR) locale=pt_BR.UTF-8 ;;
+    en) locale=en_US.UTF-8 ;;
+    zh-CN) locale=zh_CN.UTF-8 ;;
+    hi) locale=hi_IN.UTF-8 ;;
+    ar) locale=ar_EG.UTF-8 ;;
+    fr) locale=fr_FR.UTF-8 ;;
+    ru) locale=ru_RU.UTF-8 ;;
+    nah) locale=nah_MX.UTF-8 ;;
+    yua) locale=yua_MX.UTF-8 ;;
+    mix) locale=mix_MX.UTF-8 ;;
+    tzo) locale=tzo_MX.UTF-8 ;;
+    *) echo "GDL_SCREENSHOT_LANG desconhecido: $GDL_SCREENSHOT_LANG" >&2; exit 2 ;;
+  esac
+  export LANG="$locale" LC_ALL="$locale"
 else
   export LANG=pt_BR.UTF-8 LC_ALL=pt_BR.UTF-8
 fi

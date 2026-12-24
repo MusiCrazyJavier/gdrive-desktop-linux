@@ -109,6 +109,20 @@ async fn main() -> Result<(), Error> {
     let home = dir.path().join("home");
     std::fs::create_dir_all(&home)?;
     let paths = Paths::for_test(dir.path());
+    let lang = gdl_common::i18n::env_lang();
+    // Os idiomas baixados ficam no repositório: o serviço de teste os lê de lá, como se tivessem
+    // sido baixados para a pasta de dados.
+    let locale = gdl_common::i18n::language(&lang);
+    if gdl_common::i18n::is_downloadable(locale) {
+        let source = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../locales")
+            .join(locale);
+        let dest = paths.data_dir.join("locales").join(locale);
+        std::fs::create_dir_all(&dest)?;
+        for file in ["main.ftl", "ui.ftl", "gerasync.ftl"] {
+            std::fs::copy(source.join(file), dest.join(file))?;
+        }
+    }
     // Uma preferência da política, para a tela mostrar "Gerenciado pelo administrador".
     std::fs::create_dir_all(&paths.etc_dir)?;
     std::fs::write(
@@ -120,8 +134,8 @@ async fn main() -> Result<(), Error> {
     let release_key =
         minisign::KeyPair::generate_unencrypted_keypair(minisign::KeyAlgorithm::Ed25519)?;
     let daemon = Daemon::new(Config {
-        paths,
-        lang: gdl_common::i18n::env_lang(),
+        paths: paths.clone(),
+        lang: lang.clone(),
         home,
         oauth: OAuthEndpoints {
             auth: fake.auth_url(),
@@ -202,8 +216,7 @@ async fn main() -> Result<(), Error> {
     fake.login_as(ANA);
     let mount = proxy.status("").await?.mount_point;
     // A pasta virtual segue o idioma do app (Meu Drive em pt-BR, Mi unidad em es-MX).
-    let my_drive =
-        gdl_common::i18n::I18n::new(&gdl_common::i18n::env_lang()).tr("folder-my-drive", &[]);
+    let my_drive = gdl_common::i18n::I18n::from_paths(&paths, &lang).tr("folder-my-drive", &[]);
     let notes = std::path::Path::new(&mount)
         .join(&my_drive)
         .join("notas.txt");

@@ -22,17 +22,26 @@ const i18n = new I18n(parseFtl(source), locale);
 document.documentElement.lang = locale;
 
 const root = el('div', { id: 'screen' });
+const bannerText = el('span', {}, i18n.t('service-unavailable'));
+const bannerButton = el('button', { onclick: () => show() }, i18n.t('action-retry'));
 const banner = el(
   'div',
   { class: 'banner', role: 'status', hidden: true },
   icon('cloud_off'),
-  el('span', {}, i18n.t('service-unavailable')),
-  el('button', { onclick: () => show() }, i18n.t('action-retry')),
+  bannerText,
+  bannerButton,
 );
 document.body.append(banner, root);
 
-// `official`: GeraSync, com o Client ID embutido.
-const context = { api, locale, official, t: i18n.t };
+// `official`: GeraSync, com o Client ID embutido. `reloadLanguage` é para quem acabou de salvar
+// o idioma: relê os textos, redesenha a própria janela e avisa as outras.
+const context = {
+  api, locale, official, t: i18n.t,
+  reloadLanguage: async () => {
+    await api.languageChanged();
+    await applyLanguage();
+  },
+};
 
 async function render() {
   try {
@@ -55,6 +64,18 @@ async function applyTheme() {
   }
 }
 
+// Relê o idioma efetivo no processo da janela e redesenha a tela aberta (inclusive o aviso de
+// serviço fora do ar) no idioma novo.
+async function applyLanguage() {
+  const strings = await api.strings();
+  i18n.set(parseFtl(strings.source), strings.locale);
+  context.locale = strings.locale;
+  document.documentElement.lang = strings.locale;
+  bannerText.textContent = i18n.t('service-unavailable');
+  bannerButton.textContent = i18n.t('action-retry');
+  await show();
+}
+
 // Tema e tela juntos, para não piscar do tema do sistema para o escolhido.
 const show = () => Promise.all([applyTheme(), render()]);
 await Promise.all([
@@ -63,5 +84,6 @@ await Promise.all([
     if (up) show();
   }),
   api.on('preferences-changed', applyTheme),
+  api.on('language-changed', () => applyLanguage().catch((error) => console.error(error))),
 ]);
 show();
