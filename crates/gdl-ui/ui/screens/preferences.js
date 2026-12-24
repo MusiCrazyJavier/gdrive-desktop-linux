@@ -156,9 +156,11 @@ function applyArg(wanted) {
   } else if (wanted === 'links') showSection('about');
 }
 
-// As preferências do serviço; `true` se algo mudou.
+// As preferências do serviço; `true` se algo mudou. Se uma edição começou enquanto a chamada
+// voltava (por exemplo, um sinal chegou depois de o usuário mudar um campo), não a sobrescreve.
 async function loadPrefs() {
   const { values, managed } = fromPrefs(await screen.ctx.api.call('preferences'));
+  if (pending().length) return false;
   const changed = diff(form.original, values).length > 0 || [...managed].join() !== [...form.managed].join();
   Object.assign(form, { original: values, edited: { ...values }, managed });
   return changed;
