@@ -286,6 +286,8 @@ menu-sync-folder = 添加到同步文件夹
 new-document-name = 无标题文档
 new-spreadsheet-name = 无标题表格
 new-presentation-name = 无标题演示文稿
+cloud-shared-root = 与我共享
+cloud-new-folder-name = 新建文件夹
 
 # 引擎和云端硬盘错误
 err-drive-offline = 未连接到 Google Drive

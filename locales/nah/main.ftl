@@ -286,6 +286,8 @@ menu-sync-folder = Xictlali itech Carpetas sincronizadas
 new-document-name = Documento sin título
 new-spreadsheet-name = Hoja de cálculo sin título
 new-presentation-name = Presentación sin título
+cloud-shared-root = Compartidos conmigo
+cloud-new-folder-name = Yancuic carpeta
 
 # Erros do motor e do Drive
 err-drive-offline = amo onca conexión itech Google Drive

@@ -477,6 +477,51 @@ pub struct FolderItem {
     pub has_children: bool,
 }
 
+/// Uma raiz do navegador de nuvem: o Meu Drive, "Compartilhados comigo" ou um Drive compartilhado
+/// ligado. `kind`: `my-drive`, `shared-with-me` ou `shared-drive`.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct CloudRoot {
+    pub id: String,
+    pub name: String,
+    pub kind: String,
+    pub can_create: bool,
+}
+
+/// Um item da pasta aberta no navegador de nuvem.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct CloudEntry {
+    pub id: String,
+    pub name: String,
+    /// MIME do Google (pastas, Documentos, atalhos) ou vazio nos arquivos comuns.
+    pub mime: String,
+    pub is_dir: bool,
+    pub size: u64,
+    pub modified_ms: i64,
+    pub can_edit: bool,
+    pub owned_by_me: bool,
+    /// Nome de quem compartilhou (só em "Compartilhados comigo").
+    pub owner: String,
+    /// `shared` nos itens que vieram de "Compartilhados comigo"; vazio nos demais.
+    pub origin: String,
+}
+
+/// Uma parte do caminho no navegador de nuvem (a raiz primeiro).
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct CloudCrumb {
+    pub id: String,
+    pub name: String,
+}
+
+/// A resposta de `CloudList`: a raiz, o caminho e os filhos da pasta.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct CloudListing {
+    pub root: CloudRoot,
+    pub crumbs: Vec<CloudCrumb>,
+    pub entries: Vec<CloudEntry>,
+    /// A pasta aberta aceita itens novos.
+    pub can_create: bool,
+}
+
 /// Um item do menu "Google Drive" do botão direito (`Menu`), na ordem de exibição.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct MenuEntry {
@@ -646,6 +691,26 @@ pub trait Service {
     /// As pastas onde um atalho pode ir: com `parent_id` vazio, o Meu Drive e os Drives
     /// compartilhados que aceitam itens novos; senão, as subpastas dele.
     fn folders(&self, account: &str, parent_id: &str) -> Result<Vec<FolderItem>, ServiceError>;
+    /// As raízes do navegador de nuvem: Meu Drive, Compartilhados comigo e Drives compartilhados
+    /// ligados.
+    fn cloud_roots(&self, account: &str) -> Result<Vec<CloudRoot>, ServiceError>;
+    /// Os filhos da pasta `folder_id` (vazio: a raiz do Meu Drive; `__shared`: Compartilhados
+    /// comigo) e o caminho até ela.
+    fn cloud_list(&self, account: &str, folder_id: &str) -> Result<CloudListing, ServiceError>;
+    /// Cria em `parent_id` uma pasta (`folder`) ou Documento/Planilha/Apresentação Google
+    /// (`document`, `spreadsheet`, `presentation`).
+    fn cloud_create(
+        &self,
+        account: &str,
+        parent_id: &str,
+        kind: &str,
+    ) -> Result<CloudEntry, ServiceError>;
+    /// Manda o item para a lixeira do Drive.
+    fn cloud_trash(&self, account: &str, item_id: &str) -> Result<(), ServiceError>;
+    /// Abre o item no Drive pela web (inclusive um item de "Compartilhados comigo").
+    fn cloud_open(&self, account: &str, item_id: &str) -> Result<(), ServiceError>;
+    /// O vínculo do item no Drive pela web (inclusive um item de "Compartilhados comigo").
+    fn cloud_link(&self, account: &str, item_id: &str) -> Result<String, ServiceError>;
     /// Quem tem acesso ao item.
     fn sharing(&self, account: &str, item_id: &str) -> Result<Sharing, ServiceError>;
     /// Dá acesso às pessoas (`emails`) com o papel; `notify` manda o aviso com a mensagem.

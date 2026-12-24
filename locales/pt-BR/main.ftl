@@ -286,6 +286,8 @@ menu-sync-folder = Adicionar a Pastas Sincronizadas
 new-document-name = Documento sem título
 new-spreadsheet-name = Planilha sem título
 new-presentation-name = Apresentação sem título
+cloud-shared-root = Compartilhados comigo
+cloud-new-folder-name = Nova pasta
 
 # Erros do motor e do Drive
 err-drive-offline = sem conexão com o Google Drive

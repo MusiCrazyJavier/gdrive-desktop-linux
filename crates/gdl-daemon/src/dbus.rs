@@ -4,10 +4,11 @@ use std::sync::Arc;
 
 use gdl_drive::token_store::ClientCredentials;
 use gdl_ipc::{
-    AccountInfo, ActivityItem, DeviceItem, FolderCheck, FolderItem, LanStatus, LocalFolder,
-    LocaleStrings, MenuEntry, MirrorCheck, NotificationItem, NotificationSetting, OfflineEntry,
-    OfflineSummary, PathStatus, Pref, SearchResult, ServiceError, SharedDriveItem, SharedItem,
-    Sharing, Status, SyncErrorItem, SyncHistory, UpdateInfo, Versions,
+    AccountInfo, ActivityItem, CloudEntry, CloudListing, CloudRoot, DeviceItem, FolderCheck,
+    FolderItem, LanStatus, LocalFolder, LocaleStrings, MenuEntry, MirrorCheck, NotificationItem,
+    NotificationSetting, OfflineEntry, OfflineSummary, PathStatus, Pref, SearchResult,
+    ServiceError, SharedDriveItem, SharedItem, Sharing, Status, SyncErrorItem, SyncHistory,
+    UpdateInfo, Versions,
 };
 use zbus::object_server::SignalEmitter;
 
@@ -224,6 +225,39 @@ impl Service {
         parent_id: &str,
     ) -> Result<Vec<FolderItem>, ServiceError> {
         self.daemon.folders(account, parent_id).await
+    }
+
+    async fn cloud_roots(&self, account: &str) -> Result<Vec<CloudRoot>, ServiceError> {
+        self.daemon.cloud_roots(account).await
+    }
+
+    async fn cloud_list(
+        &self,
+        account: &str,
+        folder_id: &str,
+    ) -> Result<CloudListing, ServiceError> {
+        self.daemon.cloud_list(account, folder_id).await
+    }
+
+    async fn cloud_create(
+        &self,
+        account: &str,
+        parent_id: &str,
+        kind: &str,
+    ) -> Result<CloudEntry, ServiceError> {
+        self.daemon.cloud_create(account, parent_id, kind).await
+    }
+
+    async fn cloud_trash(&self, account: &str, item_id: &str) -> Result<(), ServiceError> {
+        self.daemon.cloud_trash(account, item_id).await
+    }
+
+    async fn cloud_open(&self, account: &str, item_id: &str) -> Result<(), ServiceError> {
+        self.daemon.cloud_open(account, item_id).await
+    }
+
+    async fn cloud_link(&self, account: &str, item_id: &str) -> Result<String, ServiceError> {
+        self.daemon.cloud_link(account, item_id).await
     }
 
     async fn sharing(&self, account: &str, item_id: &str) -> Result<Sharing, ServiceError> {

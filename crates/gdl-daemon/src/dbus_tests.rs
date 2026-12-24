@@ -3965,6 +3965,144 @@ async fn docs_conversion_preference_applies_live_to_running_folders() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cloud_browser_lists_navigates_creates_and_trashes() {
+    let h = Harness::new().await;
+    let root = h.fake.root_id();
+    let folder = h.fake.add_folder(&root, "Pastas");
+    h.fake.add_file(&folder, "dentro.txt", b"dentro".to_vec());
+    let file = h.fake.add_file(&root, "nota.txt", b"123".to_vec());
+    let doc = h
+        .fake
+        .add_gdoc(&root, "Plano", "application/vnd.google-apps.document");
+    h.logged_in().await;
+
+    let roots = h.proxy.cloud_roots("").await.unwrap();
+    let my = roots.iter().find(|r| r.kind == "my-drive").unwrap();
+    let shared = roots.iter().find(|r| r.kind == "shared-with-me").unwrap();
+    assert_eq!(my.id, root);
+    assert!(!my.name.is_empty());
+    assert!(my.can_create);
+    assert!(!shared.can_create);
+
+    let listing = h.proxy.cloud_list("", &root).await.unwrap();
+    assert_eq!(listing.root.kind, "my-drive");
+    assert_eq!(listing.crumbs.len(), 1);
+    assert_eq!(listing.crumbs[0].id, root);
+    assert_eq!(listing.entries[0].name, "Pastas", "pastas primeiro");
+    assert!(listing.entries.iter().any(|e| e.id == file && e.size == 3));
+    assert!(
+        listing
+            .entries
+            .iter()
+            .any(|e| e.id == doc && e.mime == "application/vnd.google-apps.document")
+    );
+
+    let sub = h.proxy.cloud_list("", &folder).await.unwrap();
+    assert_eq!(
+        sub.crumbs
+            .iter()
+            .map(|c| c.name.as_str())
+            .collect::<Vec<_>>(),
+        [my.name.as_str(), "Pastas"]
+    );
+    assert_eq!(sub.entries[0].name, "dentro.txt");
+
+    let created_before = h.proxy.cloud_list("", &folder).await.unwrap().entries.len();
+    let created_folder = h.proxy.cloud_create("", &root, "folder").await.unwrap();
+    assert!(created_folder.is_dir);
+    assert!(!created_folder.name.is_empty());
+    assert_eq!(h.fake.find_live(&created_folder.name).len(), 1);
+    for (kind, mime) in [
+        ("document", "application/vnd.google-apps.document"),
+        ("spreadsheet", "application/vnd.google-apps.spreadsheet"),
+        ("presentation", "application/vnd.google-apps.presentation"),
+    ] {
+        let created = h.proxy.cloud_create("", &folder, kind).await.unwrap();
+        assert_eq!(created.mime, mime, "{kind}");
+        assert!(!created.is_dir);
+    }
+    let after = h.proxy.cloud_list("", &folder).await.unwrap();
+    assert_eq!(after.entries.len(), created_before + 3);
+    for mime in [
+        "application/vnd.google-apps.document",
+        "application/vnd.google-apps.spreadsheet",
+        "application/vnd.google-apps.presentation",
+    ] {
+        assert_eq!(
+            after.entries.iter().filter(|e| e.mime == mime).count(),
+            1,
+            "{mime}"
+        );
+    }
+
+    h.proxy.cloud_trash("", &created_folder.id).await.unwrap();
+    let after = h.proxy.cloud_list("", &root).await.unwrap();
+    assert!(after.entries.iter().all(|e| e.id != created_folder.id));
+    assert!(h.fake.find_live(&created_folder.name).is_empty());
+
+    let err = h.proxy.cloud_create("", &root, "nada").await.unwrap_err();
+    assert_eq!(err.short_name(), "InvalidArgs");
+    let err = h.proxy.cloud_list("", &file).await.unwrap_err();
+    assert_eq!(err.short_name(), "InvalidArgs");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cloud_browser_opens_and_links_shared_items_and_lists_drives() {
+    let h = Harness::new().await;
+    let shared_id = h
+        .fake
+        .add_shared_file("Orçamento.xlsx", "Ana Souza", b"x".to_vec());
+    let ana = h.fake.add_account("ana@example.com");
+    let drive = ana.add_shared_drive("Equipe");
+    h.fake.share_drive(&drive, &h.fake.email());
+    let drive_folder = ana.add_folder(&drive, "Planos");
+    ana.add_file(&drive_folder, "plano.txt", b"1".to_vec());
+    h.logged_in().await;
+
+    let roots = h.proxy.cloud_roots("").await.unwrap();
+    let drive_root = roots
+        .iter()
+        .find(|r| r.kind == "shared-drive")
+        .expect("Drive compartilhado nas raízes");
+    assert_eq!(drive_root.id, drive);
+    assert_eq!(drive_root.name, "Equipe");
+    let listing = h.proxy.cloud_list("", &drive).await.unwrap();
+    assert_eq!(listing.root.kind, "shared-drive");
+    assert!(
+        listing
+            .entries
+            .iter()
+            .any(|e| e.name == "Planos" && e.is_dir)
+    );
+    let sub = h.proxy.cloud_list("", &drive_folder).await.unwrap();
+    assert_eq!(
+        sub.crumbs
+            .iter()
+            .map(|c| c.name.as_str())
+            .collect::<Vec<_>>(),
+        ["Equipe", "Planos"]
+    );
+    assert!(sub.entries.iter().any(|e| e.name == "plano.txt"));
+
+    let listing = h.proxy.cloud_list("", "__shared").await.unwrap();
+    assert_eq!(listing.root.kind, "shared-with-me");
+    assert!(!listing.can_create);
+    let shared = listing
+        .entries
+        .iter()
+        .find(|e| e.id == shared_id)
+        .expect("item compartilhado comigo");
+    assert_eq!(shared.origin, "shared");
+    assert_eq!(shared.owner, "Ana Souza");
+
+    let link = h.proxy.cloud_link("", &shared_id).await.unwrap();
+    assert!(link.contains(&shared_id), "{link}");
+    let before = h.opened().len();
+    h.proxy.cloud_open("", &shared_id).await.unwrap();
+    wait_until("link aberto no navegador", || h.opened().len() > before).await;
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn lan_status_and_key_rotation_are_exposed_over_dbus() {
     let h = Harness::new().await;
     h.logged_in().await;

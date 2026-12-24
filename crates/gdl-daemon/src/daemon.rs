@@ -159,6 +159,7 @@ struct Account {
     _stop: DropGuard,
 }
 
+mod cloud;
 mod devices;
 mod diagnostics;
 mod folders;
