@@ -4,7 +4,7 @@
 
 # gdrive-desktop-linux
 
-![संस्करण](https://img.shields.io/badge/versi%C3%B3n-1.4.26-blue)
+![संस्करण](https://img.shields.io/badge/versi%C3%B3n-1.4.27-blue)
 ![स्थिति](https://img.shields.io/badge/estado-estable-brightgreen)
 ![लाइसेंस](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![भाषा](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
