@@ -14,8 +14,8 @@ use gdl_drive::oauth::OAuthEndpoints;
 use gdl_drive::token_store::{MemoryStore, TokenStore};
 use gdl_engine::engine::Intervals;
 use gdl_fake_drive::FakeDrive;
+use zbus::OwnedVariant;
 use zbus::connection::Builder;
-use zbus::zvariant::OwnedValue;
 use zbus::{Connection, Guid};
 
 use crate::daemon::{Api, Config, Daemon};
@@ -62,7 +62,7 @@ impl FakeNotifications {
         summary: String,
         body: String,
         actions: Vec<String>,
-        _hints: HashMap<String, OwnedValue>,
+        _hints: HashMap<String, OwnedVariant>,
         _expire_timeout: i32,
     ) -> u32 {
         // Um servidor lento (ou parado) de propósito, para os testes de envio.
@@ -531,22 +531,17 @@ async fn serve(
     notes: &Arc<Mutex<Vec<Note>>>,
 ) -> (Arc<Daemon>, ServiceProxy<'static>, Connection, Connection) {
     let daemon = Daemon::new(config).unwrap();
-    let (a, b) = tokio::net::UnixStream::pair().unwrap();
+    let (a, b) = std::os::unix::net::UnixStream::pair().unwrap();
     let server = Builder::unix_stream(a)
         .server(Guid::generate())
-        .unwrap()
         .p2p()
         .serve_at(OBJECT_PATH, Service::new(daemon.clone()))
-        .unwrap()
         .build();
     let client = Builder::unix_stream(b)
         .p2p()
         .serve_at(NOTIFICATIONS_PATH, FakeNotifications(notes.clone()))
-        .unwrap()
         .serve_at(NETWORK_MANAGER_PATH, FakeNetworkManager::default())
-        .unwrap()
         .serve_at(UDISKS_PATH, zbus::fdo::ObjectManager)
-        .unwrap()
         .build();
     let (server, client) = tokio::join!(server, client);
     let (server, client) = (server.unwrap(), client.unwrap());

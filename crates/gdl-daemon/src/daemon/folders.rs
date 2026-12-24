@@ -42,7 +42,7 @@ impl Computer {
     pub async fn detect() -> Computer {
         let machine = std::fs::read_to_string("/etc/machine-id").unwrap_or_default();
         let digest = <sha2::Sha256 as sha2::Digest>::digest(machine.trim().as_bytes());
-        let id = digest[..8].iter().map(|b| format!("{b:02x}")).collect();
+        let id = gdl_common::hex(&digest[..8]);
         let name = pretty_hostname()
             .await
             .filter(|n| !n.trim().is_empty())

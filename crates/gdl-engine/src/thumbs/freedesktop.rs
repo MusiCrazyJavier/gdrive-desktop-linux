@@ -76,10 +76,7 @@ pub fn uri_of(path: &Path) -> String {
 
 /// O PNG da miniatura: `<thumbs_dir>/<tamanho>/<md5 da URI>.png`.
 pub fn file_for(thumbs_dir: &Path, size: ThumbSize, uri: &str) -> PathBuf {
-    let hash: String = Md5::digest(uri.as_bytes())
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    let hash = gdl_common::hex(&Md5::digest(uri.as_bytes()));
     thumbs_dir.join(size.dir_name()).join(format!("{hash}.png"))
 }
 

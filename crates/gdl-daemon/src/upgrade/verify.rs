@@ -12,10 +12,7 @@ use super::{ReleaseFiles, UpgradeError};
 
 /// O SHA-256 de `data` em hexadecimal minúsculo (como o `sha256sum` escreve).
 pub(crate) fn sha256_hex(data: &[u8]) -> String {
-    Sha256::digest(data)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    gdl_common::hex(&Sha256::digest(data))
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

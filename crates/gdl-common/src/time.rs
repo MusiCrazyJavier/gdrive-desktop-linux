@@ -1,5 +1,10 @@
 //! Relógio em milissegundos desde 1970 (UTC), o formato usado no banco e na API.
 
+use time::OffsetDateTime;
+use time::UtcOffset;
+use time::format_description::well_known::Rfc3339;
+use time::macros::format_description;
+
 pub fn now_ms() -> i64 {
     let since_epoch = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -7,27 +12,54 @@ pub fn now_ms() -> i64 {
     since_epoch.as_millis() as i64
 }
 
+/// A data em UTC; datas fora do alcance do relógio viram a época.
+fn utc(ms: i64) -> OffsetDateTime {
+    time::OffsetDateTime::from_unix_timestamp_nanos(i128::from(ms) * 1_000_000)
+        .unwrap_or(OffsetDateTime::UNIX_EPOCH)
+}
+
+/// A data no fuso local; sem fuso detectável, UTC.
+fn local(ms: i64) -> OffsetDateTime {
+    let offset = UtcOffset::current_local_offset().unwrap_or(UtcOffset::UTC);
+    utc(ms).to_offset(offset)
+}
+
 /// Data no formato da Drive API (RFC 3339, UTC, com milissegundos).
 pub fn rfc3339(ms: i64) -> String {
-    chrono::DateTime::from_timestamp_millis(ms)
-        .unwrap_or_default()
-        .to_rfc3339_opts(chrono::SecondsFormat::Millis, true)
+    utc(ms)
+        .format(&Rfc3339)
+        .unwrap_or_else(|_| "1970-01-01T00:00:00.000Z".into())
 }
 
 /// Data e hora locais no formato `AAAA-MM-DD HHMMSS`, que cabe num nome de arquivo.
 pub fn local_stamp(ms: i64) -> String {
-    chrono::DateTime::from_timestamp_millis(ms)
+    local(ms)
+        .format(format_description!(
+            "[year]-[month]-[day] [hour][minute][second]"
+        ))
         .unwrap_or_default()
-        .with_timezone(&chrono::Local)
-        .format("%Y-%m-%d %H%M%S")
-        .to_string()
+}
+
+/// Data e hora locais no formato `AAAA-MM-DD HHhMM`, para nomes em conflito.
+pub fn local_conflict_stamp(ms: i64) -> String {
+    local(ms)
+        .format(format_description!("[year]-[month]-[day] [hour]h[minute]"))
+        .unwrap_or_default()
+}
+
+/// Data e hora locais no formato ISO local, para o `.trashinfo`.
+pub fn local_iso_seconds(ms: i64) -> String {
+    local(ms)
+        .format(format_description!(
+            "[year]-[month]-[day]T[hour]:[minute]:[second]"
+        ))
+        .unwrap_or_default()
 }
 
 /// Lê uma data RFC 3339 da API, em ms desde 1970.
 pub fn parse_rfc3339(text: &str) -> Option<i64> {
-    chrono::DateTime::parse_from_rfc3339(text)
-        .ok()
-        .map(|d| d.timestamp_millis())
+    let parsed = OffsetDateTime::parse(text, &Rfc3339).ok()?;
+    i64::try_from(parsed.unix_timestamp_nanos() / 1_000_000).ok()
 }
 
 #[cfg(test)]

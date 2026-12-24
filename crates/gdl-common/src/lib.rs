@@ -15,6 +15,17 @@ pub mod relaunch;
 pub mod temp_files;
 pub mod time;
 
+/// Bytes em hexadecimal minúsculo, sem alocar uma `String` por byte.
+pub fn hex(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for &byte in bytes {
+        out.push(DIGITS[usize::from(byte >> 4)] as char);
+        out.push(DIGITS[usize::from(byte & 0x0f)] as char);
+    }
+    out
+}
+
 /// O nome do sistema (`PRETTY_NAME` do `os-release`), vazio se não houver; lido uma vez.
 pub fn os_name() -> &'static str {
     static NAME: std::sync::OnceLock<String> = std::sync::OnceLock::new();

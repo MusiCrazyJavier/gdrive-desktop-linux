@@ -3,7 +3,7 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "1.4.24"
+version = "1.4.25"
 edition = "2024"
 rust-version = "1.99"
 license = "GPL-3.0-only"
@@ -23,29 +23,29 @@ gdl-tray = { path = "crates/gdl-tray" }
 gdl-mcp = { path = "crates/gdl-mcp" }
 sha2 = "0.11"
 minisign-verify = "0.3"
-minisign = "0.10"
-rusqlite = { version = "0.41", features = ["bundled", "fallible_uint", "functions"] }
+minisign = "0.11"
+rusqlite = { version = "0.44", features = ["bundled", "fallible_uint", "functions"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio-util = "0.7"
-notify = { version = "8.2", default-features = false }
+notify = { version = "9.0", default-features = false }
 tokio = { version = "1.53", features = ["macros", "rt-multi-thread", "net", "sync", "time", "fs", "io-util"] }
 axum = "0.8"
 reqwest = { version = "0.13", features = ["json", "form", "query", "stream", "socks"] }
 url = "2"
-rand = "0.9"
-base64 = "0.22"
+rand = "0.10"
+base64 = "0.23"
 md-5 = "0.11"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
 png = "0.18"
 percent-encoding = "2"
-chrono = { version = "0.4", default-features = false, features = ["std", "clock"] }
+time = { version = "0.3", features = ["formatting", "parsing", "local-offset", "macros"] }
 bytes = "1"
 rustix = { version = "1.1", features = ["fs"] }
 futures-util = "0.3"
-fuser = "0.18"
-walkdir = "2"
-oo7 = { version = "0.6", default-features = false, features = ["tokio", "native_crypto"] }
+fuser = "0.23"
+walkdir = "3"
+oo7 = { version = "0.7", default-features = false, features = ["tokio", "native_crypto"] }
 async-trait = "0.1"
 toml = "1"
 ron = "0.12"
@@ -54,14 +54,14 @@ tracing = "0.1"
 tempfile = "3"
 fluent-bundle = "0.16"
 unic-langid = "0.9"
-zbus = { version = "5.19", default-features = false, features = ["tokio", "p2p"] }
+zbus = { version = "6.8", default-features = false, features = ["tokio", "p2p", "proxy", "service"] }
 clap = { version = "4.6", features = ["derive"] }
 regex = "1.12"
 tar = "0.4.46"
 flate2 = "1.1"
 tracing-subscriber = "0.3"
 ksni = "0.3.7"
-ashpd = { version = "0.13.13", default-features = false, features = ["tokio", "global_shortcuts"] }
+ashpd = { version = "0.14", default-features = false, features = ["tokio", "global_shortcuts"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

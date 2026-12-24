@@ -58,10 +58,7 @@ fn publish_next_release(fake: &FakeDrive, pair: &minisign::KeyPair) -> Result<()
         .package_name(next)
         .ok_or("sem pacote nesta arquitetura")?;
     let package = b"pacote".to_vec();
-    let hash: String = sha2::Sha256::digest(&package)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect();
+    let hash = gdl_common::hex(&sha2::Sha256::digest(&package));
     let sums = format!("{hash}  {name}\n");
     let signature = minisign::sign(Some(&pair.pk), &pair.sk, sums.as_bytes(), None, None)?;
     fake.set_release(
@@ -160,8 +157,8 @@ async fn main() -> Result<(), Error> {
         install_kind: InstallKind::Rpm,
         installer: Arc::new(NoInstaller),
     })?;
-    let conn = zbus::connection::Builder::session()?
-        .serve_at(OBJECT_PATH, Service::new(daemon.clone()))?
+    let conn = zbus::connection::Builder::session()
+        .serve_at(OBJECT_PATH, Service::new(daemon.clone()))
         .build()
         .await?;
     // Sem tomar o nome de um serviço que já esteja rodando nesta sessão.
@@ -174,9 +171,9 @@ async fn main() -> Result<(), Error> {
     let pendrive = dir.path().join("media/PENDRIVE");
     std::fs::create_dir_all(&pendrive)?;
     std::fs::write(pendrive.join("foto.jpg"), b"foto")?;
-    let udisks = zbus::connection::Builder::session()?
-        .name(gdl_daemon::devices::UDISKS_SERVICE)?
-        .serve_at(gdl_daemon::devices::UDISKS_PATH, zbus::fdo::ObjectManager)?
+    let udisks = zbus::connection::Builder::session()
+        .name(gdl_daemon::devices::UDISKS_SERVICE)
+        .serve_at(gdl_daemon::devices::UDISKS_PATH, zbus::fdo::ObjectManager)
         .build()
         .await?;
     gdl_daemon::fake_udisks::plug(udisks.object_server(), "E2E-0001", "PENDRIVE", &pendrive)

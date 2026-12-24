@@ -8,7 +8,7 @@ use axum::body::Bytes;
 use base64::Engine;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use md5::{Digest, Md5};
-use rand::Rng;
+use rand::RngExt;
 use rand::distr::Alphanumeric;
 use serde_json::{Value, json};
 use sha2::Sha256;
@@ -30,10 +30,7 @@ pub(crate) fn random_id(len: usize) -> String {
 pub(crate) use gdl_common::time::{now_ms, parse_rfc3339, rfc3339};
 
 fn md5_hex(bytes: &[u8]) -> String {
-    Md5::digest(bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    gdl_common::hex(&Md5::digest(bytes))
 }
 
 /// Estado compartilhado entre o servidor e o teste.

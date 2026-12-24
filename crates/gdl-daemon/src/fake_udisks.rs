@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 
 use zbus::ObjectServer;
-use zbus::zvariant::OwnedObjectPath;
+use zbus::OwnedObjectPath;
 
 use crate::devices::UDISKS_PATH;
 

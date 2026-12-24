@@ -67,8 +67,8 @@ impl Daemon {
         tokio::spawn(async move {
             let watch = async {
                 let proxy = ObjectManagerProxy::builder(&conn)
-                    .destination(UDISKS_SERVICE)?
-                    .path(UDISKS_PATH)?
+                    .destination(UDISKS_SERVICE)
+                    .path(UDISKS_PATH)
                     .build()
                     .await?;
                 // Só sinais de unidades e sistemas de arquivos (não de tarefas, loops…).

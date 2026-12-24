@@ -48,7 +48,9 @@ Read readState(const QString &path)
 {
     char value[16];
     const ssize_t size = getxattr(QFile::encodeName(path).constData(), "user.gdl.state", value, sizeof value);
-    return {path, size >= 0, QByteArray(value, qMax<ssize_t>(size, 0))};
+    // Um atributo maior que o buffer não cabe num estado conhecido: não leia além dele.
+    const bool fits = size >= 0 && size <= static_cast<ssize_t>(sizeof value);
+    return {path, fits, fits ? QByteArray(value, static_cast<qsizetype>(size)) : QByteArray()};
 }
 }
 

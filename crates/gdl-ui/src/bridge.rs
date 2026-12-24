@@ -413,6 +413,7 @@ fn ui_error(e: ServiceError, i18n: &I18n) -> UiError {
 fn unavailable(e: &zbus::Error) -> bool {
     nobody_there(e)
         || matches!(e, zbus::Error::InputOutput(_))
+        || matches!(e, zbus::Error::FDO(err) if matches!(err.as_ref(), zbus::fdo::Error::NoReply(_)))
         || matches!(e, zbus::Error::MethodError(name, ..)
             if name.as_str() == "org.freedesktop.DBus.Error.NoReply")
 }

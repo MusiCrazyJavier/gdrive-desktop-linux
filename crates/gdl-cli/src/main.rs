@@ -154,6 +154,12 @@ fn describe(e: ServiceError, i18n: &I18n) -> String {
         {
             i18n.tr("cli-no-service", &[("error", name.as_str())])
         }
+        ServiceError::ZBus(zbus::Error::FDO(e))
+            if matches!(e.as_ref(), zbus::fdo::Error::ServiceUnknown(_)) =>
+        {
+            let error = e.to_string();
+            i18n.tr("cli-no-service", &[("error", &error)])
+        }
         e => e.into_message(),
     }
 }

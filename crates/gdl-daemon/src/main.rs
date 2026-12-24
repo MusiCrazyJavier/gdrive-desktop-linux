@@ -113,8 +113,8 @@ async fn run(log: &logging::LogHandle) -> Result<Exit, Box<dyn std::error::Error
     };
     let daemon = Daemon::new(config)?;
     daemon.set_log(log.clone());
-    let conn = zbus::connection::Builder::session()?
-        .serve_at(OBJECT_PATH, Service::new(daemon.clone()))?
+    let conn = zbus::connection::Builder::session()
+        .serve_at(OBJECT_PATH, Service::new(daemon.clone()))
         .build()
         .await?;
     // Antes de montar qualquer coisa: com outra instância rodando, esta sai e deixa tudo como está.

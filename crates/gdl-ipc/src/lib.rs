@@ -19,8 +19,7 @@ pub use gdl_common::brand::{BUS_NAME, OBJECT_PATH, TRAY_BUS_NAME, UI_BUS_NAME, U
     zbus::proxy(
         interface = "io.github.junior9283.GDriveDesktopLinux1.Ui",
         default_service = "io.github.junior9283.GDriveDesktopLinux1.Ui",
-        default_path = "/io/github/junior9283/GDriveDesktopLinux1/Ui",
-        gen_blocking = false
+        default_path = "/io/github/junior9283/GDriveDesktopLinux1/Ui"
     )
 )]
 #[cfg_attr(
@@ -28,8 +27,7 @@ pub use gdl_common::brand::{BUS_NAME, OBJECT_PATH, TRAY_BUS_NAME, UI_BUS_NAME, U
     zbus::proxy(
         interface = "io.github.junior9283.GeraSync1.Ui",
         default_service = "io.github.junior9283.GeraSync1.Ui",
-        default_path = "/io/github/junior9283/GeraSync1/Ui",
-        gen_blocking = false
+        default_path = "/io/github/junior9283/GeraSync1/Ui"
     )
 )]
 pub trait Ui {
@@ -44,7 +42,7 @@ pub async fn claim_name(conn: &zbus::Connection, name: &str) -> zbus::Result<boo
     use zbus::fdo::{RequestNameFlags, RequestNameReply};
     let name = zbus::names::WellKnownName::try_from(name)?;
     let reply = conn
-        .request_name_with_flags(name, RequestNameFlags::DoNotQueue.into())
+        .request_name_with_flags(name, RequestNameFlags::DO_NOT_QUEUE)
         .await;
     match reply {
         Ok(RequestNameReply::PrimaryOwner | RequestNameReply::AlreadyOwner) => Ok(true),
@@ -85,12 +83,20 @@ pub async fn service_lost(
 
 /// Ninguém atende do outro lado: o nome não tem dono (ou, ponto a ponto, não há o objeto).
 pub fn nobody_there(e: &zbus::Error) -> bool {
+    use zbus::fdo::Error as Fdo;
     const NOBODY: [&str; 3] = [
         "org.freedesktop.DBus.Error.ServiceUnknown",
         "org.freedesktop.DBus.Error.NameHasNoOwner",
         "org.freedesktop.DBus.Error.UnknownObject",
     ];
-    matches!(e, zbus::Error::MethodError(name, ..) if NOBODY.contains(&name.as_str()))
+    match e {
+        zbus::Error::MethodError(name, ..) => NOBODY.contains(&name.as_str()),
+        zbus::Error::FDO(e) => matches!(
+            e.as_ref(),
+            Fdo::ServiceUnknown(_) | Fdo::NameHasNoOwner(_) | Fdo::UnknownObject(_)
+        ),
+        _ => false,
+    }
 }
 
 /// Uma conta na lista de `Status`.
@@ -530,8 +536,7 @@ impl ServiceError {
     zbus::proxy(
         interface = "io.github.junior9283.GDriveDesktopLinux1.Service",
         default_service = "io.github.junior9283.GDriveDesktopLinux1",
-        default_path = "/io/github/junior9283/GDriveDesktopLinux1",
-        gen_blocking = false
+        default_path = "/io/github/junior9283/GDriveDesktopLinux1"
     )
 )]
 #[cfg_attr(
@@ -539,8 +544,7 @@ impl ServiceError {
     zbus::proxy(
         interface = "io.github.junior9283.GeraSync1.Service",
         default_service = "io.github.junior9283.GeraSync1",
-        default_path = "/io/github/junior9283/GeraSync1",
-        gen_blocking = false
+        default_path = "/io/github/junior9283/GeraSync1"
     )
 )]
 pub trait Service {

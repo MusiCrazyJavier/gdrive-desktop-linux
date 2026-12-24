@@ -37,7 +37,7 @@ pub fn copy(text: &str, path: &OsStr) -> bool {
 
 /// Uma notificação da área de trabalho (melhor esforço: sem servidor, nada aparece).
 pub async fn notify(conn: &zbus::Connection, summary: &str, body: &str) {
-    let hints: HashMap<&str, zbus::zvariant::Value> = HashMap::new();
+    let hints: HashMap<&str, zbus::Variant> = HashMap::new();
     let _ = conn
         .call_method(
             Some("org.freedesktop.Notifications"),

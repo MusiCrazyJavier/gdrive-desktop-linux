@@ -14,7 +14,7 @@ use gdl_store::folders::{PairState, StopReason};
 use crate::daemon::UpdateStep;
 use crate::upgrade::UpgradeError;
 use zbus::Connection;
-use zbus::zvariant::Value;
+use zbus::Variant;
 
 pub const NOTIFICATIONS_PATH: &str = "/org/freedesktop/Notifications";
 
@@ -84,7 +84,7 @@ pub trait Notifications {
         summary: &str,
         body: &str,
         actions: &[&str],
-        hints: HashMap<&str, Value<'_>>,
+        hints: HashMap<&str, Variant<'_>>,
         expire_timeout: i32,
     ) -> zbus::Result<u32>;
 

@@ -7,7 +7,7 @@ use std::os::unix::ffi::OsStrExt;
 use std::path::PathBuf;
 
 use zbus::fdo::ManagedObjects;
-use zbus::zvariant::{OwnedObjectPath, OwnedValue};
+use zbus::{OwnedObjectPath, OwnedVariant};
 
 pub const UDISKS_SERVICE: &str = "org.freedesktop.UDisks2";
 pub const UDISKS_PATH: &str = "/org/freedesktop/UDisks2";
@@ -36,7 +36,7 @@ pub fn mounted_removables(objects: &ManagedObjects) -> Vec<Device> {
 }
 
 /// A propriedade `name` da interface `iface` do objeto `path`, no tipo pedido.
-fn get<T: TryFrom<OwnedValue>>(
+fn get<T: TryFrom<OwnedVariant>>(
     objects: &ManagedObjects,
     path: &OwnedObjectPath,
     iface: &str,
@@ -172,12 +172,12 @@ impl Choices {
 mod tests {
     use std::collections::HashMap;
 
+    use zbus::Variant;
     use zbus::names::OwnedInterfaceName;
-    use zbus::zvariant::Value;
 
     use super::*;
 
-    type Props = Vec<(&'static str, Value<'static>)>;
+    type Props = Vec<(&'static str, Variant<'static>)>;
 
     fn objects(list: Vec<(&str, Vec<(&str, Props)>)>) -> ManagedObjects {
         list.into_iter()
@@ -185,7 +185,7 @@ mod tests {
                 let ifaces = ifaces
                     .into_iter()
                     .map(|(iface, props)| {
-                        let props: HashMap<String, OwnedValue> = props
+                        let props: HashMap<String, OwnedVariant> = props
                             .into_iter()
                             .map(|(k, v)| (k.to_owned(), v.try_into().unwrap()))
                             .collect();
@@ -203,8 +203,8 @@ mod tests {
             vec![(
                 DRIVE,
                 vec![
-                    ("Removable", Value::from(removable)),
-                    ("MediaRemovable", Value::from(false)),
+                    ("Removable", Variant::from(removable)),
+                    ("MediaRemovable", Variant::from(false)),
                 ],
             )],
         )
@@ -229,17 +229,17 @@ mod tests {
                 (
                     BLOCK,
                     vec![
-                        ("IdUUID", Value::from(uuid.to_owned())),
-                        ("IdLabel", Value::from(label.to_owned())),
-                        ("Size", Value::from(1024u64)),
-                        ("HintSystem", Value::from(system)),
+                        ("IdUUID", Variant::from(uuid.to_owned())),
+                        ("IdLabel", Variant::from(label.to_owned())),
+                        ("Size", Variant::from(1024u64)),
+                        ("HintSystem", Variant::from(system)),
                         (
                             "Drive",
-                            Value::from(OwnedObjectPath::try_from(drive).unwrap()),
+                            Variant::from(OwnedObjectPath::try_from(drive).unwrap()),
                         ),
                     ],
                 ),
-                (FILESYSTEM, vec![("MountPoints", Value::from(mounts))]),
+                (FILESYSTEM, vec![("MountPoints", Variant::from(mounts))]),
             ],
         )
     }

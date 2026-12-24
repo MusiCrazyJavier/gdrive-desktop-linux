@@ -7,6 +7,8 @@ use std::os::unix::fs::{DirBuilderExt, MetadataExt};
 use std::path::{Path, PathBuf};
 
 use percent_encoding::{AsciiSet, CONTROLS, utf8_percent_encode};
+use rustix::fs::{CWD, RenameFlags, renameat_with};
+use rustix::io::Errno;
 
 /// O que a especificação manda codificar no `Path=` (além de controles): tudo menos `/`.
 const PATH_SET: &AsciiSet = &CONTROLS
@@ -84,11 +86,31 @@ impl Trash {
                 Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
                 Err(e) => return Err(e),
             };
-            let date = chrono::Local::now().format("%Y-%m-%dT%H:%M:%S");
+            let date = gdl_common::time::local_iso_seconds(gdl_common::time::now_ms());
             let encoded = utf8_percent_encode(&shown.to_string_lossy(), PATH_SET).to_string();
-            write!(file, "[Trash Info]\nPath={encoded}\nDeletionDate={date}\n")?;
+            if let Err(e) = write!(file, "[Trash Info]\nPath={encoded}\nDeletionDate={date}\n") {
+                let _ = std::fs::remove_file(&info_path);
+                return Err(e);
+            }
             let dest = files.join(&candidate);
-            if let Err(e) = std::fs::rename(&path, &dest) {
+            // `NOREPLACE` não sobrescreve um arquivo órfão já em `files/`; no sistema de arquivos
+            // que não conhece a flag (FAT etc.), confere antes de renomear.
+            let moved = match renameat_with(CWD, &path, CWD, &dest, RenameFlags::NOREPLACE) {
+                Ok(()) => Ok(()),
+                Err(Errno::EXIST) => {
+                    let _ = std::fs::remove_file(&info_path);
+                    continue;
+                }
+                Err(Errno::INVAL | Errno::NOSYS | Errno::OPNOTSUPP) => {
+                    if std::fs::symlink_metadata(&dest).is_ok() {
+                        let _ = std::fs::remove_file(&info_path);
+                        continue;
+                    }
+                    std::fs::rename(&path, &dest)
+                }
+                Err(e) => Err(io::Error::from(e)),
+            };
+            if let Err(e) = moved {
                 let _ = std::fs::remove_file(&info_path);
                 return Err(e);
             }
@@ -212,5 +234,23 @@ mod tests {
         assert!(info.starts_with("[Trash Info]\nPath=/"), "{info}");
         assert!(info.contains("Meus%20docs/nota%201.txt"), "{info}");
         assert!(info.contains("DeletionDate="), "{info}");
+    }
+
+    #[test]
+    fn an_orphan_file_in_the_trash_is_not_overwritten() {
+        let tmp = tempfile::tempdir().unwrap();
+        let trash = Trash::new(tmp.path().join("Trash"));
+        let files = tmp.path().join("Trash/files");
+        std::fs::create_dir_all(&files).unwrap();
+        std::fs::write(files.join("nota.txt"), b"orca").unwrap();
+        let source = tmp.path().join("nota.txt");
+        std::fs::write(&source, b"nova").unwrap();
+
+        let dest = trash.put(&source).unwrap();
+
+        assert_eq!(dest.file_name().unwrap(), "nota.txt.2");
+        assert_eq!(std::fs::read(files.join("nota.txt")).unwrap(), b"orca");
+        assert_eq!(std::fs::read(&dest).unwrap(), b"nova");
+        assert!(!source.exists());
     }
 }

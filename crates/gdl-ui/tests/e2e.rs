@@ -1542,8 +1542,8 @@ async fn tray_publishes_menu() {
             .await
             .unwrap();
         let body = reply.body();
-        let structure: zbus::zvariant::Structure = body.deserialize().unwrap();
-        let layout = zbus::zvariant::Value::from(structure).to_string();
+        let structure: zbus::Structure = body.deserialize().unwrap();
+        let layout = zbus::Variant::from(structure).to_string();
         layout.contains("Arquivos off-line").then_some(layout)
     })
     .await;

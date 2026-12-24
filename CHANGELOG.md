@@ -5,6 +5,48 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.25] - 2026-12-23
+
+### Segurança, correções e desempenho
+
+- **Lixeira sem sobrescrever**: mandar um arquivo para a lixeira usava `rename` por cima de um
+  eventual arquivo órfão em `files/` com o mesmo nome. Agora a troca usa `RENAME_NOREPLACE` (com
+  verificação prévia nos sistemas de arquivos que não conhecem a flag), fechando também a janela
+  em que a escrita do `.trashinfo` falhava e deixava a entrada para trás.
+- **Insígnias do Dolphin sem leitura fora do buffer**: `getxattr("user.gdl.state")` copiava o
+  tamanho devolvido pelo kernel mesmo quando maior que o buffer de 16 bytes. Valores maiores ou
+  ilegíveis são descartados em vez de ler memória além do buffer.
+- **CSP mais restrita na janela**: além de `default-src 'self'`, a política bloqueia `object-src`,
+  `base-uri`, `frame-ancestors` e `form-action` (`'none'`).
+- **Erros D-Bus do zbus 6**: o serviço ausente e o `NoReply` agora são reconhecidos em
+  `zbus::fdo::Error` (como `ServiceUnknown`, `NameHasNoOwner`, `UnknownObject` e `NoReply`), então
+  a CLI, a janela, a bandeja e o menu continuam abrindo a janela/avisando como antes.
+- **Hexadecimal sem uma alocação por byte**: hashes e IDs passam a usar um único codificador
+  (`gdl_common::hex`) no lugar de `format!("{b:02x}")` repetido.
+
+### Dependências
+
+- **zbus 5.19 → 6.8** (com `zbus_macros`, `zbus_utils`, `zgvariant`, `zocket`, `zruntime`),
+  **ashpd 0.13.13 → 0.14.3**, **oo7 0.6 → 0.7.3**, **fuser 0.18 → 0.23**,
+  **rusqlite 0.41 → 0.44** (SQLite empacotado 3.55.0), **minisign 0.10 → 0.11**,
+  **notify 8.2 → 9.0.1**, **rand 0.9 → 0.10.5**, **base64 0.22 → 0.23.1** e
+  **walkdir 2.5 → 3.1.1**, com os ajustes de API correspondentes.
+- **chrono substituído por time 0.3.55** (formatação/leitura RFC 3339 e data local), removendo o
+  aviso de manutenção do `chrono`; `cargo audit` segue sem vulnerabilidades. Restam apenas os três
+  avisos de manutenção de `zbus_names`/`zvariant`/`zvariant_derive` 5 trazidos transitivamente pelo
+  **ksni 0.3.9** (o `ksni` do upstream já migrou para zbus 6, mas ainda sem release no crates.io).
+- Atualizações menores de lockfile: `cipher 0.5.3`, `nix 0.32.0`, `pxfm 0.2.3`, `rtoolbox 0.0.7`,
+  `rustix 1.1.7`, `thiserror 2.0.24`, `uuid 1.30.0`, `zune-core 0.5.6` e `zune-jpeg 0.5.19`.
+
+### Terceiros
+
+- O `scripts/update-sprite.sh` agora fixa o commit
+  `10ecc14790612ca8fd164e3f4ffe9c16fc50d5b7` do Material Symbols, em vez de baixar de `master`, e
+  preserva os símbolos próprios em `icons/custom-symbols.svg` (o sprite regerado ficou idêntico).
+- **Inter 4.1** continua sendo a última versão; o `InterVariable.woff2` do repositório confere
+  com o arquivo oficial do release (`sha256 693b77d4…429a8e3`). Licenças atualizadas em
+  `crates/gdl-ui/ui/third-party/LICENSES.md`.
+
 ## [1.4.24] - 2026-12-21
 
 ### Interface

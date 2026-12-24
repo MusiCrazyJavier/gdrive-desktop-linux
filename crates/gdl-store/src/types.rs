@@ -1,6 +1,6 @@
 //! Tipos guardados no banco.
 
-use rusqlite::types::{FromSql, FromSqlError, FromSqlResult, ToSql, ToSqlOutput, ValueRef};
+use rusqlite::types::{Assign, FromSql, FromSqlError, FromSqlResult, ToSql, ValueRef};
 
 /// Enum gravado como inteiro, com o número de cada variante fixo no código: reordenar as
 /// variantes não muda o formato do banco.
@@ -13,8 +13,8 @@ macro_rules! stored_enum {
         }
 
         impl ToSql for $name {
-            fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-                Ok((*self as i64).into())
+            fn to_sql(&self, a: Assign<'_>) -> rusqlite::Result<()> {
+                (*self as i64).to_sql(a)
             }
         }
 

@@ -976,11 +976,7 @@ impl FolderSync {
                 .into());
             }
             if let Some(expected) = item.md5.as_deref() {
-                let got: String = hasher
-                    .finalize()
-                    .iter()
-                    .map(|b| format!("{b:02x}"))
-                    .collect();
+                let got = gdl_common::hex(&hasher.finalize());
                 if got != expected.to_ascii_lowercase() {
                     return Err(io::Error::other(format!(
                         "md5 do download não confere: {got} != {expected}"
@@ -1020,7 +1016,7 @@ impl FolderSync {
     /// `nome (conflito AAAA-MM-DD HHhMM).ext`, com um número a partir do segundo.
     fn conflict_name(&self, name: &str, n: u32) -> String {
         let (stem, ext) = split_ext(name);
-        let stamp = chrono::Local::now().format("%Y-%m-%d %Hh%M");
+        let stamp = gdl_common::time::local_conflict_stamp(gdl_common::time::now_ms());
         let word = &self.conflict_word;
         let suffix = match n {
             0 => format!(" ({word} {stamp}){ext}"),
@@ -1040,11 +1036,7 @@ impl FolderSync {
                     n => hasher.update(&buf[..n]),
                 }
             }
-            Ok(hasher
-                .finalize()
-                .iter()
-                .map(|b| format!("{b:02x}"))
-                .collect())
+            Ok(gdl_common::hex(&hasher.finalize()))
         })
         .await
         .map_err(io::Error::other)??;
@@ -1365,7 +1357,10 @@ fn scan(root: &Path, excluded_rels: &[String]) -> io::Result<BTreeMap<String, Lo
         let Some(rel) = entry.path().strip_prefix(root).ok().and_then(Path::to_str) else {
             continue;
         };
-        out.insert(rel.to_owned(), Local::of(&entry.metadata()?));
+        out.insert(
+            rel.to_owned(),
+            Local::of(&std::fs::symlink_metadata(entry.path())?),
+        );
     }
     Ok(out)
 }
