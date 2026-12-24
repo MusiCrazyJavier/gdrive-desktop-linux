@@ -133,6 +133,9 @@ preferences! {
     "TrustedRootCertsFile" => trusted_root_certs_file: PathBuf;
     "UITheme" => ui_theme: String;
     "Language" => language: String;
+    // Caché cooperativa na rede local (PRs seguintes ligam a interface e o motor).
+    "LanDownload" => lan_download: bool = false;
+    "LanSharing" => lan_sharing: bool = false;
 }
 
 fn policies_path(paths: &Paths) -> PathBuf {
@@ -652,6 +655,24 @@ mod tests {
             Some(3)
         );
         assert!(!key.managed);
+    }
+
+    #[test]
+    fn lan_preferences_default_off_and_can_be_managed() {
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = Paths::for_test(tmp.path());
+        let (prefs, _) = load_preferences(&paths).unwrap();
+        assert!(!prefs.lan_download && !prefs.lan_sharing);
+        save_user_preference(&paths, "LanSharing", toml::Value::Boolean(true)).unwrap();
+        save_user_preference(&paths, "LanDownload", toml::Value::Boolean(true)).unwrap();
+        let (prefs, _) = load_preferences(&paths).unwrap();
+        assert!(prefs.lan_download && prefs.lan_sharing);
+        let values = pref_values(&paths).unwrap();
+        assert_eq!(
+            values.iter().find(|v| v.key == "LanSharing").unwrap().value,
+            Some(toml::Value::Boolean(true))
+        );
+        assert!(!needs_restart("LanSharing") && !needs_restart("LanDownload"));
     }
 
     #[test]
