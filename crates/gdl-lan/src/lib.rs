@@ -200,6 +200,35 @@ pub struct SharedFile {
     pub size: u64,
     /// MD5 informado pelo Drive; o cliente confere o conteúdo completo contra ele.
     pub md5: String,
+    /// Intervalos `[início, fim)` já presentes no cache de quem oferece (vazio: completo,
+    /// para compatibilidade com um vizinho antigo).
+    #[serde(default)]
+    pub ranges: Vec<(u64, u64)>,
+}
+
+impl SharedFile {
+    /// O arquivo tem o trecho `[start, end)` disponível para leitura?
+    pub fn covers(&self, start: u64, end: u64) -> bool {
+        if start >= end || end > self.size {
+            return false;
+        }
+        if self.ranges.is_empty() {
+            return true;
+        }
+        let mut at = start;
+        for &(range_start, range_end) in &self.ranges {
+            if range_start > at {
+                break;
+            }
+            if range_end > at {
+                at = range_end;
+                if at >= end {
+                    return true;
+                }
+            }
+        }
+        false
+    }
 }
 
 /// Conteúdo que o servidor local expõe. O daemon o implementa sobre o cache da conta.
@@ -639,6 +668,9 @@ fn check_read(
     if end > file.size {
         return Err("trecho fora do arquivo".into());
     }
+    if !file.covers(start, end) {
+        return Err("trecho não disponível".into());
+    }
     Ok(())
 }
 
@@ -897,6 +929,7 @@ mod tests {
             id: "arquivo-1".into(),
             size: bytes.len() as u64,
             md5: hex(&digest.as_ref()[..16]),
+            ranges: vec![(0, bytes.len() as u64)],
         }
     }
 
@@ -1018,6 +1051,37 @@ mod tests {
             load_or_create_key(&path),
             Err(LanError::InvalidKey)
         ));
+    }
+
+    #[tokio::test]
+    async fn partial_file_offers_only_the_cached_ranges() {
+        let key = AccountKey::generate();
+        let server_id = identity(&key, "servidor");
+        let client_id = identity(&key, "cliente");
+        let bytes = b"0123456789".to_vec();
+        let mut file = sample_file(&bytes);
+        file.ranges = vec![(0, 5), (7, 11 - 1)];
+        let content = Arc::new(MemoryContent::new(file.clone(), bytes.clone()));
+        let server = PeerServer::bind(server_id, content).await.unwrap();
+        let addr = server.local_addr().unwrap();
+        let stop = CancellationToken::new();
+        let running = tokio::spawn(server.run(stop.clone()));
+
+        let mut session = PeerSession::connect(&client_id, addr).await.unwrap();
+        let inventory = session.inventory().await.unwrap();
+        assert_eq!(inventory[0].ranges, [(0, 5), (7, 10)]);
+        assert!(inventory[0].covers(0, 5));
+        assert!(inventory[0].covers(3, 5));
+        assert!(!inventory[0].covers(3, 8));
+        assert!(inventory[0].covers(8, 10));
+        assert!(!inventory[0].covers(5, 7));
+        assert_eq!(session.read("arquivo-1", 2, 5).await.unwrap(), b"234");
+        assert!(matches!(
+            session.read("arquivo-1", 5, 7).await,
+            Err(LanError::InvalidRange)
+        ));
+        stop.cancel();
+        running.await.unwrap().unwrap();
     }
 
     #[test]

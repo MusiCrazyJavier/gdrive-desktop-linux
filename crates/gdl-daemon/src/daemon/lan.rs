@@ -343,10 +343,12 @@ impl PeerSource for LanPeerSource {
             let Ok(Ok(files)) = inventory.await else {
                 continue;
             };
-            if !files
-                .iter()
-                .any(|f| f.id == id && f.size == size && f.md5.eq_ignore_ascii_case(md5))
-            {
+            if !files.iter().any(|f| {
+                f.id == id
+                    && f.size == size
+                    && f.md5.eq_ignore_ascii_case(md5)
+                    && f.covers(start, end)
+            }) {
                 continue;
             }
             let read = tokio::time::timeout(Duration::from_secs(10), session.read(id, start, end));
@@ -367,15 +369,16 @@ impl PeerContent for CacheContent {
     fn inventory(&self) -> Vec<SharedFile> {
         self.engine
             .store()
-            .complete_cached_files()
+            .cached_files_with_ranges()
             .unwrap_or_default()
             .into_iter()
-            .filter_map(|item| {
-                let md5 = item.md5?;
+            .filter_map(|cached| {
+                let md5 = cached.item.md5?;
                 Some(SharedFile {
-                    id: item.id.0,
-                    size: item.size,
+                    id: cached.item.id.0,
+                    size: cached.item.size,
                     md5,
+                    ranges: cached.ranges,
                 })
             })
             .collect()
@@ -402,10 +405,11 @@ impl PeerContent for CacheContent {
         if !self
             .engine
             .store()
-            .is_complete(&item_id, item.size)
+            .ranges_missing(&item_id, start, end)
             .map_err(|e| e.to_string())?
+            .is_empty()
         {
-            return Err("arquivo não oferecido".into());
+            return Err("trecho não disponível".into());
         }
         let path = self.engine.cache().local_path(&item_id);
         tokio::task::spawn_blocking(move || -> std::io::Result<Vec<u8>> {
@@ -449,6 +453,7 @@ mod tests {
             inv[0].md5,
             engine.store().get(&item_id).unwrap().unwrap().md5.unwrap()
         );
+        assert_eq!(inv[0].ranges, [(0, 300 * 1024)]);
         assert_eq!(
             content.read(&file_id, 10, 110).await.unwrap(),
             vec![7u8; 100]
@@ -461,5 +466,36 @@ mod tests {
             .unwrap();
         assert!(content.inventory().is_empty());
         assert!(content.read(&file_id, 0, 10).await.is_err());
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+    async fn cache_content_offers_partial_ranges_after_a_partial_read() {
+        let h = Harness::new().await;
+        let root = h.fake.root_id();
+        let file_id = h
+            .fake
+            .add_file(&root, "grande.bin", vec![9u8; 2 * 1024 * 1024]);
+        h.logged_in().await;
+        let engine = h.daemon.account_engine("").await.unwrap();
+        let item_id = ItemId(file_id.clone());
+        let content = CacheContent {
+            engine: engine.clone(),
+        };
+
+        assert_eq!(
+            engine.cache().read(&item_id, 0, 10).await.unwrap().len(),
+            10
+        );
+        let inv = content.inventory();
+        assert_eq!(inv.len(), 1);
+        assert_eq!(inv[0].ranges, [(0, 1024 * 1024)]);
+        assert_eq!(
+            content.read(&file_id, 100, 200).await.unwrap(),
+            vec![9u8; 100]
+        );
+        assert!(matches!(
+            content.read(&file_id, 1024 * 1024, 1024 * 1024 + 10).await,
+            Err(message) if message.contains("não disponível")
+        ));
     }
 }

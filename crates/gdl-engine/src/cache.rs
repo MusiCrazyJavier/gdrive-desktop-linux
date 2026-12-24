@@ -242,7 +242,7 @@ impl BlockCache {
         *self.0.peer.write().unwrap_or_else(|e| e.into_inner()) = peer;
     }
 
-    fn peer_source(&self) -> Option<Arc<dyn PeerSource>> {
+    pub fn peer_source(&self) -> Option<Arc<dyn PeerSource>> {
         self.0
             .peer
             .read()

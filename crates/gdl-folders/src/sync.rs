@@ -15,6 +15,7 @@ use gdl_common::temp_files::is_local_only;
 use gdl_common::time::now_ms;
 use gdl_drive::client::{DriveClient, RemoteFile, SessionSlot};
 use gdl_drive::model::Change;
+use gdl_engine::cache::PeerSource;
 use gdl_engine::errors::ErrorCategory;
 use gdl_store::folders::{Pair, PairKind, PairState, StopReason, Synced};
 use gdl_store::{
@@ -48,6 +49,9 @@ pub enum SyncError {
 }
 
 pub type Result<T> = std::result::Result<T, SyncError>;
+
+/// Fonte de trechos por vizinhos da rede local (lida a cada download; pode mudar em tempo real).
+type PeerProvider = Arc<dyn Fn() -> Option<Arc<dyn PeerSource>> + Send + Sync>;
 
 /// Uma comparação para quando nada mais muda (um conflito ou um renomear pede outra passada).
 const MAX_PASSES: usize = 3;
@@ -134,6 +138,8 @@ pub struct FolderSync {
     /// Regras no estilo `.gitignore` (`IgnoreRules`): o que casa fica fora da sincronização e
     /// não é apagado de nenhum dos lados.
     ignore_rules: Mutex<IgnoreRules>,
+    /// Fonte de trechos por vizinhos da mesma conta na rede local (lida a cada download).
+    peer_source: Option<PeerProvider>,
     /// Muda a cada linha nova do histórico persistente (a tela Historial atualiza).
     history_changed: tokio::sync::watch::Sender<u64>,
     /// Muda quando a lista de caminhos com falha muda (o serviço reemite `StatusChanged`).
@@ -169,6 +175,7 @@ impl FolderSync {
             rename_screen: None,
             excluded_folders: Mutex::default(),
             ignore_rules: Mutex::default(),
+            peer_source: None,
             history_changed: tokio::sync::watch::Sender::new(0),
             failures_changed: tokio::sync::watch::Sender::new(0),
         }
@@ -206,6 +213,12 @@ impl FolderSync {
             drop(current);
             self.wake.notify_one();
         }
+    }
+
+    /// Fonte de trechos por vizinhos da rede local (normalmente o cache do motor da conta).
+    pub fn with_peer_source(mut self, source: PeerProvider) -> FolderSync {
+        self.peer_source = Some(source);
+        self
     }
 
     /// Regras de exclusão por padrão (`IgnoreRules`).
@@ -969,6 +982,89 @@ impl FolderSync {
         Ok((r, sent))
     }
 
+    /// Tenta baixar o arquivo inteiro de um vizinho da mesma conta e conferir o MD5 informado
+    /// pelo Drive antes de trocar `path`. `None` significa que o vizinho não serviu (ou o
+    /// arquivo local mudou no meio): quem chamou segue pelo Drive.
+    async fn download_from_peer(
+        &self,
+        path: &Path,
+        item: &Item,
+        expected: Option<Local>,
+    ) -> Result<Option<Local>> {
+        let Some(peer) = self.peer_source.as_ref().and_then(|source| source()) else {
+            return Ok(None);
+        };
+        let Some(md5) = item.md5.as_deref() else {
+            return Ok(None);
+        };
+        if item.kind != ItemKind::File || item.remote_size == 0 {
+            return Ok(None);
+        }
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let part = path.with_file_name(format!(".{name}{PART_SUFFIX}"));
+        let result: Result<Option<Local>> = async {
+            match std::fs::remove_file(&part) {
+                Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e.into()),
+                _ => {}
+            }
+            let mut file = tokio::fs::OpenOptions::new()
+                .write(true)
+                .create_new(true)
+                .custom_flags(rustix::fs::OFlags::NOFOLLOW.bits() as i32)
+                .open(&part)
+                .await?;
+            let mut received = 0u64;
+            let mut hasher = Md5::new();
+            const CHUNK: u64 = 1024 * 1024;
+            while received < item.remote_size {
+                let end = (received + CHUNK).min(item.remote_size);
+                let Some(piece) = peer
+                    .read_range(&item.id.0, md5, item.remote_size, received, end)
+                    .await
+                else {
+                    return Err(SyncError::Io(io::Error::other(
+                        "trecho indisponível no vizinho",
+                    )));
+                };
+                if piece.len() as u64 != end - received {
+                    return Err(SyncError::Io(io::Error::other("tamanho errado no vizinho")));
+                }
+                hasher.update(&piece);
+                file.write_all(&piece).await?;
+                received = end;
+            }
+            file.sync_all().await?;
+            let got = gdl_common::hex(&hasher.finalize());
+            if got != md5.to_ascii_lowercase() {
+                return Err(SyncError::Io(io::Error::other(
+                    "md5 do vizinho não confere",
+                )));
+            }
+            let modified = UNIX_EPOCH + Duration::from_millis(item.modified_ms.max(0) as u64);
+            file.into_std().await.set_modified(modified)?;
+            if Local::stat(path)? != expected {
+                let _ = std::fs::remove_file(&part);
+                return Ok(None);
+            }
+            std::fs::rename(&part, path)?;
+            Ok(Local::stat(path)?)
+        }
+        .await;
+        match result {
+            Ok(local) => {
+                if local.is_none() {
+                    let _ = std::fs::remove_file(&part);
+                }
+                Ok(local)
+            }
+            Err(e) => {
+                let _ = std::fs::remove_file(&part);
+                tracing::debug!(erro = %e, "download pelo vizinho falhou; usa o Drive");
+                Ok(None)
+            }
+        }
+    }
+
     /// Baixa `item` para `path` se o computador ainda está como em `expected`; devolve o
     /// arquivo novo, ou `None` se ele mudou nesse meio-tempo.
     async fn download(
@@ -977,6 +1073,9 @@ impl FolderSync {
         item: &Item,
         expected: Option<Local>,
     ) -> Result<Option<Local>> {
+        if let Some(local) = self.download_from_peer(path, item, expected).await? {
+            return Ok(Some(local));
+        }
         let name = path.file_name().unwrap_or_default().to_string_lossy();
         let part = path.with_file_name(format!(".{name}{PART_SUFFIX}"));
         let result = async {
@@ -2551,6 +2650,71 @@ mod tests {
             std::fs::read(w.trash_dir.join("files/apagar.txt")).unwrap(),
             b"some"
         );
+    }
+
+    struct FixedPeer {
+        bytes: Vec<u8>,
+        md5: String,
+    }
+
+    #[async_trait::async_trait]
+    impl PeerSource for FixedPeer {
+        async fn read_range(
+            &self,
+            _id: &str,
+            md5: &str,
+            size: u64,
+            start: u64,
+            end: u64,
+        ) -> Option<Vec<u8>> {
+            if md5 != self.md5 || size != self.bytes.len() as u64 || end > size || start >= end {
+                return None;
+            }
+            Some(self.bytes[start as usize..end as usize].to_vec())
+        }
+    }
+
+    #[tokio::test]
+    async fn folder_download_prefers_peer_then_falls_back_on_bad_checksum() {
+        let w = World::new().await;
+        let bytes = b"conteudo remoto pela rede local".to_vec();
+        let id = w.fake.add_file(&w.folder, "da-rede.txt", bytes.clone());
+        w.refresh().await;
+        let item = w.store.get(&ItemId(id.clone())).unwrap().unwrap();
+        let md5 = item.md5.clone().unwrap();
+        let peer = Arc::new(FixedPeer {
+            bytes: bytes.clone(),
+            md5,
+        });
+        let provider = {
+            let peer = peer.clone();
+            move || Some(peer.clone() as Arc<dyn PeerSource>)
+        };
+        let sync = w.sync_with(8).with_peer_source(Arc::new(provider));
+        let report = sync.reconcile().await.unwrap();
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert_eq!(w.read("da-rede.txt"), bytes);
+        assert_eq!(w.fake.downloaded_bytes(), 0, "não pediu conteúdo ao Drive");
+
+        // Conteúdo do vizinho com MD5 errado: cai para o Drive e grava o certo.
+        let w = World::new().await;
+        let bytes = b"conteudo certo do Drive".to_vec();
+        let id = w.fake.add_file(&w.folder, "do-drive.txt", bytes.clone());
+        w.refresh().await;
+        let item = w.store.get(&ItemId(id)).unwrap().unwrap();
+        let bad = Arc::new(FixedPeer {
+            bytes: b"conteudo errado".to_vec(),
+            md5: item.md5.clone().unwrap(),
+        });
+        let provider = {
+            let bad = bad.clone();
+            move || Some(bad.clone() as Arc<dyn PeerSource>)
+        };
+        let sync = w.sync_with(8).with_peer_source(Arc::new(provider));
+        let report = sync.reconcile().await.unwrap();
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert_eq!(w.read("do-drive.txt"), bytes);
+        assert!(w.fake.downloaded_bytes() >= bytes.len() as u64);
     }
 
     #[tokio::test]

@@ -307,6 +307,11 @@ impl Engine {
         self.cache.set_peer_source(peer);
     }
 
+    /// A fonte de trechos por vizinhos ligada agora, se houver.
+    pub fn peer_source(&self) -> Option<Arc<dyn crate::cache::PeerSource>> {
+        self.cache.peer_source()
+    }
+
     pub fn client(&self) -> &Arc<DriveClient> {
         &self.client
     }

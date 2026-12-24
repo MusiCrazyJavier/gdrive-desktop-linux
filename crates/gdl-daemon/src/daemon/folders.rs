@@ -357,6 +357,7 @@ impl Daemon {
         let (id, name, kind) = (pair.id, file_name(&pair.local), pair.kind);
         let prefs = self.prefs();
         let excluded: Vec<PathBuf> = prefs.excluded_folders.iter().map(PathBuf::from).collect();
+        let peer_engine = engine.clone();
         let mut sync = FolderSync::new(
             engine.store().clone(),
             engine.client().clone(),
@@ -365,7 +366,8 @@ impl Daemon {
             self.i18n.tr("conflict-word", &[]),
         )
         .with_excluded_folders(excluded)
-        .with_ignore_rules(prefs.ignore_rules.clone());
+        .with_ignore_rules(prefs.ignore_rules.clone())
+        .with_peer_source(Arc::new(move || peer_engine.peer_source()));
         if kind == PairKind::Mirror {
             sync = sync.with_links(Links {
                 email: account.email.clone(),
