@@ -18,6 +18,9 @@ use super::{Daemon, failed, unsynced};
 impl Daemon {
     /// A política do administrador desliga o Espelho.
     pub(super) fn mirror_refused(&self) -> Result<(), ServiceError> {
+        if self.config.headless {
+            return Err(ServiceError::Refused("headless".into()));
+        }
         if self.prefs().disable_mirrored_my_drive {
             return Err(ServiceError::Refused("mirror-disabled".into()));
         }

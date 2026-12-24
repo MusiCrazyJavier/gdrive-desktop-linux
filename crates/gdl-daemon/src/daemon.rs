@@ -135,6 +135,9 @@ pub struct Config {
     /// Como os programas foram instalados (o pacote que a atualização baixa).
     pub install_kind: crate::upgrade::InstallKind,
     pub installer: Arc<dyn crate::upgrade::install::Installer>,
+    /// Modo headless (servidor): sem montagem FUSE, integrações de área de trabalho nem
+    /// atualização automática; as pastas sincronizadas continuam rodando.
+    pub headless: bool,
 }
 
 /// A conta conectada. Ao sair, desmonta e depois para o motor: os campos caem na ordem em que
@@ -154,8 +157,9 @@ struct Account {
     folders: Arc<folders::Runners>,
     /// Os arquivos abertos na montagem, que continua atendendo-os depois de desmontada.
     open_files: gdl_fs::OpenFiles,
-    /// Só existe para cair: largá-la desmonta (veja a ordem em `Account`).
-    _session: fuser::BackgroundSession,
+    /// Só existe para cair: largá-la desmonta (veja a ordem em `Account`). `None` no modo
+    /// headless, onde não há montagem FUSE.
+    _session: Option<fuser::BackgroundSession>,
     _stop: DropGuard,
 }
 
@@ -508,8 +512,10 @@ impl Daemon {
         let mut actions = notifier.proxy().receive_action_invoked().await?;
         let _ = self.notifier.set(notifier);
         let _ = self.conn.set(conn);
-        self.apply_autostart();
-        self.apply_cosmic_actions();
+        if !self.config.headless {
+            self.apply_autostart();
+            self.apply_cosmic_actions();
+        }
         self.watch_missing_folders();
         self.watch_lan();
         let daemon = Arc::downgrade(self);
@@ -714,9 +720,11 @@ impl Daemon {
         if metered_changed {
             self.apply_metered(self.is_metered()).await;
         }
-        self.apply_autostart();
-        for mount_point in self.mount_points().await {
-            self.apply_sidebar(&mount_point);
+        if !self.config.headless {
+            self.apply_autostart();
+            for mount_point in self.mount_points().await {
+                self.apply_sidebar(&mount_point);
+            }
         }
         if let Some(emitter) = self.emitter() {
             let _ = Service::preferences_changed(&emitter).await;
@@ -1525,7 +1533,10 @@ impl Daemon {
             _ if is_beside => beside(&default, email),
             _ => default,
         };
-        let mount_point = mount::choose(&preferred).map_err(failed)?;
+        let mount_point = match self.config.headless {
+            true => preferred.clone(),
+            false => mount::choose(&preferred).map_err(failed)?,
+        };
         let uid = rustix::process::getuid().as_raw();
         let gid = rustix::process::getgid().as_raw();
         let fs = DriveFs::new(
@@ -1536,7 +1547,10 @@ impl Daemon {
             mount_point.clone(),
         );
         let open_files = fs.open_files();
-        let session = gdl_fs::mount(fs, &mount_point).map_err(failed)?;
+        let session = match self.config.headless {
+            true => None,
+            false => Some(gdl_fs::mount(fs, &mount_point).map_err(failed)?),
+        };
 
         // Daqui em diante nada falha: o motor só roda com a conta guardada em `account`.
         let shutdown = CancellationToken::new();
@@ -1582,8 +1596,10 @@ impl Daemon {
             .unwrap_or_else(|e| e.into_inner())
             .remove(&email);
         self.accounts.lock().await.push(account);
-        self.apply_sidebar(&mount_point);
-        self.apply_baloo(&mount_point);
+        if !self.config.headless {
+            self.apply_sidebar(&mount_point);
+            self.apply_baloo(&mount_point);
+        }
         self.apply_metered(self.is_metered()).await;
         if moved {
             let path = mount_point.display().to_string();

@@ -3,6 +3,10 @@
 
 use std::collections::HashMap;
 use std::fmt;
+use std::fs;
+use std::io::Write;
+use std::os::unix::fs::OpenOptionsExt;
+use std::path::PathBuf;
 use std::sync::Mutex;
 
 use async_trait::async_trait;
@@ -49,6 +53,8 @@ pub enum TokenStoreError {
     Keyring(Box<oo7::Error>),
     #[error("credenciais guardadas ilegíveis: {0}")]
     Corrupt(#[from] serde_json::Error),
+    #[error("erro ao guardar as credenciais: {0}")]
+    Io(#[from] std::io::Error),
 }
 
 impl From<oo7::Error> for TokenStoreError {
@@ -68,7 +74,7 @@ pub trait TokenStore: Send + Sync {
 }
 
 /// O que fica guardado no chaveiro, como um único segredo JSON por conta.
-#[derive(Deserialize)]
+#[derive(Serialize, Deserialize)]
 struct Stored {
     creds: ClientCredentials,
     tokens: TokenSet,
@@ -134,6 +140,92 @@ impl TokenStore for SecretServiceStore {
     }
 }
 
+/// Guarda as credenciais num arquivo JSON privado (`0600`), para o modo headless (sem chaveiro
+/// do sistema). A gravação é atômica (arquivo temporário + `rename`).
+pub struct FileTokenStore {
+    path: PathBuf,
+    lock: Mutex<()>,
+}
+
+impl FileTokenStore {
+    pub fn new(path: PathBuf) -> FileTokenStore {
+        FileTokenStore {
+            path,
+            lock: Mutex::new(()),
+        }
+    }
+
+    fn read_all(&self) -> Result<HashMap<String, Stored>> {
+        match fs::read(&self.path) {
+            Ok(bytes) => Ok(serde_json::from_slice(&bytes)?),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(HashMap::new()),
+            Err(e) => Err(e.into()),
+        }
+    }
+
+    fn write_all(&self, accounts: &HashMap<String, Stored>) -> Result<()> {
+        let dir = self.path.parent().unwrap_or(std::path::Path::new("."));
+        fs::create_dir_all(dir)?;
+        let body = serde_json::to_vec_pretty(accounts)?;
+        let tmp = self
+            .path
+            .with_extension(format!("{:016x}.tmp", rand::random::<u64>()));
+        let mut file = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(0o600)
+            .open(&tmp)?;
+        let result = (|| -> std::io::Result<()> {
+            file.write_all(&body)?;
+            file.sync_all()?;
+            drop(file);
+            fs::rename(&tmp, &self.path)
+        })();
+        if result.is_err() {
+            let _ = fs::remove_file(&tmp);
+        }
+        result.map_err(Into::into)
+    }
+}
+
+#[async_trait]
+impl TokenStore for FileTokenStore {
+    async fn save(
+        &self,
+        account: &str,
+        creds: &ClientCredentials,
+        tokens: &TokenSet,
+    ) -> Result<()> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut accounts = self.read_all()?;
+        accounts.insert(
+            account.into(),
+            Stored {
+                creds: creds.clone(),
+                tokens: tokens.clone(),
+            },
+        );
+        self.write_all(&accounts)
+    }
+
+    async fn load(&self, account: &str) -> Result<Option<(ClientCredentials, TokenSet)>> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        Ok(self
+            .read_all()?
+            .remove(account)
+            .map(|stored| (stored.creds, stored.tokens)))
+    }
+
+    async fn delete(&self, account: &str) -> Result<()> {
+        let _guard = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut accounts = self.read_all()?;
+        if accounts.remove(account).is_some() {
+            self.write_all(&accounts)?;
+        }
+        Ok(())
+    }
+}
+
 /// Guarda em memória, para testes.
 #[derive(Default)]
 pub struct MemoryStore {
@@ -168,5 +260,74 @@ impl TokenStore for MemoryStore {
     async fn delete(&self, account: &str) -> Result<()> {
         self.accounts().remove(account);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::os::unix::fs::PermissionsExt;
+
+    use super::*;
+
+    fn creds(id: &str) -> ClientCredentials {
+        ClientCredentials {
+            client_id: id.into(),
+            client_secret: format!("segredo-{id}"),
+        }
+    }
+
+    fn tokens(email: &str) -> TokenSet {
+        TokenSet {
+            access_token: format!("acesso-{email}"),
+            refresh_token: format!("renova-{email}"),
+            expires_at_ms: 1_700_000_000_000,
+            email: email.into(),
+        }
+    }
+
+    #[tokio::test]
+    async fn file_store_round_trips_and_keeps_the_file_private() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("config/headless-tokens.json");
+        let store = FileTokenStore::new(path.clone());
+
+        assert_eq!(store.load("a@b.c").await.unwrap(), None);
+        store
+            .save("a@b.c", &creds("um"), &tokens("a@b.c"))
+            .await
+            .unwrap();
+        assert_eq!(
+            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+        assert_eq!(
+            store.load("a@b.c").await.unwrap(),
+            Some((creds("um"), tokens("a@b.c")))
+        );
+
+        store
+            .save("b@c.d", &creds("dois"), &tokens("b@c.d"))
+            .await
+            .unwrap();
+        store.delete("a@b.c").await.unwrap();
+        assert_eq!(store.load("a@b.c").await.unwrap(), None);
+        assert_eq!(
+            store.load("b@c.d").await.unwrap(),
+            Some((creds("dois"), tokens("b@c.d")))
+        );
+        assert!(fs::read_to_string(&path).unwrap().contains("b@c.d"));
+    }
+
+    #[tokio::test]
+    async fn file_store_reports_corrupt_credentials_without_losing_them() {
+        let tmp = tempfile::tempdir().unwrap();
+        let path = tmp.path().join("tokens.json");
+        fs::write(&path, b"nao e json").unwrap();
+        let store = FileTokenStore::new(path.clone());
+        assert!(matches!(
+            store.load("a@b.c").await,
+            Err(TokenStoreError::Corrupt(_))
+        ));
+        assert_eq!(fs::read(&path).unwrap(), b"nao e json");
     }
 }
