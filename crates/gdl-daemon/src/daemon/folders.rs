@@ -492,6 +492,7 @@ impl Daemon {
                     account: email.clone(),
                     id: pair.id,
                     path: pair.local.display().to_string(),
+                    direction: pair.direction.as_str().into(),
                     state,
                     deletes,
                 });
@@ -624,6 +625,45 @@ impl Daemon {
             .await
             .map_err(failed)?;
         remember(engine, made)
+    }
+
+    /// Muda o sentido de uma pasta do computador sem reiniciar o serviço: o laço antigo para
+    /// e outro sobe com a mesma base sincronizada, já decidindo pelas regras novas.
+    pub async fn set_folder_direction(
+        self: &Arc<Self>,
+        account: &str,
+        id: i64,
+        direction: &str,
+    ) -> Result<(), ServiceError> {
+        self.folders_refused()?;
+        let direction = Direction::parse(direction)
+            .ok_or_else(|| ServiceError::InvalidArgs("direction".into()))?;
+        let account = self.folder_account(account).await?;
+        let pair = account
+            .engine
+            .store()
+            .pair(id)
+            .map_err(failed)?
+            .ok_or_else(|| ServiceError::NotFound(id.to_string()))?;
+        if pair.kind != PairKind::Folder {
+            return Err(ServiceError::InvalidArgs("id".into()));
+        }
+        if pair.direction == direction {
+            return Ok(());
+        }
+        account.runners.stop(id);
+        account
+            .engine
+            .store()
+            .set_pair_direction(id, direction)
+            .map_err(failed)?;
+        account
+            .engine
+            .store()
+            .set_pair_state(id, PairState::Active)
+            .map_err(failed)?;
+        self.restart_folder(&account, id).await?;
+        Ok(())
     }
 
     pub async fn remove_local_folder(&self, account: &str, id: i64) -> Result<(), ServiceError> {

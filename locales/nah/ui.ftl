@@ -443,6 +443,7 @@ folder-config-direction = Dirección de sincronización
 direction-two-way = Nica huan ompa
 direction-upload-only = Solo subir (respaldo)
 direction-download-only = Solo descargar
+folder-direction-changed = "{ $name }": dirección otlacuepalo { $direction }
 folder-config-done = Listo
 folder-added = In carpeta "{ $name }" mochihua sincronización.
 folder-refused-missing = In carpeta amo catqui.
@@ -518,6 +519,18 @@ pref-section-lan = Red local
 pref-lan-download = Xicdescarga archivos de ocse computadoras ipan inin red local
 pref-lan-sharing = Xiccomparti moarchivos caché huan ocse computadoras ipan inin red local
 pref-lan-text = San computadoras ticalaqui itech in cuenta ipan inin red huel moconektaroa; in transferencias mocertificaroa huan mocifraroa.
+lan-peers = { $count ->
+    [one] 1 computadora moconektaroa
+   *[other] { $count } computadoras moconektaroa
+}
+lan-peers-none = Axcan amo onca computadoras moconektaroa.
+lan-downloaded = Otictemohuilico de occequintin computadoras: { $size }
+lan-served = Oticompartiro ihuan occequintin computadoras: { $size }
+lan-refresh = Xicyancuilli
+lan-regenerate = Xicchihua yancuic clave
+lan-regenerate-title = ¿Xicchihua yancuic clave red local?
+lan-regenerate-text = Yancuic clave mochihuaz para cuentas moconektaroa. Occequintin computadoras quicuilizqueh automáticamente ipan se minuto; hasta entonces amo huel quitemohuilizqueh archivos entre sí.
+lan-regenerated = Clave red local yancuic mochihua
 pref-section-other = Oc
 pref-hotkey = Atajo de búsqueda
 pref-hotkey-hint = Xicchihua click itech campo huan xictzatzacti in combinación de teclas.

@@ -3872,6 +3872,95 @@ async fn missing_folder_is_announced() {
 /// Pasta excluída apagada por fora some das exclusões; se a pasta sincronizada inteira sumir,
 /// some da lista e das exclusões sozinha, sem tocar no que está no Drive.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn folder_direction_is_exposed_and_can_be_changed_without_restart() {
+    let h = Harness::new().await;
+    h.logged_in().await;
+    let docs = local_folder(&h, "Documentos");
+    let path = docs.to_str().unwrap();
+    let id = h
+        .proxy
+        .add_sync_folder("", path, "", "two-way", false)
+        .await
+        .unwrap();
+    let folder = |folders: Vec<gdl_ipc::LocalFolder>| {
+        folders.into_iter().find(|f| f.id == id).unwrap().direction
+    };
+    assert_eq!(folder(h.proxy.local_folders().await.unwrap()), "two-way");
+    h.proxy
+        .set_folder_direction("", id, "download-only")
+        .await
+        .unwrap();
+    assert_eq!(
+        folder(h.proxy.local_folders().await.unwrap()),
+        "download-only"
+    );
+    // Sentido igual não reinicia nada; inválido e id de outro tipo são recusados.
+    h.proxy
+        .set_folder_direction("", id, "download-only")
+        .await
+        .unwrap();
+    let err = h
+        .proxy
+        .set_folder_direction("", id, "nada")
+        .await
+        .unwrap_err();
+    assert_eq!(err.short_name(), "InvalidArgs");
+    let err = h
+        .proxy
+        .set_folder_direction("", 9999, "two-way")
+        .await
+        .unwrap_err();
+    assert_eq!(err.short_name(), "NotFound");
+    h.proxy.remove_local_folder("", id).await.unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn lan_status_and_key_rotation_are_exposed_over_dbus() {
+    let h = Harness::new().await;
+    h.logged_in().await;
+    let status = h.proxy.lan_status().await.unwrap();
+    assert!(!status.sharing && !status.download);
+    assert!(status.peers.is_empty());
+    assert_eq!((status.downloaded_bytes, status.served_bytes), (0, 0));
+
+    h.proxy
+        .set_preferences(&[("LanSharing", "true")])
+        .await
+        .unwrap();
+    let folder = wait_for_computers_folder(&h).await;
+    let old = wait_for_lan_key(&h, &folder).await;
+    let status = h.proxy.lan_status().await.unwrap();
+    assert!(status.sharing && !status.download);
+
+    h.proxy.regenerate_lan_key().await.unwrap();
+    let mut new = old.clone();
+    for _ in 0..250 {
+        let current = h
+            .fake
+            .meta(&folder)
+            .get("appProperties")
+            .and_then(|p| p.get("gdl.lan_key"))
+            .and_then(|v| v.as_str())
+            .map(str::to_owned)
+            .unwrap_or_default();
+        if current != old {
+            new = current;
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_ne!(new, old);
+    assert_eq!(
+        new,
+        gdl_lan::AccountKey::from_base64(&new).unwrap().to_base64()
+    );
+    h.proxy
+        .set_preferences(&[("LanSharing", "false")])
+        .await
+        .unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn lan_preferences_create_a_shared_account_key_in_the_computers_folder() {
     let h = Harness::new().await;
     h.logged_in().await;

@@ -4,10 +4,10 @@ use std::sync::Arc;
 
 use gdl_drive::token_store::ClientCredentials;
 use gdl_ipc::{
-    AccountInfo, ActivityItem, DeviceItem, FolderCheck, FolderItem, LocalFolder, LocaleStrings,
-    MenuEntry, MirrorCheck, NotificationItem, NotificationSetting, OfflineEntry, OfflineSummary,
-    PathStatus, Pref, SearchResult, ServiceError, SharedDriveItem, SharedItem, Sharing, Status,
-    SyncErrorItem, SyncHistory, UpdateInfo, Versions,
+    AccountInfo, ActivityItem, DeviceItem, FolderCheck, FolderItem, LanStatus, LocalFolder,
+    LocaleStrings, MenuEntry, MirrorCheck, NotificationItem, NotificationSetting, OfflineEntry,
+    OfflineSummary, PathStatus, Pref, SearchResult, ServiceError, SharedDriveItem, SharedItem,
+    Sharing, Status, SyncErrorItem, SyncHistory, UpdateInfo, Versions,
 };
 use zbus::object_server::SignalEmitter;
 
@@ -342,6 +342,25 @@ impl Service {
         self.daemon
             .add_sync_folder(account, path, remote_id, direction, merge)
             .await
+    }
+
+    async fn set_folder_direction(
+        &self,
+        account: &str,
+        id: i64,
+        direction: &str,
+    ) -> Result<(), ServiceError> {
+        self.daemon
+            .set_folder_direction(account, id, direction)
+            .await
+    }
+
+    async fn lan_status(&self) -> LanStatus {
+        self.daemon.lan_status().await
+    }
+
+    async fn regenerate_lan_key(&self) -> Result<(), ServiceError> {
+        self.daemon.regenerate_lan_key().await
     }
 
     async fn remove_local_folder(&self, account: &str, id: i64) -> Result<(), ServiceError> {

@@ -153,6 +153,8 @@ una unidad compartida— y el sentido de la sincronización: **En ambos sentidos
   sistema; si se editó aquí y se borró en Drive, la edición local queda en el computador.
 - Los archivos que solo existen en el lado que no corresponde no se borran: al agregar un par
   selectivo, lo que ya estaba en la carpeta local o en la carpeta de Drive se conserva.
+- El sentido actual aparece en cada fila y se puede cambiar después desde el menú **⋮** de la
+  carpeta (*En ambos sentidos*, *Solo subir* o *Solo descargar*) sin reiniciar la app.
 
 ## Red local (caché entre equipos)
 
@@ -171,6 +173,12 @@ La clave de la cuenta se guarda en las `appProperties` privadas de la carpeta de
 computador en Drive, de modo que los demás equipos de la cuenta la obtienen solos. Las
 conexiones se autentican con HMAC-SHA256 y el contenido viaja cifrado (ChaCha20-Poly1305). Nada
 se comparte si la opción correspondiente está apagada.
+
+Debajo de las opciones, el panel de **Red local** muestra los equipos conectados (solo tras
+autenticarse), los bytes descargados de otros equipos y los compartidos con ellos, con los
+botones **Actualizar** y **Regenerar clave**. Al regenerar la clave se crea otra para las cuentas
+conectadas y los demás equipos la recogen del Drive en menos de un minuto; hasta entonces no
+descargan archivos entre sí.
 
 ## Menú contextual## Menú contextual## Menú contextual
 

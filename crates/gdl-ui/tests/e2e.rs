@@ -2057,6 +2057,49 @@ async fn local_network_preferences_are_saved_in_settings() {
 
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "precisa do scripts/e2e.sh"]
+async fn folder_direction_is_visible_and_can_be_changed_from_the_row_menu() {
+    let service = service().await;
+    let dir = computer_folder("Direcao");
+    let path = dir.display().to_string();
+    let id = service.add_local_folder("", &path, false).await.unwrap();
+    let session = Session::open("preferences:computer").await;
+    let row = format!(".local-folder[data-path='{path}']");
+    session.wait_text(&row, "Nos dois sentidos").await;
+
+    session.click(&format!("{row} .row-menu")).await;
+    session
+        .click("[data-action='direction-download-only']")
+        .await;
+    session.wait_text(".toast", "Só baixar").await;
+    session.wait_text(&row, "Só baixar").await;
+
+    service.remove_local_folder("", id).await.unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "precisa do scripts/e2e.sh"]
+async fn local_network_panel_refreshes_and_regenerates_the_key() {
+    let session = Session::open("preferences:settings").await;
+    session
+        .wait_text(".lan-status", "Nenhum computador conectado")
+        .await;
+    session.click(".lan-refresh").await;
+    session
+        .wait_text(".lan-status", "Baixado de outros computadores")
+        .await;
+    session.click(".lan-regenerate").await;
+    session.click(".dialog .filled").await;
+    session
+        .wait_text(".toast", "Chave da rede local regenerada")
+        .await;
+    session
+        .wait_text(".lan-status", "Compartilhado com outros computadores")
+        .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "precisa do scripts/e2e.sh"]
 async fn language_menu_lists_automatic_and_all_offered_languages() {
     let service = service().await;
     let session = Session::open("preferences:settings").await;

@@ -26,6 +26,7 @@ export function folderRows(folders, manyAccounts) {
       id: f.id,
       name: folderName(f.path),
       path: f.path,
+      direction: f.direction || 'two-way',
       accountLabel: manyAccounts ? f.account : null,
       notice: notice(f),
       needsConfirm: f.state === 'confirm-deletes',

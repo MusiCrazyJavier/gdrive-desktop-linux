@@ -443,6 +443,7 @@ folder-config-direction = सिंक की दिशा
 direction-two-way = दोनों तरफ़
 direction-upload-only = केवल अपलोड (बैकअप)
 direction-download-only = केवल डाउनलोड
+folder-direction-changed = "{ $name }": दिशा { $direction } में बदली गई
 folder-config-done = हो गया
 folder-added = फ़ोल्डर "{ $name }" सिंक हो रहा है।
 folder-refused-missing = फ़ोल्डर मौजूद नहीं है।
@@ -518,6 +519,18 @@ pref-section-lan = स्थानीय नेटवर्क
 pref-lan-download = इस स्थानीय नेटवर्क पर अन्य कंप्यूटरों से फ़ाइलें डाउनलोड करें
 pref-lan-sharing = अपनी कैश की गई फ़ाइलें इस स्थानीय नेटवर्क के अन्य कंप्यूटरों के साथ साझा करें
 pref-lan-text = इस नेटवर्क पर केवल वही कंप्यूटर कनेक्ट कर सकते हैं जो उसी खाते में साइन इन हैं; स्थानांतरण प्रमाणित और एन्क्रिप्टेड होते हैं।
+lan-peers = { $count ->
+    [one] 1 कनेक्टेड कंप्यूटर
+   *[other] { $count } कनेक्टेड कंप्यूटर
+}
+lan-peers-none = अभी कोई कनेक्टेड कंप्यूटर नहीं है।
+lan-downloaded = अन्य कंप्यूटरों से डाउनलोड किया गया: { $size }
+lan-served = अन्य कंप्यूटरों के साथ साझा किया गया: { $size }
+lan-refresh = रीफ़्रेश करें
+lan-regenerate = कुंजी फिर से बनाएँ
+lan-regenerate-title = स्थानीय नेटवर्क की कुंजी फिर से बनाएँ?
+lan-regenerate-text = कनेक्टेड खातों के लिए एक नई कुंजी बनाई जाएगी। अन्य कंप्यूटरों को यह एक मिनट के भीतर अपने आप मिल जाएगी; तब तक वे एक-दूसरे से फ़ाइलें डाउनलोड नहीं कर सकते।
+lan-regenerated = स्थानीय नेटवर्क की कुंजी फिर से बना दी गई
 pref-section-other = अन्य
 pref-hotkey = खोज शॉर्टकट
 pref-hotkey-hint = फ़ील्ड पर क्लिक करें और की संयोजन दबाएँ।

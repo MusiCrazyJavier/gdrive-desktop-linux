@@ -108,6 +108,17 @@ pub struct LocaleStrings {
     pub brand: String,
 }
 
+/// Estado agregado da caché cooperativa na rede local (para a janela).
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct LanStatus {
+    pub download: bool,
+    pub sharing: bool,
+    /// Nomes dos equipamentos da mesma conta vistos e autenticados agora.
+    pub peers: Vec<String>,
+    pub downloaded_bytes: u64,
+    pub served_bytes: u64,
+}
+
 /// Uma conta na lista de `Status`.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct AccountSummary {
@@ -397,6 +408,8 @@ pub struct LocalFolder {
     /// Identifica a pasta dentro da conta.
     pub id: i64,
     pub path: String,
+    /// `two-way`, `upload-only` ou `download-only`.
+    pub direction: String,
     /// `active`; `stopped-missing`, `stopped-no-permission`, `stopped-moved`; ou
     /// `confirm-deletes` (as exclusões em `deletes` esperam `ConfirmFolderDeletes`).
     pub state: String,
@@ -693,6 +706,17 @@ pub trait Service {
         direction: &str,
         merge: bool,
     ) -> Result<i64, ServiceError>;
+    /// Muda o sentido de uma pasta já sincronizada (`two-way`, `upload-only`, `download-only`).
+    fn set_folder_direction(
+        &self,
+        account: &str,
+        id: i64,
+        direction: &str,
+    ) -> Result<(), ServiceError>;
+    /// Estado da caché cooperativa na rede local.
+    fn lan_status(&self) -> Result<LanStatus, ServiceError>;
+    /// Gera uma chave nova para as contas conectadas e reinicia os serviços da rede local.
+    fn regenerate_lan_key(&self) -> Result<(), ServiceError>;
     /// Os dispositivos removíveis conectados e os de escolha guardada.
     fn devices(&self) -> Result<Vec<DeviceItem>, ServiceError>;
     /// Faz backup do dispositivo conectado `id` em "Computadores/<este computador>/<rótulo>"

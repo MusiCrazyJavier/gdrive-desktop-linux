@@ -443,6 +443,7 @@ folder-config-direction = Dirección sventa sincronizar
 direction-two-way = Ida sok vuelta
 direction-upload-only = Sno'ox x-subir (respaldo)
 direction-download-only = Sno'ox x-descargar
+folder-direction-changed = "{ $name }": dirección x-cambiada ta { $direction }
 folder-config-done = Listo
 folder-added = Ta x-sincronizar li carpeta "{ $name }".
 folder-refused-missing = Mu oy li carpeta e.
@@ -518,6 +519,18 @@ pref-section-lan = Red local
 pref-lan-download = Descargar archivos ta li yan computadoras ta red local li'e
 pref-lan-sharing = Compartir archivos caché ta li yan computadoras ta red local li'e
 pref-lan-text = Solo li computadoras la x-och ta cuenta li'e ta red li'e xu' x-conectar; ta x-autenticar sok ta x-encriptar li transferencias.
+lan-peers = { $count ->
+    [one] 1 computadora conectada
+   *[other] { $count } computadoras conectadas
+}
+lan-peers-none = Mu'yuk computadoras conectadas ora.
+lan-downloaded = Descargado ta yan computadoras: { $size }
+lan-served = Compartido jmoj yan computadoras: { $size }
+lan-refresh = X-actualizar
+lan-regenerate = X-generar yan velta llave
+lan-regenerate-title = ¿X-generar yan velta llave red local?
+lan-regenerate-text = Ta x-creat jun yach' llave yu'un cuentas conectadas. Yan computadoras ta x-ch'ambeik ta jun minuto; k'alal mu'yuk to x-ch'ambeik e mu xu' x-descargar archivos jmoj.
+lan-regenerated = Llave red local generada yan velta
 pref-section-other = Otro
 pref-hotkey = Atajo de búsqueda
 pref-hotkey-hint = Clic ta campo sok presiona li combinación de teclas.

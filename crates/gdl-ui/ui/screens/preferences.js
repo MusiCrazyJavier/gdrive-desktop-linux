@@ -512,6 +512,44 @@ async function backupDevice(row) {
     .catch(refusalToast(t));
 }
 
+// O painel da rede local: equipamentos autenticados, bytes baixados/compartilhados, atualizar
+// sob demanda e regenerar a chave (os outros equipamentos a buscam no Drive em até um minuto).
+function lanStatus() {
+  const { api, t, locale } = screen.ctx;
+  const peers = el('p', { class: 'lan-peers' });
+  const list = el('ul', { class: 'lan-peer-list' });
+  const downloaded = el('p', {});
+  const served = el('p', {});
+  const panel = el('div', { class: 'lan-status' });
+  const show = (status) => {
+    peers.textContent = status.peers.length
+      ? t('lan-peers', { count: status.peers.length })
+      : t('lan-peers-none');
+    list.replaceChildren(...status.peers.map((name) => el('li', {}, name)));
+    list.hidden = !status.peers.length;
+    downloaded.textContent = t('lan-downloaded', { size: formatSize(status.downloaded_bytes, locale) });
+    served.textContent = t('lan-served', { size: formatSize(status.served_bytes, locale) });
+  };
+  const load = () => api.call('lan_status').then(show).catch(toastError);
+  const refresh = el('button', { type: 'button', class: 'text lan-refresh', onclick: load }, t('lan-refresh'));
+  const rotate = el('button', { type: 'button', class: 'text lan-regenerate', onclick: async () => {
+    const ok = await confirmDialog({
+      title: t('lan-regenerate-title'),
+      body: t('lan-regenerate-text'),
+      confirm: t('lan-regenerate'),
+      cancel: t('action-cancel'),
+      danger: true,
+    });
+    if (!ok) return;
+    api.call('regenerate_lan_key')
+      .then(() => { toast(t('lan-regenerated')); return load(); })
+      .catch(toastError);
+  } }, t('lan-regenerate'));
+  panel.append(peers, list, downloaded, served, el('div', { class: 'row-buttons' }, refresh, rotate));
+  load();
+  return panel;
+}
+
 // O configurador da pasta `path`: a conta, o tamanho e a contagem (ou o motivo da recusa), o
 // destino no Drive ("Computadores" ou uma pasta escolhida), o sentido da sincronização e, se a
 // pasta já está em "Computadores", se junta com ela.
@@ -772,7 +810,8 @@ function settingsPage() {
     section('pref-section-lan',
       checkbox('LanDownload', 'pref-lan-download'),
       checkbox('LanSharing', 'pref-lan-sharing'),
-      el('p', { class: 'meta' }, t('pref-lan-text'))),
+      el('p', { class: 'meta' }, t('pref-lan-text')),
+      lanStatus()),
     section('pref-section-other',
       hotkey(),
       checkbox('AutomaticErrorReporting', 'pref-error-reports', 'pref-error-reports-hint'),

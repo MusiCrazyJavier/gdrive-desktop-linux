@@ -443,6 +443,7 @@ folder-config-direction = اتجاه المزامنة
 direction-two-way = في الاتجاهين
 direction-upload-only = الرفع فقط (نسخ احتياطي)
 direction-download-only = التنزيل فقط
+folder-direction-changed = "{ $name }": تم تغيير الاتجاه إلى { $direction }
 folder-config-done = تم
 folder-added = تتم مزامنة المجلد "{ $name }".
 folder-refused-missing = المجلد غير موجود.
@@ -518,6 +519,18 @@ pref-section-lan = الشبكة المحلية
 pref-lan-download = تنزيل الملفات من أجهزة الكمبيوتر الأخرى على هذه الشبكة المحلية
 pref-lan-sharing = مشاركة ملفاتي المخزنة مؤقتًا مع أجهزة الكمبيوتر الأخرى على هذه الشبكة المحلية
 pref-lan-text = يمكن لأجهزة الكمبيوتر المسجّلة الدخول إلى الحساب نفسه على هذه الشبكة فقط الاتصال؛ تتم مصادقة النقل وتشفيره.
+lan-peers = { $count ->
+    [one] جهاز كمبيوتر واحد متصل
+   *[other] { $count } أجهزة كمبيوتر متصلة
+}
+lan-peers-none = لا توجد أجهزة كمبيوتر متصلة بعد.
+lan-downloaded = تم التنزيل من أجهزة كمبيوتر أخرى: { $size }
+lan-served = تمت المشاركة مع أجهزة كمبيوتر أخرى: { $size }
+lan-refresh = تحديث
+lan-regenerate = إعادة إنشاء المفتاح
+lan-regenerate-title = هل تريد إعادة إنشاء مفتاح الشبكة المحلية؟
+lan-regenerate-text = سيتم إنشاء مفتاح جديد للحسابات المتصلة. تحصل أجهزة الكمبيوتر الأخرى عليه تلقائيًا خلال دقيقة؛ حتى ذلك الحين لا يمكنها تنزيل الملفات من بعضها البعض.
+lan-regenerated = تمت إعادة إنشاء مفتاح الشبكة المحلية
 pref-section-other = أخرى
 pref-hotkey = اختصار البحث
 pref-hotkey-hint = انقر على الحقل واضغط تركيبة المفاتيح.
