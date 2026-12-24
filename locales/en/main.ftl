@@ -286,6 +286,8 @@ menu-sync-folder = Add to Synced Folders
 new-document-name = Untitled document
 new-spreadsheet-name = Untitled spreadsheet
 new-presentation-name = Untitled presentation
+cloud-shared-root = Shared with me
+cloud-new-folder-name = New folder
 
 # Erros do motor e do Drive
 err-drive-offline = no connection to Google Drive

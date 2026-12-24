@@ -286,6 +286,8 @@ menu-sync-folder = सिंक किए गए फ़ोल्डर में
 new-document-name = शीर्षकहीन दस्तावेज़
 new-spreadsheet-name = शीर्षकहीन स्प्रेडशीट
 new-presentation-name = शीर्षकहीन प्रस्तुति
+cloud-shared-root = मेरे साथ साझा किया गया
+cloud-new-folder-name = नया फ़ोल्डर
 
 # इंजन और Drive की त्रुटियाँ
 err-drive-offline = Google Drive से कनेक्शन नहीं है

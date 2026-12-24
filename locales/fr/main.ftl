@@ -286,6 +286,8 @@ menu-sync-folder = Ajouter aux dossiers synchronisés
 new-document-name = Document sans titre
 new-spreadsheet-name = Feuille de calcul sans titre
 new-presentation-name = Présentation sans titre
+cloud-shared-root = Partagés avec moi
+cloud-new-folder-name = Nouveau dossier
 
 # Erreurs du moteur et de Drive
 err-drive-offline = aucune connexion à Google Drive

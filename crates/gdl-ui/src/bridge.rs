@@ -207,6 +207,14 @@ impl Bridge {
                 j!(s.add_shortcut(a.account(), a.str("item_id")?, a.str_or_empty("folder_id")))
             }
             "folders" => j!(s.folders(a.account(), a.str_or_empty("parent_id"))),
+            "cloud_roots" => j!(s.cloud_roots(a.account())),
+            "cloud_list" => j!(s.cloud_list(a.account(), a.str_or_empty("folder_id"))),
+            "cloud_create" => {
+                j!(s.cloud_create(a.account(), a.str_or_empty("parent_id"), a.str("kind")?))
+            }
+            "cloud_trash" => j!(s.cloud_trash(a.account(), a.str("item_id")?)),
+            "cloud_open" => j!(s.cloud_open(a.account(), a.str("item_id")?)),
+            "cloud_link" => j!(s.cloud_link(a.account(), a.str("item_id")?)),
             "sharing" => j!(s.sharing(a.account(), a.str("item_id")?)),
             "share_add" => j!(s.share_add(
                 a.account(),

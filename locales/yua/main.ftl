@@ -286,6 +286,8 @@ menu-sync-folder = Ts'áa ti' Carpeta'obo' sincronizada'obo'
 new-document-name = Documento sin título
 new-spreadsheet-name = Hoja de cálculo sin título
 new-presentation-name = Presentación sin título
+cloud-shared-root = Compartido tin wéetel
+cloud-new-folder-name = Túumben carpeta
 
 # Error'obo' ti' le motor yéetel Drive
 err-drive-offline = ma' yaan conexión ti' Google Drive

@@ -286,6 +286,8 @@ menu-sync-folder = Agregar nuu Carpetas sincronizadas
 new-document-name = Documento sin título
 new-spreadsheet-name = Hoja de cálculo sin título
 new-presentation-name = Presentación sin título
+cloud-shared-root = Compartido ndi sá'a
+cloud-new-folder-name = Carpeta yaa
 
 # Erros do motor e do Drive
 err-drive-offline = ndá'a yó'o conexión nuu Google Drive

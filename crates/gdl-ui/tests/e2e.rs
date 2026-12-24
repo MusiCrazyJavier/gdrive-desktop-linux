@@ -333,7 +333,8 @@ async fn inline_search_shows_results_and_opens_without_new_window() {
     assert_eq!(before, after, "a búsqueda não abre uma janela nova");
 }
 
-// A barra lateral recolhe para ícones (Início, Atividade, Pastas e Notificações) e volta.
+// A barra lateral recolhe para ícones (Início, Navegador de nuvem, Atividade, Pastas e
+// Notificações) e volta.
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "precisa do scripts/e2e.sh"]
 async fn sidebar_collapses_to_icons() {
@@ -357,7 +358,7 @@ async fn sidebar_collapses_to_icons() {
 
     assert_eq!(
         views,
-        json!(["start", "activity", "folders", "notifications"])
+        json!(["start", "cloud", "activity", "folders", "notifications"])
     );
     assert_eq!(hidden, json!("none"));
 }
@@ -2113,6 +2114,99 @@ async fn docs_conversion_preference_is_saved_in_settings() {
 
     choose("").await;
     save_and_wait(("null", false), "conversão desligada de novo").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "precisa do scripts/e2e.sh"]
+async fn cloud_browser_navigates_filters_creates_and_deletes() {
+    let session = Session::open("home").await;
+    session.click("[data-view='cloud']").await;
+    let list = session.wait_text(".cloud-list", "Documentos").await;
+    assert!(list.contains("notas.txt"), "{list}");
+
+    let roots = session
+        .eval(
+            "return [...document.querySelectorAll('.cloud-root option')].map((o) => o.textContent)",
+        )
+        .await;
+    let roots: Vec<&str> = roots
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|v| v.as_str())
+        .collect();
+    assert!(roots.iter().any(|n| n.contains("Meu Drive")), "{roots:?}");
+    assert!(
+        roots.iter().any(|n| n.contains("Compartilhados comigo")),
+        "{roots:?}"
+    );
+    assert!(roots.contains(&"Equipe"), "{roots:?}");
+
+    session
+        .eval(
+            "const r=[...document.querySelectorAll('.cloud-row')].find((x) => \
+             x.querySelector('.name')?.textContent === 'Documentos'); r.click(); return null",
+        )
+        .await;
+    session.wait_text(".cloud-crumbs", "Documentos").await;
+    session.wait_text(".cloud-list", "relatório.pdf").await;
+
+    // O filtro vale só para a pasta aberta.
+    session
+        .eval(
+            "const f=document.querySelector('.cloud-filter'); f.value='relat'; \
+             f.dispatchEvent(new Event('input', { bubbles: true })); return f.value",
+        )
+        .await;
+    let filtered = session.wait_text(".cloud-list", "relatório.pdf").await;
+    assert!(!filtered.contains("Nova pasta"), "{filtered}");
+    session
+        .eval(
+            "const f=document.querySelector('.cloud-filter'); f.value=''; \
+             f.dispatchEvent(new Event('input', { bubbles: true })); return f.value",
+        )
+        .await;
+
+    session.click(".cloud-create-folder").await;
+    session.wait_text(".toast", "Criado no Google Drive").await;
+    session.wait_text(".cloud-list", "Nova pasta").await;
+
+    session
+        .eval(
+            "const r=[...document.querySelectorAll('.cloud-row')].find((x) => \
+             x.querySelector('.name')?.textContent === 'Nova pasta'); \
+             r.querySelector('.row-menu').click(); return null",
+        )
+        .await;
+    session.click(".menu [data-action='delete']").await;
+    session.wait_text(".dialog", "Nova pasta").await;
+    session.click(".dialog .filled").await;
+    session
+        .wait_text(".toast", "Movido para a lixeira do Google Drive")
+        .await;
+    until("pasta nova fora da lista", async || {
+        (!session.text(".cloud-list").await.contains("Nova pasta")).then_some(())
+    })
+    .await;
+
+    // Compartilhados comigo: lista os itens recebidos e não deixa criar.
+    session
+        .eval(
+            "const s=document.querySelector('.cloud-root'); s.value='__shared'; \
+             s.dispatchEvent(new Event('change', { bubbles: true })); return s.value",
+        )
+        .await;
+    session
+        .wait_text(".cloud-list", "Nuevo Update para el zelda.txt")
+        .await;
+    let actions_hidden = session
+        .eval("return document.querySelector('.cloud-actions').hidden")
+        .await;
+    assert_eq!(
+        actions_hidden,
+        json!(true),
+        "Compartilhados comigo não cria"
+    );
 }
 
 #[tokio::test(flavor = "multi_thread")]

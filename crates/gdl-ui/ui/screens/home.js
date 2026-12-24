@@ -9,6 +9,7 @@ import { headerFor, shownStatus, statusRedrawsView, withoutAccount } from './hom
 import { moreMenu, runArg } from './home/more.js';
 import { screenArg } from '../router.js';
 import * as activity from './home/activity.js';
+import * as cloud from './home/cloud.js';
 import * as folders from './home/folders.js';
 import * as notifications from './home/notifications.js';
 import * as start from './home/start.js';
@@ -16,9 +17,9 @@ import { currentAccount, onAccountChange, setCurrentAccount } from '../state.js'
 
 // Las vistas de la barra lateral (Historial quedó fusionado en Actividad; lo demás vive en
 // Preferencias).
-const VIEWS = { start, activity, folders, notifications };
-const NAV_ICONS = { start: 'home', activity: 'sync', folders: 'folder_sync', notifications: 'error_outline' };
-const NAV_ORDER = ['start', 'activity', 'folders', 'notifications'];
+const VIEWS = { start, cloud, activity, folders, notifications };
+const NAV_ICONS = { start: 'home', cloud: 'cloud', activity: 'sync', folders: 'folder_sync', notifications: 'error_outline' };
+const NAV_ORDER = ['start', 'cloud', 'activity', 'folders', 'notifications'];
 // Todo de una vez: el login que terminó y la cuenta mostrada que cambió.
 const EVERYTHING = { status: true, badge: true, views: Object.keys(VIEWS) };
 // Lo que cada evento de la puente actualiza: el encabezado (`status`), el selo de las

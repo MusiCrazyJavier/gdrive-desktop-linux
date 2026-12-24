@@ -286,6 +286,8 @@ menu-sync-folder = Добавить в синхронизируемые папк
 new-document-name = Документ без названия
 new-spreadsheet-name = Таблица без названия
 new-presentation-name = Презентация без названия
+cloud-shared-root = Доступно мне
+cloud-new-folder-name = Новая папка
 
 # Ошибки движка и Диска
 err-drive-offline = нет подключения к Google Drive

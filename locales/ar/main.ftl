@@ -286,6 +286,8 @@ menu-sync-folder = إضافة إلى المجلدات المتزامنة
 new-document-name = مستند بدون عنوان
 new-spreadsheet-name = جدول بيانات بدون عنوان
 new-presentation-name = عرض تقديمي بدون عنوان
+cloud-shared-root = مشاركة معي
+cloud-new-folder-name = مجلد جديد
 
 # Erros do motor e do Drive
 err-drive-offline = لا يوجد اتصال بـ Google Drive

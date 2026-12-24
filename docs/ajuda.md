@@ -215,6 +215,26 @@ formato se aplica al momento en las carpetas que ya están sincronizando, sin re
 sin formato editable (Formularios, Dibujos y demás) no se convierten. La montura de Transmisión
 sigue mostrando los punteros.
 
+## Navegador de nube
+
+En la barra lateral de la ventana principal, **Navegador de nube** muestra los archivos y
+carpetas de la cuenta sin abrir Google Drive en el navegador ni depender de la montura. Arriba se
+elige entre **Mi unidad**, **Compartidos conmigo** y cada unidad compartida habilitada; las
+migas de pan vuelven a cualquier carpeta anterior y el filtro busca por nombre solo dentro de la
+carpeta abierta.
+
+En la lista, las carpetas van primero; al hacer clic en una carpeta se entra y en un archivo se
+abre en el navegador. El menú **⋮** de cada fila permite abrir la carpeta, abrir en la web, copiar
+el vínculo, **Compartir** (en los elementos propios) y **Mover a la papelera** (con confirmación;
+sigue en la papelera de Drive y se puede restaurar desde la web). Si la carpeta abierta admite
+cambios aparecen los botones para crear una carpeta, un Documento, una Hoja de cálculo o una
+Presentación de Google. En **Compartidos conmigo** se ve quién compartió cada elemento y no se
+ofrecen crear ni eliminar; las carpetas compartidas se abren en la web.
+
+La navegación por **Mi unidad** y las unidades compartidas habilitadas sale del banco local de la
+cuenta (funciona también sin conexión para listar y filtrar); crear, eliminar, copiar el vínculo,
+abrir y la lista de **Compartidos conmigo** necesitan conexión con Drive.
+
 ## Menú contextual
 
 En los archivos y carpetas de Drive (también en las carpetas sincronizadas locales, fuera de la

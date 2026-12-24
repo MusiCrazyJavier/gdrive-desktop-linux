@@ -1,0 +1,98 @@
+/* Navegador de nuvem. */
+
+.cloud {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cloud-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cloud-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cloud-root,
+.cloud-filter {
+  min-width: 160px;
+}
+
+.cloud-filter {
+  flex: 1;
+  max-width: 280px;
+}
+
+.cloud-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cloud-actions[hidden] {
+  display: none;
+}
+
+.cloud-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
+.cloud-list {
+  width: 100%;
+}
+
+.cloud-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--md-outline-variant);
+  cursor: pointer;
+}
+
+.cloud-row:hover,
+.cloud-row:focus-visible {
+  background: color-mix(in srgb, var(--md-primary) 7%, transparent);
+  border-radius: var(--md-shape-small);
+  outline: none;
+}
+
+.cloud-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--md-on-surface-variant);
+}
+
+.cloud-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cloud-text .name {
+  font: var(--md-body-large);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cloud-action {
+  flex: none;
+}
+
+.cloud-notice {
+  margin: 8px 0;
+}
