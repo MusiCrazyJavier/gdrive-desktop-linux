@@ -443,6 +443,7 @@ folder-config-direction = Sync direction
 direction-two-way = Both ways
 direction-upload-only = Upload only (backup)
 direction-download-only = Download only
+folder-direction-changed = "{ $name }": direction changed to { $direction }
 folder-config-done = Done
 folder-added = The folder "{ $name }" is being synced.
 folder-refused-missing = The folder doesn't exist.
@@ -518,6 +519,18 @@ pref-section-lan = Local network
 pref-lan-download = Download files from other computers on this local network
 pref-lan-sharing = Share my cached files with other computers on this local network
 pref-lan-text = Only computers signed in to the same account on this network can connect; transfers are authenticated and encrypted.
+lan-peers = { $count ->
+    [one] 1 connected computer
+   *[other] { $count } connected computers
+}
+lan-peers-none = No connected computers yet.
+lan-downloaded = Downloaded from other computers: { $size }
+lan-served = Shared with other computers: { $size }
+lan-refresh = Refresh
+lan-regenerate = Regenerate key
+lan-regenerate-title = Regenerate the local network key?
+lan-regenerate-text = A new key will be created for the connected accounts. Other computers get it automatically within a minute; until then they cannot download files from each other.
+lan-regenerated = Local network key regenerated
 pref-section-other = Other
 pref-hotkey = Search shortcut
 pref-hotkey-hint = Click the field and press the key combination.

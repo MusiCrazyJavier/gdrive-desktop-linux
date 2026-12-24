@@ -443,6 +443,7 @@ folder-config-direction = Dirección sincronización
 direction-two-way = De ida y vuelta
 direction-upload-only = Solo subir (respaldo)
 direction-download-only = Solo descargar
+folder-direction-changed = "{ $name }": dirección cambiada a { $direction }
 folder-config-done = Ya kúu
 folder-added = Carpeta "{ $name }" asi sincronizando.
 folder-refused-missing = Carpeta ndá'a yó'o.
@@ -518,6 +519,18 @@ pref-section-lan = Red local
 pref-lan-download = Descargar archivos nuu otras computadoras nuu red local ndí
 pref-lan-sharing = Compartir archivos ndo'o caché nuu otras computadoras nuu red local ndí
 pref-lan-text = Solo computadoras kuu iniciar sesión nuu misma cuenta nuu red ndí kuvi conectar; transferencias kuu autenticadas te encriptadas.
+lan-peers = { $count ->
+    [one] 1 computadora conectada
+   *[other] { $count } computadoras conectadas
+}
+lan-peers-none = Ndá'a yó'o computadoras conectadas.
+lan-downloaded = Descargado de otras computadoras: { $size }
+lan-served = Compartido nuu otras computadoras: { $size }
+lan-refresh = Actualizar
+lan-regenerate = Generar clave otra vez
+lan-regenerate-title = ¿Generar otra vez clave red local?
+lan-regenerate-text = Va a crear se clave nueva para cuentas conectadas. Otras computadoras va a recibir automáticamente nuu menos de un minuto; mientras tanto ndá'a kuvi descargar archivos entre sí.
+lan-regenerated = Clave red local generada otra vez
 pref-section-other = Otro
 pref-hotkey = Atajo búsqueda
 pref-hotkey-hint = Clic campo te presionar combinación teclas.

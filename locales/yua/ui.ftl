@@ -443,6 +443,7 @@ folder-config-direction = Bix ken u sincronizar
 direction-two-way = Ida yéetel vuelta
 direction-upload-only = Chen u subir (respaldo)
 direction-download-only = Chen u descargar
+folder-direction-changed = "{ $name }": dirección ts'o'ok u k'exel ti' { $direction }
 folder-config-done = Ts'o'ok
 folder-added = Táan u sincronizar le carpeta "{ $name }".
 folder-refused-missing = Ma' yaan le carpeta'o'.
@@ -518,6 +519,18 @@ pref-section-lan = Red local
 pref-lan-download = Descargar archivo'obo' ti' uláak' computadora'obo' ti' le red local'a'
 pref-lan-sharing = Compartir in archivo'obo' caché yéetel uláak' computadora'obo' ti' le red local'a'
 pref-lan-text = Chéen le computadora'obo' ts'o'ok u iniciar sesión ti' le misma cuenta'a' ti' le red'a' je'el u conectar; le transferencia'obo' ku autenticar yéetel ku encriptar.
+lan-peers = { $count ->
+    [one] 1 computadora conectada
+   *[other] { $count } computadoras conectadas
+}
+lan-peers-none = Ma' yaan computadoras conectadas bejla'e'.
+lan-downloaded = Descargado ti' uláak' computadoras: { $size }
+lan-served = Compartido yéetel uláak' computadoras: { $size }
+lan-refresh = Actualizar
+lan-regenerate = Generar clave yéetel uláak'
+lan-regenerate-title = ¿Generar clave red local yéetel uláak'?
+lan-regenerate-text = Ken u creatbil jun túumben clave ti' le cuentas conectadas'obo'. Uláak' computadoras ken u ch'am ichil jun minuto; tak lela' ma' je'el u descargar archivos ichil u ba'ate'lo'ob.
+lan-regenerated = Clave red local generada yéetel uláak'
 pref-section-other = Ula'ak
 pref-hotkey = Atajo de búsqueda
 pref-hotkey-hint = P'ustik le campo'o' yéetel presiona le combinación de teclas.

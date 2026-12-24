@@ -134,6 +134,19 @@ impl Store {
         })
     }
 
+    /// Troca o sentido do par (o estado sincronizado continua; a próxima comparação já decide
+    /// pelas regras novas).
+    pub fn set_pair_direction(&self, id: i64, direction: Direction) -> Result<()> {
+        let changed = self.conn().execute(
+            "UPDATE folder_pairs SET direction = ?2 WHERE id = ?1",
+            params![id, direction.as_str()],
+        )?;
+        if changed == 0 {
+            return Err(StoreError::Corrupt(format!("par {id} não existe")));
+        }
+        Ok(())
+    }
+
     pub fn set_pair_state(&self, id: i64, state: PairState) -> Result<()> {
         self.conn().execute(
             "UPDATE folder_pairs SET state = ?2 WHERE id = ?1",
@@ -422,6 +435,28 @@ mod tests {
             assert_eq!(Direction::parse(direction.as_str()), Some(direction));
         }
         assert_eq!(Direction::parse("nada"), None);
+    }
+
+    #[test]
+    fn direction_can_be_changed_on_an_existing_pair() {
+        let (_tmp, store) = store();
+        let id = folder_pair(&store, "/home/a/Documentos").unwrap();
+        assert_eq!(
+            store.pair(id).unwrap().unwrap().direction,
+            Direction::TwoWay
+        );
+        store
+            .set_pair_direction(id, Direction::DownloadOnly)
+            .unwrap();
+        assert_eq!(
+            store.pair(id).unwrap().unwrap().direction,
+            Direction::DownloadOnly
+        );
+        assert!(
+            store
+                .set_pair_direction(999, Direction::UploadOnly)
+                .is_err()
+        );
     }
 
     #[test]

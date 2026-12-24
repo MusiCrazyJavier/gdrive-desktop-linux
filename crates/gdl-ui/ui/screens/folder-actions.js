@@ -24,11 +24,19 @@ export function folderRow({ api, t }, row) {
     el('div', { class: 'field' },
       el('strong', {}, row.name),
       el('span', { class: 'path' }, row.path),
+      el('span', { class: 'meta folder-direction' }, t(`direction-${row.direction}`)),
       row.accountLabel ? el('span', { class: 'meta' }, row.accountLabel) : [],
       row.notice ? el('span', { class: 'folder-notice' }, t(...row.notice), confirmDeletes) : []),
     menuButton(t('row-menu'), () => [
       { id: 'open', label: t('folder-open'), action: () => attempt(api.openLocalFolder(row.account, row.id)) },
       ...(row.canRelocate ? [{ id: 'relocate', label: t('folder-relocate'), action: () => relocate({ api, t }, row) }] : []),
+      ...['two-way', 'upload-only', 'download-only']
+        .filter((direction) => direction !== row.direction)
+        .map((direction) => ({
+          id: `direction-${direction}`,
+          label: `${t('folder-config-direction')}: ${t(`direction-${direction}`)}`,
+          action: () => changeDirection({ api, t }, row, direction),
+        })),
       { id: 'stop', label: t('folder-stop'), action: () => stopFolder({ api, t }, row) },
     ]));
 }
@@ -48,6 +56,15 @@ export function refusalToast(t) {
     const key = error?.name === 'Refused' && refusalKey(error.message);
     toast(key ? t(key) : errorText(error));
   };
+}
+
+function changeDirection({ api, t }, row, direction) {
+  api.call('set_folder_direction', { account: row.account, id: row.id, direction })
+    .then(() => toast(t('folder-direction-changed', {
+      name: row.name,
+      direction: t(`direction-${direction}`),
+    })))
+    .catch(refusalToast(t));
 }
 
 async function stopFolder({ api, t }, row) {

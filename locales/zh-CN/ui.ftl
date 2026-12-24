@@ -443,6 +443,7 @@ folder-config-direction = 同步方向
 direction-two-way = 双向
 direction-upload-only = 仅上传（备份）
 direction-download-only = 仅下载
+folder-direction-changed = “{ $name }”：方向已更改为 { $direction }
 folder-config-done = 完成
 folder-added = 文件夹“{ $name }”正在同步。
 folder-refused-missing = 该文件夹不存在。
@@ -518,6 +519,18 @@ pref-section-lan = 局域网
 pref-lan-download = 从此局域网中的其他计算机下载文件
 pref-lan-sharing = 将我缓存的文件共享给此局域网中的其他计算机
 pref-lan-text = 只有此网络中登录同一账号的计算机才能连接；传输经过身份验证并加密。
+lan-peers = { $count ->
+    [one] 1 台已连接的计算机
+   *[other] { $count } 台已连接的计算机
+}
+lan-peers-none = 还没有已连接的计算机。
+lan-downloaded = 从其他计算机下载：{ $size }
+lan-served = 与其他计算机共享：{ $size }
+lan-refresh = 刷新
+lan-regenerate = 重新生成密钥
+lan-regenerate-title = 重新生成局域网密钥？
+lan-regenerate-text = 将为已连接的账户创建新密钥。其他计算机会在一分钟内自动获取；在此期间，它们无法相互下载文件。
+lan-regenerated = 局域网密钥已重新生成
 pref-section-other = 其他
 pref-hotkey = 搜索快捷键
 pref-hotkey-hint = 点击输入框并按下组合键。

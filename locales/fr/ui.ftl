@@ -443,6 +443,7 @@ folder-config-direction = Sens de la synchronisation
 direction-two-way = Dans les deux sens
 direction-upload-only = Téléverser uniquement (sauvegarde)
 direction-download-only = Télécharger uniquement
+folder-direction-changed = « { $name } » : sens modifié en { $direction }
 folder-config-done = Terminé
 folder-added = Le dossier « { $name } » est en cours de synchronisation.
 folder-refused-missing = Le dossier n'existe pas.
@@ -518,6 +519,18 @@ pref-section-lan = Réseau local
 pref-lan-download = Télécharger des fichiers depuis d'autres ordinateurs de ce réseau local
 pref-lan-sharing = Partager mes fichiers en cache avec d'autres ordinateurs de ce réseau local
 pref-lan-text = Seuls les ordinateurs connectés au même compte sur ce réseau peuvent se connecter ; les transferts sont authentifiés et chiffrés.
+lan-peers = { $count ->
+    [one] 1 ordinateur connecté
+   *[other] { $count } ordinateurs connectés
+}
+lan-peers-none = Aucun ordinateur connecté pour le moment.
+lan-downloaded = Téléchargé depuis d'autres ordinateurs : { $size }
+lan-served = Partagé avec d'autres ordinateurs : { $size }
+lan-refresh = Actualiser
+lan-regenerate = Régénérer la clé
+lan-regenerate-title = Régénérer la clé du réseau local ?
+lan-regenerate-text = Une nouvelle clé sera créée pour les comptes connectés. Les autres ordinateurs la recevront automatiquement dans moins d'une minute ; d'ici là, ils ne pourront pas télécharger de fichiers entre eux.
+lan-regenerated = Clé du réseau local régénérée
 pref-section-other = Autres
 pref-hotkey = Raccourci de recherche
 pref-hotkey-hint = Cliquez sur le champ et appuyez sur la combinaison de touches.

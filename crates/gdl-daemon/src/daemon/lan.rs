@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::os::unix::fs::FileExt;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -11,9 +12,10 @@ use async_trait::async_trait;
 use gdl_common::time::now_ms;
 use gdl_engine::cache::PeerSource;
 use gdl_engine::engine::Engine;
+use gdl_ipc::LanStatus;
 use gdl_lan::{
-    AccountKey, Announce, Identity, PeerContent, PeerServer, PeerSession, PeerTable, SharedFile,
-    discovery_socket, send_announce,
+    AccountKey, Announce, Identity, PeerContent, PeerServer, PeerSession, PeerSummary, PeerTable,
+    SharedFile, discovery_socket, send_announce,
 };
 use gdl_store::{ItemId, ItemKind, LocalState};
 use tokio_util::sync::CancellationToken;
@@ -22,13 +24,37 @@ use super::{Daemon, failed};
 use gdl_ipc::ServiceError;
 
 const LAN_KEY_PROP: &str = "gdl.lan_key";
+/// Quanto tempo um vizinho sem novo anúncio/verificação ainda aparece no painel.
 const PEER_TTL_MS: i64 = 15_000;
+const PEER_STATUS_TTL_MS: i64 = 30_000;
 const ANNOUNCE_EVERY: Duration = Duration::from_secs(2);
+/// De quanto em quanto tempo o serviço confere no Drive se outro equipamento trocou a chave.
+const KEY_REFRESH_MS: i64 = 30_000;
+
+/// Contadores e vizinhos autenticados de uma conta, mantidos entre paradas do serviço.
+#[derive(Default)]
+struct LanCounters {
+    downloaded: AtomicU64,
+    served: AtomicU64,
+    /// `device_id` → (nome, último contato autenticado em ms).
+    verified: Mutex<HashMap<String, (String, i64)>>,
+}
+
+impl LanCounters {
+    fn note_peer(&self, peer: &PeerSummary) {
+        self.verified
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(peer.device_id.clone(), (peer.device_name.clone(), now_ms()));
+    }
+}
 
 #[derive(Default)]
 pub(super) struct LanState {
     running: HashMap<String, Running>,
     keys: HashMap<String, AccountKey>,
+    counters: HashMap<String, Arc<LanCounters>>,
+    last_key_check: HashMap<String, i64>,
 }
 
 struct Running {
@@ -36,6 +62,8 @@ struct Running {
     sharing: bool,
     download: bool,
     stop: CancellationToken,
+    folder: String,
+    key: AccountKey,
 }
 
 impl Daemon {
@@ -113,6 +141,67 @@ impl Daemon {
         if !(sharing || download) {
             return;
         }
+        // Outro dispositivo pode ter regenerado a chave; confere de tempos em tempos e reinicia
+        // o serviço local com a chave nova.
+        let now = now_ms();
+        let due: Vec<(String, Arc<Engine>, String, AccountKey)> = {
+            let mut state = self.lan.lock().unwrap_or_else(|e| e.into_inner());
+            let due: Vec<_> = state
+                .running
+                .iter()
+                .filter(|(email, _)| {
+                    now.saturating_sub(state.last_key_check.get(*email).copied().unwrap_or(0))
+                        >= KEY_REFRESH_MS
+                })
+                .map(|(email, running)| {
+                    (
+                        email.clone(),
+                        running.engine.clone(),
+                        running.folder.clone(),
+                        running.key.clone(),
+                    )
+                })
+                .collect();
+            for (email, ..) in &due {
+                state.last_key_check.insert(email.clone(), now);
+            }
+            due
+        };
+        for (email, engine, folder, current) in due {
+            let Ok(props) = engine.client().app_properties(&folder).await else {
+                continue;
+            };
+            let Some(text) = props.get(LAN_KEY_PROP) else {
+                continue;
+            };
+            if text == &current.to_base64() {
+                continue;
+            }
+            let Ok(new_key) = AccountKey::from_base64(text) else {
+                continue;
+            };
+            let old = {
+                let mut state = self.lan.lock().unwrap_or_else(|e| e.into_inner());
+                let same = state
+                    .running
+                    .get(&email)
+                    .is_some_and(|running| running.key == current);
+                if same {
+                    state.keys.insert(email.clone(), new_key);
+                    state.running.remove(&email)
+                } else {
+                    None
+                }
+            };
+            if let Some(running) = old {
+                tracing::info!(
+                    conta = email,
+                    "chave da rede local mudou em outro equipamento"
+                );
+                running.stop.cancel();
+                running.engine.set_peer_source(None);
+            }
+        }
         for (email, engine) in accounts {
             let already = self
                 .lan
@@ -143,15 +232,30 @@ impl Daemon {
         sharing: bool,
         download: bool,
     ) -> Option<Running> {
-        let key = match self.lan_key(email, &engine).await {
+        let folder = match self.computer_folder(&engine).await {
+            Ok(folder) => folder,
+            Err(e) => {
+                tracing::debug!(erro = %e, conta = email, "cache local: sem pasta de apoio ainda");
+                return None;
+            }
+        };
+        let key = match self.lan_key(email, &engine, &folder).await {
             Ok(key) => key,
             Err(e) => {
                 tracing::debug!(erro = %e, conta = email, "cache local: sem chave da conta ainda");
                 return None;
             }
         };
+        let counters = self
+            .lan
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .counters
+            .entry(email.to_owned())
+            .or_default()
+            .clone();
         let identity = Identity::with_device_id(
-            key,
+            key.clone(),
             email,
             format!("pc-{}", self.config.computer.id),
             self.config.computer.name.clone(),
@@ -161,12 +265,14 @@ impl Daemon {
             identity: identity.clone(),
             table: table.clone(),
             enabled: download,
+            counters: counters.clone(),
         });
         let stop = CancellationToken::new();
         let mut port = 0u16;
         if sharing {
             let content = Arc::new(CacheContent {
                 engine: engine.clone(),
+                counters: counters.clone(),
             });
             let server = match PeerServer::bind(identity.clone(), content).await {
                 Ok(server) => server,
@@ -200,12 +306,14 @@ impl Daemon {
         let token = stop.child_token();
         let announce_identity = identity.clone();
         let peer_table = table.clone();
+        let discovery_counters = counters.clone();
         tokio::spawn(async move {
             let broadcast: SocketAddr =
                 SocketAddr::from((Ipv4Addr::BROADCAST, gdl_lan::DISCOVERY_PORT));
             let mut ticker = tokio::time::interval(ANNOUNCE_EVERY);
             ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
             let mut buf = [0u8; 2048];
+            let mut probed: HashMap<String, i64> = HashMap::new();
             loop {
                 tokio::select! {
                     () = token.cancelled() => break,
@@ -215,10 +323,37 @@ impl Daemon {
                         {
                             tracing::debug!(erro = %e, "anúncio na rede local falhou");
                         }
+                        let now = now_ms();
                         peer_table
                             .lock()
                             .unwrap_or_else(|e| e.into_inner())
-                            .expire(now_ms());
+                            .expire(now);
+                        let peers = peer_table
+                            .lock()
+                            .unwrap_or_else(|e| e.into_inner())
+                            .peers(now);
+                        for (announce, addr) in peers {
+                            if probed
+                                .get(&announce.device_id)
+                                .is_some_and(|seen| now.saturating_sub(*seen) < 5_000)
+                            {
+                                continue;
+                            }
+                            probed.insert(announce.device_id.clone(), now);
+                            let (identity, counters) =
+                                (announce_identity.clone(), discovery_counters.clone());
+                            let addr = SocketAddr::new(addr.ip(), addr.port());
+                            tokio::spawn(async move {
+                                if let Ok(Ok(session)) = tokio::time::timeout(
+                                    Duration::from_secs(2),
+                                    PeerSession::connect(&identity, addr),
+                                )
+                                .await
+                                {
+                                    counters.note_peer(session.remote());
+                                }
+                            });
+                        }
                     }
                     received = socket.recv_from(&mut buf) => match received {
                         Ok((len, from)) => {
@@ -260,12 +395,19 @@ impl Daemon {
             sharing,
             download,
             stop,
+            folder,
+            key,
         })
     }
 
     /// A chave secreta da conta para a rede local, guardada nas `appProperties` da pasta de
     /// apoio "Computadores" (privada do app) para os outros dispositivos da mesma conta.
-    async fn lan_key(&self, email: &str, engine: &Arc<Engine>) -> Result<AccountKey, ServiceError> {
+    async fn lan_key(
+        &self,
+        email: &str,
+        engine: &Arc<Engine>,
+        folder: &str,
+    ) -> Result<AccountKey, ServiceError> {
         if let Some(key) = self
             .lan
             .lock()
@@ -276,10 +418,9 @@ impl Daemon {
         {
             return Ok(key);
         }
-        let folder = self.computer_folder(engine).await?;
         let props = engine
             .client()
-            .app_properties(&folder)
+            .app_properties(folder)
             .await
             .map_err(failed)?;
         let key = match props.get(LAN_KEY_PROP) {
@@ -289,7 +430,7 @@ impl Daemon {
                 let key = AccountKey::generate();
                 engine
                     .client()
-                    .set_app_properties(&folder, &[(LAN_KEY_PROP, &key.to_base64())])
+                    .set_app_properties(folder, &[(LAN_KEY_PROP, &key.to_base64())])
                     .await
                     .map_err(failed)?;
                 key
@@ -302,12 +443,83 @@ impl Daemon {
             .insert(email.to_owned(), key.clone());
         Ok(key)
     }
+
+    /// Estado agregado da rede local para o painel das Preferências.
+    pub(crate) async fn lan_status(&self) -> LanStatus {
+        let prefs = self.prefs();
+        let emails: Vec<String> = {
+            let accounts = self.accounts.lock().await;
+            accounts.iter().map(|a| a.email.clone()).collect()
+        };
+        let now = now_ms();
+        let mut peers = Vec::new();
+        let (mut downloaded, mut served) = (0u64, 0u64);
+        {
+            let state = self.lan.lock().unwrap_or_else(|e| e.into_inner());
+            for email in &emails {
+                let Some(counters) = state.counters.get(email) else {
+                    continue;
+                };
+                downloaded = downloaded.saturating_add(counters.downloaded.load(Ordering::Relaxed));
+                served = served.saturating_add(counters.served.load(Ordering::Relaxed));
+                if prefs.lan_download || prefs.lan_sharing {
+                    let verified = counters.verified.lock().unwrap_or_else(|e| e.into_inner());
+                    for (name, seen) in verified.values() {
+                        if now.saturating_sub(*seen) <= PEER_STATUS_TTL_MS {
+                            peers.push(name.clone());
+                        }
+                    }
+                }
+            }
+        }
+        peers.sort();
+        peers.dedup();
+        LanStatus {
+            download: prefs.lan_download,
+            sharing: prefs.lan_sharing,
+            peers,
+            downloaded_bytes: downloaded,
+            served_bytes: served,
+        }
+    }
+
+    /// Gera uma chave nova para cada conta conectada; os outros equipamentos a buscam no Drive
+    /// na próxima verificação periódica.
+    pub(crate) async fn regenerate_lan_key(self: &Arc<Self>) -> Result<(), ServiceError> {
+        let accounts: Vec<(String, Arc<Engine>)> = {
+            let accounts = self.accounts.lock().await;
+            accounts
+                .iter()
+                .map(|a| (a.email.clone(), a.engine.clone()))
+                .collect()
+        };
+        if accounts.is_empty() {
+            return Err(ServiceError::NotLoggedIn(
+                self.i18n.tr("not-logged-in", &[]),
+            ));
+        }
+        for (email, engine) in accounts {
+            let folder = self.computer_folder(&engine).await?;
+            let key = AccountKey::generate();
+            engine
+                .client()
+                .set_app_properties(&folder, &[(LAN_KEY_PROP, &key.to_base64())])
+                .await
+                .map_err(failed)?;
+            self.stop_lan_account(&email);
+            let mut state = self.lan.lock().unwrap_or_else(|e| e.into_inner());
+            state.keys.insert(email.clone(), key);
+            state.last_key_check.insert(email, now_ms());
+        }
+        Ok(())
+    }
 }
 
 struct LanPeerSource {
     identity: Identity,
     table: Arc<Mutex<PeerTable>>,
     enabled: bool,
+    counters: Arc<LanCounters>,
 }
 
 #[async_trait]
@@ -339,6 +551,7 @@ impl PeerSource for LanPeerSource {
             let Ok(Ok(mut session)) = connect.await else {
                 continue;
             };
+            self.counters.note_peer(session.remote());
             let inventory = tokio::time::timeout(Duration::from_secs(3), session.inventory());
             let Ok(Ok(files)) = inventory.await else {
                 continue;
@@ -353,6 +566,9 @@ impl PeerSource for LanPeerSource {
             }
             let read = tokio::time::timeout(Duration::from_secs(10), session.read(id, start, end));
             if let Ok(Ok(bytes)) = read.await {
+                self.counters
+                    .downloaded
+                    .fetch_add(bytes.len() as u64, Ordering::Relaxed);
                 return Some(bytes);
             }
         }
@@ -362,6 +578,7 @@ impl PeerSource for LanPeerSource {
 
 struct CacheContent {
     engine: Arc<Engine>,
+    counters: Arc<LanCounters>,
 }
 
 #[async_trait]
@@ -412,7 +629,7 @@ impl PeerContent for CacheContent {
             return Err("trecho não disponível".into());
         }
         let path = self.engine.cache().local_path(&item_id);
-        tokio::task::spawn_blocking(move || -> std::io::Result<Vec<u8>> {
+        let bytes = tokio::task::spawn_blocking(move || -> std::io::Result<Vec<u8>> {
             let file = std::fs::File::open(path)?;
             let mut buf = vec![0u8; (end - start) as usize];
             file.read_exact_at(&mut buf, start)?;
@@ -420,7 +637,11 @@ impl PeerContent for CacheContent {
         })
         .await
         .map_err(|e| e.to_string())?
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+        self.counters
+            .served
+            .fetch_add(bytes.len() as u64, Ordering::Relaxed);
+        Ok(bytes)
     }
 }
 
@@ -441,6 +662,7 @@ mod tests {
         let item_id = ItemId(file_id.clone());
         let content = CacheContent {
             engine: engine.clone(),
+            counters: Arc::new(LanCounters::default()),
         };
 
         assert!(content.inventory().is_empty(), "ainda não baixou");
@@ -480,6 +702,7 @@ mod tests {
         let item_id = ItemId(file_id.clone());
         let content = CacheContent {
             engine: engine.clone(),
+            counters: Arc::new(LanCounters::default()),
         };
 
         assert_eq!(
