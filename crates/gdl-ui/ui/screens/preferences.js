@@ -392,6 +392,9 @@ function computerTab() {
         t('pref-add-excluded-folder')),
       form.managed.has('ExcludedFolders')
         ? el('span', { class: 'meta managed-note' }, t('pref-managed')) : []),
+    el('h2', {}, t('pref-ignore-rules')),
+    el('p', { class: 'meta' }, t('pref-ignore-rules-text')),
+    ignoreRules(),
     el('h2', {}, t('pref-devices')),
     el('fieldset', { class: 'pref', 'data-key': 'DisableExternalMediaSync', disabled: noDevices },
       checkbox('PromptToBackupDevices', 'pref-ask-devices'),
@@ -426,6 +429,25 @@ function drawExcluded() {
 
 function excludedList(value) {
   return Array.isArray(value) ? value : [];
+}
+
+// As regras de exclusão (`IgnoreRules`) são editadas como linhas de texto; cada linha vira um
+// padrão e o serviço ignora comentários e linhas vazias.
+function ignoreRules() {
+  const { t } = screen.ctx;
+  const managed = form.managed.has('IgnoreRules');
+  const area = el('textarea', {
+    class: 'ignore-rules', rows: 5, spellcheck: false, placeholder: '*.tmp\nnode_modules/\n!guardar.log',
+    'aria-label': t('pref-ignore-rules'),
+  });
+  area.value = excludedList(form.edited.IgnoreRules).join('\n');
+  area.addEventListener('input', () => set({
+    IgnoreRules: area.value.split('\n').map((line) => line.trim()).filter(Boolean),
+  }));
+  return el('fieldset', { class: 'pref', 'data-key': 'IgnoreRules', disabled: managed },
+    area,
+    el('p', { class: 'meta' }, t('pref-ignore-rules-hint')),
+    managed ? el('span', { class: 'meta managed-note' }, t('pref-managed')) : []);
 }
 
 function addExcludedFolder(path) {

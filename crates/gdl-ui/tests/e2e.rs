@@ -1931,6 +1931,45 @@ async fn tour_walks_the_home_screen() {
 
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "precisa do scripts/e2e.sh"]
+async fn ignore_rules_are_edited_in_one_textarea_and_saved() {
+    let service = service().await;
+    let session = Session::open("preferences:computer").await;
+    let textarea = ".pref[data-key='IgnoreRules'] textarea";
+    session.find(textarea).await;
+
+    let type_rules = async |value: &str| {
+        session
+            .eval(&format!(
+                "const a = document.querySelector(\".pref[data-key='IgnoreRules'] textarea\"); \
+                 a.value = {value:?}; a.dispatchEvent(new Event('input', {{ bubbles: true }})); \
+                 return a.value"
+            ))
+            .await
+    };
+    let saved_value = async || {
+        let prefs = service.preferences().await.ok()?;
+        let prefs = prefs.into_iter().find(|p| p.key == "IgnoreRules")?;
+        Some(prefs.value)
+    };
+
+    type_rules(" *.tmp \nnode_modules/\n\n!/guardar.tmp ").await;
+    session.click(".save").await;
+    session.wait_text(".toast", "Preferências salvas").await;
+    until("regras de exclusão salvas", async || {
+        (saved_value().await? == r#"["*.tmp","node_modules/","!/guardar.tmp"]"#).then_some(())
+    })
+    .await;
+
+    type_rules("").await;
+    session.click(".save").await;
+    until("regras de exclusão limpas", async || {
+        (saved_value().await? == "[]").then_some(())
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "precisa do scripts/e2e.sh"]
 async fn language_menu_lists_automatic_and_all_offered_languages() {
     let service = service().await;
     let session = Session::open("preferences:settings").await;

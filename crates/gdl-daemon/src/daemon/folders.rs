@@ -196,6 +196,12 @@ impl Runners {
             sync.set_excluded_folders(paths.clone());
         }
     }
+
+    pub(super) fn set_ignore_rules(&self, patterns: Vec<String>) {
+        for (sync, ..) in self.lock().values() {
+            sync.set_ignore_rules(patterns.clone());
+        }
+    }
 }
 
 impl Daemon {
@@ -349,12 +355,8 @@ impl Daemon {
             ..
         } = account;
         let (id, name, kind) = (pair.id, file_name(&pair.local), pair.kind);
-        let excluded: Vec<PathBuf> = self
-            .prefs()
-            .excluded_folders
-            .iter()
-            .map(PathBuf::from)
-            .collect();
+        let prefs = self.prefs();
+        let excluded: Vec<PathBuf> = prefs.excluded_folders.iter().map(PathBuf::from).collect();
         let mut sync = FolderSync::new(
             engine.store().clone(),
             engine.client().clone(),
@@ -362,7 +364,8 @@ impl Daemon {
             self.system_trash(),
             self.i18n.tr("conflict-word", &[]),
         )
-        .with_excluded_folders(excluded);
+        .with_excluded_folders(excluded)
+        .with_ignore_rules(prefs.ignore_rules.clone());
         if kind == PairKind::Mirror {
             sync = sync.with_links(Links {
                 email: account.email.clone(),
