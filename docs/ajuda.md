@@ -161,7 +161,8 @@ En **Preferencias › Configuración › Red local** hay dos opciones, desactiva
 - **Descargar archivos de otros equipos de esta red local:** antes de pedir un bloque a Google
   Drive, el motor busca un equipo de la misma cuenta en la red local que tenga ese archivo
   completo y la misma versión (MD5); si no lo encuentra o falla, sigue desde Drive sin cambiar
-  nada. Ayuda a las lecturas del streaming y a los archivos fijados sin conexión.
+  nada. Ayuda a las lecturas del streaming, a los archivos fijados sin conexión, al modo Réplica y
+a las carpetas sincronizadas con Computadoras.
 - **Compartir mis archivos en caché con otros equipos de esta red local:** el servicio anuncia
   la cuenta (por una huella HMAC, sin correo ni nombres de archivo) y ofrece solo archivos
   comunes completos, sin ediciones locales pendientes.

@@ -101,6 +101,13 @@ fn set_drive_enabled(conn: &Connection, id: &ItemId, enabled: bool) -> Result<()
     Ok(())
 }
 
+/// Um arquivo limpo com trechos no cache e os intervalos presentes (`[início, fim)`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CachedFile {
+    pub item: Item,
+    pub ranges: Vec<(u64, u64)>,
+}
+
 /// Resumo da fila de envio (`Store::queue_stats`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct QueueStats {
@@ -421,6 +428,30 @@ impl Store {
             .query_and_then([LocalState::Clean], item_from_row)?
             .collect::<Result<Vec<_>>>()?;
         Ok(items)
+    }
+
+    /// Arquivos comuns limpos que têm algum trecho no cache, com os intervalos presentes.
+    pub fn cached_files_with_ranges(&self) -> Result<Vec<CachedFile>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare_cached(select_items!(
+            "WHERE kind = 'file' AND trashed = 0 AND size > 0 AND md5 IS NOT NULL \
+             AND local_state = ?1 \
+             AND EXISTS (SELECT 1 FROM ranges r WHERE r.item_id = items.id) \
+             ORDER BY id"
+        ))?;
+        let items = stmt
+            .query_and_then([LocalState::Clean], item_from_row)?
+            .collect::<Result<Vec<_>>>()?;
+        let mut ranges_stmt =
+            conn.prepare_cached("SELECT start, end FROM ranges WHERE item_id = ?1 ORDER BY start")?;
+        let mut out = Vec::with_capacity(items.len());
+        for item in items {
+            let ranges = ranges_stmt
+                .query_map([&item.id.0], |r| Ok((r.get(0)?, r.get(1)?)))?
+                .collect::<rusqlite::Result<Vec<_>>>()?;
+            out.push(CachedFile { item, ranges });
+        }
+        Ok(out)
     }
 
     pub fn ranges_clear(&self, id: &ItemId) -> Result<()> {
@@ -2064,6 +2095,14 @@ mod tests {
             .map(|i| i.id.0)
             .collect();
         assert_eq!(ids, ["completo"]);
+        let with_ranges = store.cached_files_with_ranges().unwrap();
+        let names: Vec<_> = with_ranges
+            .iter()
+            .map(|cached| cached.item.id.0.as_str())
+            .collect();
+        assert_eq!(names, ["completo", "parcial"]);
+        assert_eq!(with_ranges[0].ranges, [(0, 10)]);
+        assert_eq!(with_ranges[1].ranges, [(0, 5)]);
     }
 
     #[test]
