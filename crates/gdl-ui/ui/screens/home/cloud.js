@@ -4,20 +4,77 @@
 // `cloud_roots`, `cloud_list`, `cloud_create`, `cloud_trash`, `cloud_open` e `cloud_link`.
 
 import {
-  attempt, confirmDialog, crumbs, el, errorText, icon, menuButton, stylesheet, toast, toastError,
+  attempt, confirmDialog, crumbs, el, errorText, icon, menuButton, popupMenu, stylesheet, toast,
+  toastError,
 } from '../../components.js';
 import { formatDate, formatSize } from '../../format.js';
 import { currentAccount } from '../../state.js';
 import { iconFor } from '../search/model.js';
 
-const state = { account: null, roots: [], root: null, folderId: '', listing: null, query: '' };
+const RECENT_LIMIT = 8;
+const state = {
+  account: null, roots: [], root: null, folderId: '', listing: null, query: '', recent: [],
+  highlight: null,
+};
 const ui = {};
+
+function recentKey(account) {
+  return `cloud-recent:${account || ''}`;
+}
+
+function loadRecent(account) {
+  try {
+    const raw = JSON.parse(globalThis.localStorage?.getItem(recentKey(account)) ?? '[]');
+    if (!Array.isArray(raw)) return [];
+    return raw
+      .filter((entry) => entry && typeof entry.id === 'string' && typeof entry.name === 'string')
+      .slice(0, RECENT_LIMIT);
+  } catch {
+    return [];
+  }
+}
+
+function saveRecent() {
+  try {
+    globalThis.localStorage?.setItem(recentKey(state.account), JSON.stringify(state.recent));
+  } catch {
+    // Sem armazenamento, os recentes valem só para esta janela.
+  }
+}
+
+function rememberRecent(entry) {
+  if (!entry?.id) return;
+  const clean = {
+    id: entry.id,
+    name: entry.name,
+    mime: entry.mime || '',
+    is_dir: Boolean(entry.is_dir),
+    origin: entry.origin || '',
+    owner: entry.owner || '',
+    size: entry.size || 0,
+    modified_ms: entry.modified_ms || 0,
+  };
+  state.recent = [clean, ...state.recent.filter((item) => item.id !== clean.id)].slice(0, RECENT_LIMIT);
+  saveRecent();
+  drawRecent();
+}
+
+function forgetRecent(id) {
+  const next = state.recent.filter((item) => item.id !== id);
+  if (next.length === state.recent.length) return;
+  state.recent = next;
+  saveRecent();
+  drawRecent();
+}
 
 export async function render(ctx) {
   const { api, t } = ctx;
   const account = currentAccount();
   if (state.account !== account) {
-    Object.assign(state, { account, roots: [], root: null, folderId: '', listing: null, query: '' });
+    Object.assign(state, {
+      account, roots: [], root: null, folderId: '', listing: null, query: '',
+      recent: loadRecent(account), highlight: null,
+    });
   }
   const css = stylesheet('screens/cloud.css');
   const roots = await api.call('cloud_roots');
@@ -33,7 +90,11 @@ export async function render(ctx) {
   ui.ctx = ctx;
   ui.rootSelect = el('select', { class: 'cloud-root', 'aria-label': t('cloud-root') },
     state.roots.map((root) => el('option', { value: root.id, selected: root.id === state.root.id }, root.name)));
-  ui.rootSelect.addEventListener('change', () => load(ui.rootSelect.value));
+  ui.rootSelect.addEventListener('change', () => {
+    state.query = '';
+    if (ui.filter) ui.filter.value = '';
+    load(ui.rootSelect.value);
+  });
   ui.filter = el('input', {
     type: 'search', class: 'cloud-filter', placeholder: t('cloud-filter'),
     'aria-label': t('cloud-filter'), value: state.query,
@@ -42,17 +103,42 @@ export async function render(ctx) {
     state.query = ui.filter.value;
     drawList();
   });
-  ui.refresh = el('button', { class: 'tonal cloud-refresh', onclick: () => load(state.folderId) }, t('cloud-refresh'));
+  ui.newButton = el('button', {
+    type: 'button', class: 'tonal cloud-new', 'aria-haspopup': 'menu', 'aria-label': t('cloud-new'),
+  },
+    icon('add'),
+    el('span', {}, t('cloud-new')),
+    el('span', { class: 'cloud-new-chevron' }, icon('chevron_right')));
+  ui.newButton.addEventListener('click', () => popupMenu(ui.newButton, newMenu()));
   ui.actions = el('div', { class: 'cloud-actions' });
+  ui.refresh = el('button', {
+    type: 'button', class: 'tonal cloud-refresh', onclick: () => load(state.folderId),
+  }, t('cloud-refresh'));
   ui.crumbs = el('nav', { class: 'crumbs cloud-crumbs', 'aria-label': t('cloud-title') });
+  ui.recentList = el('ul', { class: 'list cloud-recent-list' });
+  ui.recent = el('section', { class: 'cloud-recent', hidden: true },
+    el('h2', {}, t('cloud-recent')),
+    ui.recentList);
   ui.notice = el('p', { class: 'empty cloud-notice', role: 'status' });
   ui.list = el('ul', { class: 'list cloud-list' });
+
+  const rootControl = el('div', { class: 'cloud-control cloud-root-wrap' },
+    icon('folder'),
+    ui.rootSelect,
+    el('span', { class: 'cloud-chevron' }, icon('chevron_right')));
+  const filterControl = el('div', { class: 'cloud-control cloud-filter-wrap' },
+    icon('search'),
+    ui.filter);
   const page = el('div', { class: 'cloud' },
     el('header', { class: 'cloud-header' },
       el('h1', {}, t('cloud-title')),
-      el('div', { class: 'cloud-toolbar' }, ui.rootSelect, ui.filter, ui.refresh)),
-    ui.actions,
+      el('div', { class: 'cloud-controls' },
+        rootControl,
+        filterControl,
+        ui.actions,
+        ui.refresh)),
     ui.crumbs,
+    ui.recent,
     ui.notice,
     ui.list);
   await css;
@@ -71,6 +157,7 @@ async function load(folderId) {
       ui.rootSelect.value = listing.root.id;
     }
     drawAll();
+    revealHighlight();
   } catch (error) {
     if (error?.name === 'Unavailable') return;
     ui.notice.hidden = false;
@@ -82,6 +169,7 @@ async function load(folderId) {
 function drawAll() {
   drawCrumbs();
   drawActions();
+  drawRecent();
   drawList();
 }
 
@@ -94,34 +182,110 @@ function drawCrumbs() {
 }
 
 function drawActions() {
-  const { t } = ui.ctx;
   const canCreate = Boolean(state.listing?.can_create);
   ui.actions.hidden = !canCreate;
-  ui.actions.replaceChildren(...(canCreate ? [
-    createButton('cloud-new-folder', 'folder', 'folder'),
-    createButton('cloud-new-document', 'document', 'description'),
-    createButton('cloud-new-spreadsheet', 'spreadsheet', 'table_chart'),
-    createButton('cloud-new-presentation', 'presentation', 'slideshow'),
-  ] : []));
+  ui.actions.replaceChildren(...(canCreate ? [ui.newButton] : []));
 }
 
-function createButton(labelKey, kind, iconName) {
+function menuLabel(iconName, key) {
+  return el('span', { class: 'cloud-menu-item' },
+    icon(iconName),
+    el('span', {}, ui.ctx.t(key)));
+}
+
+function newMenu() {
+  return [
+    {
+      id: 'new-document',
+      label: menuLabel('description', 'cloud-new-document'),
+      action: () => create('document'),
+    },
+    {
+      id: 'new-spreadsheet',
+      label: menuLabel('table_chart', 'cloud-new-spreadsheet'),
+      action: () => create('spreadsheet'),
+    },
+    {
+      id: 'new-presentation',
+      label: menuLabel('slideshow', 'cloud-new-presentation'),
+      action: () => create('presentation'),
+    },
+    '-',
+    {
+      id: 'new-folder',
+      label: menuLabel('folder', 'cloud-new-folder'),
+      action: () => create('folder'),
+    },
+  ];
+}
+
+async function create(kind) {
   const { api, t } = ui.ctx;
-  const button = el('button', {
-    class: `tonal cloud-create cloud-create-${kind}`,
-    onclick: async () => {
-      button.disabled = true;
-      try {
-        await api.call('cloud_create', { parent_id: state.folderId, kind });
-        toast(t('cloud-created'));
-        await load(state.folderId);
-      } catch (error) {
-        toastError(error);
-        button.disabled = false;
+  if (!state.listing?.can_create) return;
+  try {
+    const created = await api.call('cloud_create', { parent_id: state.folderId, kind });
+    rememberRecent(created);
+    toast(t('cloud-created'));
+    state.query = '';
+    if (ui.filter) ui.filter.value = '';
+    state.highlight = created.id;
+    // Documentos Google abrem no navegador logo depois de criados; a pasta nova fica
+    // destacada na lista.
+    if (kind !== 'folder') {
+      api.call('cloud_open', { item_id: created.id }).catch(toastError);
+    }
+    await load(state.folderId);
+  } catch (error) {
+    toastError(error);
+  }
+}
+
+function revealHighlight() {
+  const id = state.highlight;
+  if (!id) return;
+  state.highlight = null;
+  const row = [...ui.list.children].find((item) => item.dataset?.id === id);
+  if (!row) return;
+  row.classList.add('cloud-row-new');
+  row.scrollIntoView({ block: 'nearest' });
+  setTimeout(() => row.classList.remove('cloud-row-new'), 2500);
+}
+
+function drawRecent() {
+  if (!ui.recent) return;
+  const entries = state.recent;
+  ui.recent.hidden = entries.length === 0;
+  ui.recentList.replaceChildren(...entries.map(recentRow));
+}
+
+function recentMeta(entry) {
+  const { t } = ui.ctx;
+  if (entry.is_dir) return t('cloud-folder');
+  if (entry.origin === 'shared' && entry.owner) {
+    return t('cloud-shared-by', { owner: entry.owner });
+  }
+  return entry.size > 0 ? formatSize(entry.size, ui.ctx.locale) : '';
+}
+
+function recentRow(entry) {
+  const meta = recentMeta(entry);
+  return el('li', {
+    class: 'cloud-recent-row',
+    'data-id': entry.id,
+    tabindex: '0',
+    onclick: () => openEntry(entry),
+    onkeydown: (e) => {
+      if (e.target !== e.currentTarget) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        openEntry(entry);
       }
     },
-  }, icon(iconName), el('span', {}, t(labelKey)));
-  return button;
+  },
+    el('span', { class: 'cloud-icon' }, icon(iconFor(entry.mime, entry.name))),
+    el('div', { class: 'cloud-text' },
+      el('strong', { class: 'name', title: entry.name }, entry.name),
+      meta ? el('span', { class: 'meta' }, meta) : []));
 }
 
 function drawList() {
@@ -152,6 +316,7 @@ function entryMeta(entry) {
 
 function openEntry(entry) {
   const { api } = ui.ctx;
+  rememberRecent(entry);
   if (entry.is_dir && entry.origin !== 'shared') {
     load(entry.id);
     return;
@@ -186,16 +351,29 @@ function entryRow(entry) {
     el('div', { class: 'cloud-action' }, menuButton(t('row-menu'), () => rowMenu(entry))));
 }
 
+function openWeb(entry) {
+  const { api } = ui.ctx;
+  rememberRecent(entry);
+  attempt(api.call('cloud_open', { item_id: entry.id }));
+}
+
 function rowMenu(entry) {
   const { api, t } = ui.ctx;
   const items = [];
   if (entry.is_dir && entry.origin !== 'shared') {
-    items.push({ id: 'open-folder', label: t('cloud-open-folder'), action: () => load(entry.id) });
+    items.push({
+      id: 'open-folder',
+      label: t('cloud-open-folder'),
+      action: () => {
+        rememberRecent(entry);
+        load(entry.id);
+      },
+    });
   }
   items.push({
     id: 'open-web',
     label: t('row-open-web'),
-    action: () => attempt(api.call('cloud_open', { item_id: entry.id })),
+    action: () => openWeb(entry),
   });
   items.push({
     id: 'copy-link',
@@ -231,6 +409,7 @@ async function remove(entry) {
   });
   if (!ok) return;
   attempt(api.call('cloud_trash', { item_id: entry.id }), async () => {
+    forgetRecent(entry.id);
     toast(t('cloud-deleted'));
     await load(state.folderId);
   });

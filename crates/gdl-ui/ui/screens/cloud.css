@@ -8,37 +8,139 @@
 
 .cloud-header {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
-.cloud-toolbar {
+.cloud-header h1 {
+  flex: none;
+}
+
+.cloud-controls {
   display: flex;
+  flex: 1;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
-.cloud-root,
-.cloud-filter {
+/* Selector de raíz y filtro compactos, con el mismo aspecto redondeado del buscador superior. */
+.cloud-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 40px;
+  min-width: 0;
+  border-radius: var(--md-shape-full);
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface);
+}
+
+.cloud-control:focus-within {
+  outline: 2px solid var(--md-primary);
+}
+
+.cloud-control > .icon {
+  position: absolute;
+  left: 13px;
+  width: 18px;
+  height: 18px;
+  color: var(--md-on-surface-variant);
+  pointer-events: none;
+}
+
+.cloud-control select,
+.cloud-control input {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0 16px 0 39px;
+  border: none;
+  border-radius: inherit;
+  background: transparent;
+  color: var(--md-on-surface);
+  font: var(--md-body-medium);
+  outline: none;
+}
+
+.cloud-control select {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-right: 34px;
+}
+
+/* Los dos controles tienen el mismo tamaño; cuentan con el mismo estilo del buscador. */
+.cloud-root-wrap,
+.cloud-filter-wrap {
+  flex: 0 1 200px;
   min-width: 160px;
 }
 
-.cloud-filter {
-  flex: 1;
-  max-width: 280px;
+.cloud-chevron {
+  position: absolute;
+  right: 10px;
+  display: inline-flex;
+  color: var(--md-on-surface-variant);
+  pointer-events: none;
+}
+
+.cloud-chevron .icon {
+  width: 18px;
+  height: 18px;
+  transform: rotate(90deg);
 }
 
 .cloud-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  flex: none;
 }
 
 .cloud-actions[hidden] {
   display: none;
+}
+
+.cloud-new,
+.cloud-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  flex: none;
+  white-space: nowrap;
+}
+
+.cloud-new .icon,
+.cloud-refresh .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.cloud-new-chevron {
+  display: inline-flex;
+  margin-left: -2px;
+  transform: rotate(90deg);
+}
+
+.cloud-new-chevron .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.cloud-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cloud-menu-item .icon {
+  width: 18px;
+  height: 18px;
+  color: var(--md-on-surface-variant);
 }
 
 .cloud-crumbs {
@@ -46,6 +148,46 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 2px;
+}
+
+.cloud-recent {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--md-shape-medium);
+  background: var(--md-surface-container-low);
+}
+
+.cloud-recent h2 {
+  margin: 0;
+  font: var(--md-label-large);
+  color: var(--md-on-surface-variant);
+}
+
+.cloud-recent-list {
+  width: 100%;
+}
+
+.cloud-recent-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-bottom: none;
+  border-radius: var(--md-shape-small);
+  cursor: pointer;
+}
+
+.cloud-recent-row:hover,
+.cloud-recent-row:focus-visible {
+  background: color-mix(in srgb, var(--md-primary) 7%, transparent);
+  outline: none;
+}
+
+.cloud-recent-row .cloud-text .name {
+  font: var(--md-body-medium);
+  font-weight: 600;
 }
 
 .cloud-list {
@@ -66,6 +208,10 @@
   background: color-mix(in srgb, var(--md-primary) 7%, transparent);
   border-radius: var(--md-shape-small);
   outline: none;
+}
+
+.cloud-row-new {
+  background: color-mix(in srgb, var(--md-primary) 18%, transparent);
 }
 
 .cloud-icon {

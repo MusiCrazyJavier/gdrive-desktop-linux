@@ -218,18 +218,21 @@ sigue mostrando los punteros.
 ## Navegador de nube
 
 En la barra lateral de la ventana principal, **Navegador de nube** muestra los archivos y
-carpetas de la cuenta sin abrir Google Drive en el navegador ni depender de la montura. Arriba se
-elige entre **Mi unidad**, **Compartidos conmigo** y cada unidad compartida habilitada; las
-migas de pan vuelven a cualquier carpeta anterior y el filtro busca por nombre solo dentro de la
-carpeta abierta.
+carpetas de la cuenta sin abrir Google Drive en el navegador ni depender de la montura. En la
+cabecera, junto al título, se elige entre **Mi unidad**, **Compartidos conmigo** y cada unidad
+compartida habilitada, seguido del filtro que busca por nombre solo dentro de la carpeta abierta;
+las migas de pan vuelven a cualquier carpeta anterior.
 
 En la lista, las carpetas van primero; al hacer clic en una carpeta se entra y en un archivo se
-abre en el navegador. El menú **⋮** de cada fila permite abrir la carpeta, abrir en la web, copiar
-el vínculo, **Compartir** (en los elementos propios) y **Mover a la papelera** (con confirmación;
-sigue en la papelera de Drive y se puede restaurar desde la web). Si la carpeta abierta admite
-cambios aparecen los botones para crear una carpeta, un Documento, una Hoja de cálculo o una
-Presentación de Google. En **Compartidos conmigo** se ve quién compartió cada elemento y no se
-ofrecen crear ni eliminar; las carpetas compartidas se abren en la web.
+abre en el navegador. El botón **Nuevo** abre el menú para crear un Documento, una Hoja de
+cálculo o una Presentación de Google (que se abre en el navegador al crearse) o una carpeta nueva
+(que queda destacada en la lista). Los elementos creados o abiertos se guardan en el apartado
+**Recientes** al inicio de la vista, persistente por cuenta, para que no desaparezcan aunque la
+lista esté ordenada por nombre. El menú **⋮** de cada fila permite abrir la carpeta, abrir en la
+web, copiar el vínculo, **Compartir** (en los elementos propios) y **Mover a la papelera** (con
+confirmación; sigue en la papelera de Drive y se puede restaurar desde la web). En
+**Compartidos conmigo** se ve quién compartió cada elemento y no se ofrecen crear ni eliminar; las
+carpetas compartidas se abren en la web.
 
 La navegación por **Mi unidad** y las unidades compartidas habilitadas sale del banco local de la
 cuenta (funciona también sin conexión para listar y filtrar); crear, eliminar, copiar el vínculo,

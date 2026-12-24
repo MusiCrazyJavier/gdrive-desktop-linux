@@ -2166,10 +2166,39 @@ async fn cloud_browser_navigates_filters_creates_and_deletes() {
              f.dispatchEvent(new Event('input', { bubbles: true })); return f.value",
         )
         .await;
+    until("reciente da pasta Documentos", async || {
+        session
+            .text(".cloud-recent")
+            .await
+            .contains("Documentos")
+            .then_some(())
+    })
+    .await;
 
-    session.click(".cloud-create-folder").await;
-    session.wait_text(".toast", "Criado no Google Drive").await;
+    let opened_file = std::env::var("GDL_E2E_OPENED").expect("rode pelo scripts/e2e.sh");
+    let opened_before = std::fs::read_to_string(&opened_file)
+        .unwrap_or_default()
+        .lines()
+        .count();
+
+    session.click(".cloud-new").await;
+    session.find(".menu [data-action='new-folder']").await;
+    let menu = session.text(".menu").await;
+    assert!(menu.contains("Documento Google"), "{menu}");
+    assert!(menu.contains("Planilha Google"), "{menu}");
+    assert!(menu.contains("Apresentação Google"), "{menu}");
+    assert!(menu.contains("Nova pasta"), "{menu}");
+    session.click(".menu [data-action='new-folder']").await;
+    session.wait_text(".cloud-recent", "Nova pasta").await;
     session.wait_text(".cloud-list", "Nova pasta").await;
+    let highlighted = session
+        .eval(
+            "return [...document.querySelectorAll('.cloud-row')].some((r) => \
+             r.querySelector('.name')?.textContent === 'Nova pasta' && \
+             r.classList.contains('cloud-row-new'))",
+        )
+        .await;
+    assert_eq!(highlighted, json!(true), "a pasta nova fica destacada");
 
     session
         .eval(
@@ -2181,11 +2210,46 @@ async fn cloud_browser_navigates_filters_creates_and_deletes() {
     session.click(".menu [data-action='delete']").await;
     session.wait_text(".dialog", "Nova pasta").await;
     session.click(".dialog .filled").await;
+    until("pasta nova fora da lista e dos recentes", async || {
+        let list = session.text(".cloud-list").await;
+        let recent = session.text(".cloud-recent").await;
+        (!list.contains("Nova pasta") && !recent.contains("Nova pasta")).then_some(())
+    })
+    .await;
+
+    // Documento novo: abre no navegador, aparece destacado na lista e nos recentes.
+    session.click(".cloud-new").await;
+    session.find(".menu [data-action='new-document']").await;
+    session.click(".menu [data-action='new-document']").await;
     session
-        .wait_text(".toast", "Movido para a lixeira do Google Drive")
+        .wait_text(".cloud-recent", "Documento sem título")
         .await;
-    until("pasta nova fora da lista", async || {
-        (!session.text(".cloud-list").await.contains("Nova pasta")).then_some(())
+    session
+        .wait_text(".cloud-list", "Documento sem título")
+        .await;
+    until("documento novo aberto no navegador", async || {
+        let text = std::fs::read_to_string(&opened_file).unwrap_or_default();
+        text.lines()
+            .skip(opened_before)
+            .any(|line| line.contains("docs.google.com/open?id="))
+            .then_some(())
+    })
+    .await;
+    session
+        .eval(
+            "const r=[...document.querySelectorAll('.cloud-row')].find((x) => \
+             x.querySelector('.name')?.textContent === 'Documento sem título'); \
+             r.querySelector('.row-menu').click(); return null",
+        )
+        .await;
+    session.click(".menu [data-action='delete']").await;
+    session.wait_text(".dialog", "Documento sem título").await;
+    session.click(".dialog .filled").await;
+    until("documento fora da lista e dos recentes", async || {
+        let list = session.text(".cloud-list").await;
+        let recent = session.text(".cloud-recent").await;
+        (!list.contains("Documento sem título") && !recent.contains("Documento sem título"))
+            .then_some(())
     })
     .await;
 

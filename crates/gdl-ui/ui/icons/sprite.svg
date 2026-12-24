@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg">
   <symbol id="home" viewBox="0 -960 960 960"><path d="M240-200h120v-240h240v240h120v-360L480-740 240-560v360Zm-80 80v-480l320-240 320 240v480H520v-240h-80v240H160Z"/></symbol>
+  <symbol id="add" viewBox="0 -960 960 960"><path d="M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z"/></symbol>
   <symbol id="sync" viewBox="0 -960 960 960"><path d="M160-160v-80h110l-16-14q-52-46-73-105t-21-119q0-111 66.5-197.5T400-820v82q-75 14-122 69.5T231-520q0 36 13 68.5t37 58.5l16 14v-91h80v240H160Zm320 0v-82q75-14 122-69.5T649-440q0-36-13-68.5T599-567l-16-14v91h-80v-240h240v80H633l16 14q52 46 73 105t21 119q0 111-66.5 197.5T560-160Z"/></symbol>
   <symbol id="folder_sync" viewBox="0 0 24 24">
     <path d="M3 5.5A2.5 2.5 0 0 1 5.5 3H9l2 2h7.5A2.5 2.5 0 0 1 21 7.5v9A2.5 2.5 0 0 1 18.5 19h-13A2.5 2.5 0 0 1 3 16.5v-11Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
