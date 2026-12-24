@@ -814,6 +814,7 @@ function settingsPage() {
       folder('ContentCachePath', 'pref-cache-path', t('pref-default')),
       cacheLimit(),
       el('button', { class: 'text', onclick: () => showSection('offline') }, t('pref-cache-storage'))),
+    section('pref-section-docs', docsConversion()),
     section('pref-section-system',
       checkbox('AutoStartOnLogin', 'pref-autostart'),
       checkbox('PauseSyncingOnMeteredConnection', 'pref-metered'),
@@ -944,6 +945,20 @@ function hotkey() {
     else if (combo) choose(combo);
   });
   return row(key, el('label', { class: 'field' }, el('span', {}, t('pref-hotkey')), input), el('p', { class: 'meta' }, t('pref-hotkey-hint')));
+}
+
+// Conversão dos Documentos Google: desligada (ponteiros), Microsoft Office ou OpenDocument.
+function docsConversion() {
+  const { t } = screen.ctx;
+  const current = form.edited.DocsConversion ?? '';
+  const select = el('select', { 'aria-label': t('pref-docs-conversion') },
+    el('option', { value: '', selected: current === '' }, t('pref-docs-off')),
+    el('option', { value: 'office', selected: current === 'office' }, t('pref-docs-office')),
+    el('option', { value: 'opendocument', selected: current === 'opendocument' }, t('pref-docs-opendocument')));
+  select.addEventListener('change', () => set({ DocsConversion: select.value || null }));
+  return row('DocsConversion',
+    el('label', { class: 'field' }, el('span', {}, t('pref-docs-conversion')), select),
+    el('p', { class: 'meta' }, t('pref-docs-hint')));
 }
 
 function theme() {

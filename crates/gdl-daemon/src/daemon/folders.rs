@@ -5,6 +5,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
+use gdl_common::gdocs::Conversion;
 use gdl_drive::client::RemoteFile;
 use gdl_drive::model::Change;
 use gdl_engine::engine::Engine;
@@ -202,6 +203,12 @@ impl Runners {
             sync.set_ignore_rules(patterns.clone());
         }
     }
+
+    pub(super) fn set_docs_conversion(&self, conversion: Conversion) {
+        for (sync, ..) in self.lock().values() {
+            sync.set_docs_conversion(conversion);
+        }
+    }
 }
 
 impl Daemon {
@@ -367,6 +374,7 @@ impl Daemon {
         )
         .with_excluded_folders(excluded)
         .with_ignore_rules(prefs.ignore_rules.clone())
+        .with_docs_conversion(Conversion::from_pref(prefs.docs_conversion.as_deref()))
         .with_peer_source(Arc::new(move || peer_engine.peer_source()));
         if kind == PairKind::Mirror {
             sync = sync.with_links(Links {

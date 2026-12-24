@@ -165,6 +165,17 @@ impl FakeDrive {
         self.shared.state().add(parent, name, mime, vec![], None)
     }
 
+    /// Documento Google com o conteúdo que a exportação devolve.
+    pub fn add_gdoc_with_content(
+        &self,
+        parent: &str,
+        name: &str,
+        mime: &str,
+        bytes: Vec<u8>,
+    ) -> String {
+        self.shared.state().add(parent, name, mime, bytes, None)
+    }
+
     pub fn add_shortcut(&self, parent: &str, name: &str, target: &str) -> String {
         self.shared
             .state()

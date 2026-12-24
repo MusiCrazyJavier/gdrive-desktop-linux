@@ -45,6 +45,11 @@ pub struct ChangePoller {
 pub(crate) fn merge(old: Item, mut new: Item) -> (Item, bool) {
     new.inode = old.inode;
     new.pin = old.pin;
+    // O nome local vem do banco (extensão do ponteiro, sanitização e desempate por pasta);
+    // uma edição de conteúdo que não muda nome nem tipo não pode perdê-lo.
+    if old.remote_name == new.remote_name && old.kind == new.kind {
+        new.local_name = old.local_name.clone();
+    }
     if old.local_state == LocalState::Clean {
         let revised = new.head_revision != old.head_revision || new.md5 != old.md5;
         return (new, revised);
@@ -87,8 +92,9 @@ fn resolve(
         trashed: true,
         ..old.clone()
     });
-    // Só nome, pasta e lixeira mexem nos nomes locais; uma edição de conteúdo não.
+    // Só nome, pasta, lixeira ou tipo mexem nos nomes locais; uma edição de conteúdo não.
     if (&old.remote_name, &old.parent, old.trashed) != (&new.remote_name, &new.parent, new.trashed)
+        || old.kind != new.kind
     {
         parents.extend(old.parent.clone());
         parents.extend(new.parent.clone());
@@ -675,6 +681,30 @@ mod tests {
         );
         assert!(env.item(&dirty).trashed);
         assert_eq!(env.item(&dirty).local_state, LocalState::Conflict);
+    }
+
+    /// Bug encontrado na conversão: uma edição de conteúdo de um Documento Google trocava o
+    /// `local_name` do banco pelo nome cru, perdendo a extensão do ponteiro (`.gdoc`).
+    #[tokio::test]
+    async fn google_doc_edit_keeps_its_local_pointer_name() {
+        let (env, poller) = indexed().await;
+        let root = env.fake.root_id();
+        let doc = env.fake.add_gdoc_with_content(
+            &root,
+            "Plano",
+            "application/vnd.google-apps.document",
+            b"1".to_vec(),
+        );
+        initial_index(&env.store, &env.client).await.unwrap();
+        let before = env.item(&doc);
+        assert_eq!(before.local_name, "Plano.gdoc");
+
+        env.fake.modify_remote(&doc, b"2".to_vec());
+        poller.run_once().await.unwrap();
+
+        let after = env.item(&doc);
+        assert_eq!(after.local_name, "Plano.gdoc");
+        assert_ne!(after.version, before.version);
     }
 
     #[tokio::test]

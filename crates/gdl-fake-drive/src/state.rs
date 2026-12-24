@@ -16,7 +16,7 @@ use url::Url;
 
 pub(crate) const FOLDER_MIME: &str = "application/vnd.google-apps.folder";
 pub(crate) const SHORTCUT_MIME: &str = "application/vnd.google-apps.shortcut";
-const GOOGLE_APPS_PREFIX: &str = "application/vnd.google-apps.";
+pub(crate) const GOOGLE_APPS_PREFIX: &str = "application/vnd.google-apps.";
 
 /// ID aleatório em base62, como os do Drive.
 pub(crate) fn random_id(len: usize) -> String {
@@ -159,6 +159,8 @@ pub(crate) struct Session {
     /// Quem abriu a sessão (a URL dela não leva o token).
     pub(crate) account: String,
     pub(crate) meta: Value,
+    /// MIME do conteúdo enviado (`X-Upload-Content-Type`), para a conversão de Documentos.
+    pub(crate) content_mime: Option<String>,
     pub(crate) data: Vec<u8>,
     /// Requisição dona da sessão agora; a substituída para de gravar.
     pub(crate) owner: u64,

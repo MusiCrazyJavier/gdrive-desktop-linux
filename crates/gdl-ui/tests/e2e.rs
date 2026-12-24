@@ -2057,6 +2057,66 @@ async fn local_network_preferences_are_saved_in_settings() {
 
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "precisa do scripts/e2e.sh"]
+async fn docs_conversion_preference_is_saved_in_settings() {
+    let service = service().await;
+    let session = Session::open("preferences:settings").await;
+    session
+        .find(".pref[data-key='DocsConversion'] select")
+        .await;
+    let values = session
+        .eval(
+            "return [...document.querySelectorAll(\".pref[data-key='DocsConversion'] select option\")].map((o) => o.value)",
+        )
+        .await;
+    assert_eq!(values, json!(["", "office", "opendocument"]));
+    let selected = session
+        .eval("return document.querySelector(\".pref[data-key='DocsConversion'] select\").value")
+        .await;
+    assert_eq!(selected, json!(""), "desligada por padrão");
+
+    let choose = async |value: &str| {
+        session
+            .eval(&format!(
+                "const s = document.querySelector(\".pref[data-key='DocsConversion'] select\"); \
+                 s.value = {value:?}; s.dispatchEvent(new Event('change', {{ bubbles: true }})); \
+                 return s.value"
+            ))
+            .await
+    };
+    let saved = async || {
+        let prefs = service.preferences().await.ok()?;
+        let pref = prefs.into_iter().find(|p| p.key == "DocsConversion")?;
+        Some((pref.value, pref.restart))
+    };
+    let footer_idle = || async {
+        session
+            .eval("return document.querySelector('.save').disabled && document.querySelector('.pending-changes').hidden")
+            .await
+    };
+    let save_and_wait = async |expected: (&str, bool), what: &str| {
+        session.click(".save").await;
+        until(what, async || {
+            (saved().await? == (expected.0.to_string(), expected.1)).then_some(())
+        })
+        .await;
+        until("rodapé ocioso", async || {
+            footer_idle().await.as_bool().unwrap_or(false).then_some(())
+        })
+        .await;
+    };
+
+    choose("office").await;
+    save_and_wait(("\"office\"", false), "conversão Office salva").await;
+
+    choose("opendocument").await;
+    save_and_wait(("\"opendocument\"", false), "conversão OpenDocument salva").await;
+
+    choose("").await;
+    save_and_wait(("null", false), "conversão desligada de novo").await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "precisa do scripts/e2e.sh"]
 async fn folder_direction_is_visible_and_can_be_changed_from_the_row_menu() {
     let service = service().await;
     let dir = computer_folder("Direcao");

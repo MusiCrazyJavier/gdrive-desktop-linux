@@ -3915,6 +3915,56 @@ async fn folder_direction_is_exposed_and_can_be_changed_without_restart() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn docs_conversion_preference_applies_live_to_running_folders() {
+    let h = Harness::new().await;
+    let remote = h.fake.add_folder(&h.fake.root_id(), "Remota");
+    let doc = h.fake.add_gdoc_with_content(
+        &remote,
+        "Plano",
+        "application/vnd.google-apps.document",
+        b"conteudo".to_vec(),
+    );
+    h.logged_in().await;
+    let docs = local_folder(&h, "Documentos");
+    h.proxy
+        .add_sync_folder("", docs.to_str().unwrap(), &remote, "two-way", false)
+        .await
+        .unwrap();
+    // Desligada (padrão): Documento Google não vira arquivo na pasta do computador.
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    assert!(!docs.join("Plano.docx").exists());
+
+    let err = h
+        .proxy
+        .set_preferences(&[("DocsConversion", "\"pdf\"")])
+        .await
+        .unwrap_err();
+    assert_eq!(err.short_name(), "InvalidArgs");
+    let restart = h
+        .proxy
+        .set_preferences(&[("DocsConversion", "\"office\"")])
+        .await
+        .unwrap();
+    assert!(!restart, "conversão vale na hora");
+
+    wait_until("documento convertido baixado", || {
+        docs.join("Plano.docx").exists()
+    })
+    .await;
+    assert_eq!(std::fs::read(docs.join("Plano.docx")).unwrap(), b"conteudo");
+
+    std::fs::write(docs.join("Plano.docx"), b"editado").unwrap();
+    wait_until("edição convertida de volta", || {
+        h.fake.content(&doc) == b"editado"
+    })
+    .await;
+    assert!(
+        h.fake.find_live("Plano.docx").is_empty(),
+        "não cria binário"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn lan_status_and_key_rotation_are_exposed_over_dbus() {
     let h = Harness::new().await;
     h.logged_in().await;

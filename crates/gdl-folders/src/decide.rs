@@ -24,6 +24,9 @@ pub struct Base {
     pub size: u64,
     pub mtime_ns: i64,
     pub md5: Option<String>,
+    /// Identidade remota própria quando o md5 remoto não é o do arquivo local (Documentos
+    /// Google convertidos); sem ela, vale `md5`.
+    pub remote_md5: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -174,10 +177,11 @@ enum Remote {
 }
 
 fn remote_change(remote: &Side, base: &Base) -> Remote {
+    let expected = base.remote_md5.as_deref().or(base.md5.as_deref());
     match remote {
         Side::Absent => Remote::Gone,
         Side::Dir if base.is_dir => Remote::Same,
-        Side::File { md5, .. } if !base.is_dir && *md5 == base.md5 => Remote::Same,
+        Side::File { md5, .. } if !base.is_dir && md5.as_deref() == expected => Remote::Same,
         _ => Remote::Changed,
     }
 }
@@ -227,6 +231,7 @@ mod tests {
             size: content.len() as u64,
             mtime_ns: 1,
             md5: Some(content.into()),
+            remote_md5: None,
         }
     }
 
@@ -236,6 +241,7 @@ mod tests {
             size: 0,
             mtime_ns: 0,
             md5: None,
+            remote_md5: None,
         }
     }
 

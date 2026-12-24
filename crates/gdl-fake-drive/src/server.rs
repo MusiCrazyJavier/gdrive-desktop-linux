@@ -31,6 +31,7 @@ pub(crate) fn router(shared: Arc<Shared>) -> Router {
         .route("/drive/v3/files", get(list).post(create))
         .route("/drive/v3/files/generateIds", get(generate_ids))
         .route("/drive/v3/files/{id}", get(get_file).patch(update))
+        .route("/drive/v3/files/{id}/export", get(export))
         .route("/drive/v3/drives", get(list_drives).post(create_drive))
         .route("/drive/v3/changes/startPageToken", get(start_page_token))
         .route("/drive/v3/changes", get(changes))
@@ -347,6 +348,41 @@ async fn get_file(
     }
 }
 
+/// `files.export`: exporta o conteúdo lógico de um Documento Google no formato pedido. O
+/// simulado guarda os bytes exportados como conteúdo do documento.
+async fn export(
+    State(shared): Shr,
+    Extension(me): Extension<Me>,
+    Path(id): Path<String>,
+    Query(params): Params,
+) -> Response {
+    let mut state = shared.state();
+    let id = state.resolve_for(&me.0, &id).to_string();
+    let Some(file) = state.files.get(&id) else {
+        return not_found(&id);
+    };
+    if !file.mime.starts_with(state::GOOGLE_APPS_PREFIX)
+        || matches!(
+            file.mime.strip_prefix(state::GOOGLE_APPS_PREFIX),
+            Some("folder" | "shortcut")
+        )
+    {
+        return api_error(
+            403,
+            "fileNotExportable",
+            "Only Google Workspace files can be exported.",
+        );
+    }
+    let Some(mime) = params.get("mimeType").filter(|m| !m.is_empty()) else {
+        return api_error(400, "required", "mimeType é obrigatório");
+    };
+    let mime = mime.clone();
+    let content = file.content.clone();
+    state.downloaded += content.len() as u64;
+    drop(state);
+    ([(header::CONTENT_TYPE, mime)], content).into_response()
+}
+
 /// `bytes=início-fim` (fim inclusivo e opcional).
 fn parse_range(value: &str) -> Option<(u64, Option<u64>)> {
     let (start, end) = value.strip_prefix("bytes=")?.split_once('-')?;
@@ -488,8 +524,9 @@ async fn changes(
     .into_response()
 }
 
-/// Separa um corpo `multipart/related` em metadados (JSON) e conteúdo.
-fn parse_multipart(headers: &HeaderMap, body: &[u8]) -> Option<(Value, Vec<u8>)> {
+/// Separa um corpo `multipart/related` em metadados (JSON), conteúdo e o `Content-Type` da
+/// parte do conteúdo.
+fn parse_multipart(headers: &HeaderMap, body: &[u8]) -> Option<(Value, Vec<u8>, Option<String>)> {
     let content_type = headers.get(header::CONTENT_TYPE)?.to_str().ok()?;
     let boundary = content_type
         .split("boundary=")
@@ -498,18 +535,36 @@ fn parse_multipart(headers: &HeaderMap, body: &[u8]) -> Option<(Value, Vec<u8>)>
         .next()?
         .trim_matches('"');
     let delimiter = format!("--{boundary}");
-    let mut parts = vec![];
+    let mut parts: Vec<(&[u8], &[u8])> = vec![];
     let mut rest = &body[find(body, delimiter.as_bytes())? + delimiter.len()..];
     while !rest.starts_with(b"--") {
         let next = find(rest, delimiter.as_bytes())?;
         let part = rest[..next].strip_prefix(b"\r\n")?;
         let part = part.strip_suffix(b"\r\n").unwrap_or(part);
         let headers_end = find(part, b"\r\n\r\n")?;
-        parts.push(&part[headers_end + 4..]);
+        parts.push((&part[..headers_end], &part[headers_end + 4..]));
         rest = &rest[next + delimiter.len()..];
     }
-    let meta = serde_json::from_slice(parts.first()?).ok()?;
-    Some((meta, parts.get(1).map_or_else(Vec::new, |c| c.to_vec())))
+    let (_, meta) = parts.first()?;
+    let meta = serde_json::from_slice(meta).ok()?;
+    let media = parts.get(1);
+    let content_mime = media.and_then(|(headers, _)| header_text(headers, "content-type"));
+    Some((
+        meta,
+        media.map_or_else(Vec::new, |(_, body)| body.to_vec()),
+        content_mime,
+    ))
+}
+
+/// Valor do cabeçalho `name` (sem diferenciar maiúsculas) num bloco de cabeçalhos.
+fn header_text(headers: &[u8], name: &str) -> Option<String> {
+    let text = std::str::from_utf8(headers).ok()?;
+    text.lines().find_map(|line| {
+        let (key, value) = line.split_once(':')?;
+        key.trim()
+            .eq_ignore_ascii_case(name)
+            .then(|| value.trim().to_string())
+    })
 }
 
 fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
@@ -575,23 +630,49 @@ fn upload_start(
     headers: &HeaderMap,
     body: Bytes,
 ) -> Response {
-    let (meta, content) = match params.get("uploadType").map(String::as_str) {
+    let (meta, content, content_mime) = match params.get("uploadType").map(String::as_str) {
         Some("multipart") => match parse_multipart(headers, &body) {
             Some(parts) => parts,
             None => return api_error(400, "badContent", "multipart inválido"),
         },
-        Some("media") => (json!({}), body.to_vec()),
-        Some("resumable") => match json_body(&body) {
-            Some(meta) => return start_resumable(shared, me, target, meta),
-            None => return bad_json(),
-        },
+        Some("media") => (
+            json!({}),
+            body.to_vec(),
+            headers
+                .get(header::CONTENT_TYPE)
+                .and_then(|v| v.to_str().ok())
+                .map(String::from),
+        ),
+        Some("resumable") => {
+            let content_mime = headers
+                .get("X-Upload-Content-Type")
+                .and_then(|v| v.to_str().ok())
+                .map(String::from);
+            return match json_body(&body) {
+                Some(meta) => start_resumable(shared, me, target, meta, content_mime),
+                None => bad_json(),
+            };
+        }
         _ => return api_error(400, "invalid", "uploadType inválido"),
     };
-    finish_upload(&mut shared.state(), &me.0, target, &meta, content)
+    finish_upload(
+        &mut shared.state(),
+        &me.0,
+        target,
+        &meta,
+        content,
+        content_mime.as_deref(),
+    )
 }
 
 /// Abre uma sessão retomável e devolve a URL dela no `Location`.
-fn start_resumable(shared: &Shared, me: &Me, target: Option<String>, meta: Value) -> Response {
+fn start_resumable(
+    shared: &Shared,
+    me: &Me,
+    target: Option<String>,
+    meta: Value,
+    content_mime: Option<String>,
+) -> Response {
     let mut state = shared.state();
     if let Some(id) = &target
         && !state.files.contains_key(id)
@@ -614,6 +695,7 @@ fn start_resumable(shared: &Shared, me: &Me, target: Option<String>, meta: Value
             target,
             account: me.0.clone(),
             meta,
+            content_mime,
             data: vec![],
             owner: 0,
         })),
@@ -621,16 +703,39 @@ fn start_resumable(shared: &Shared, me: &Me, target: Option<String>, meta: Value
     (StatusCode::OK, [(header::LOCATION, location.to_string())]).into_response()
 }
 
+/// Tipos que o Drive importa para Documentos, Planilhas ou Apresentações.
+const IMPORT_MIMES: [&str; 6] = [
+    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    "application/vnd.oasis.opendocument.text",
+    "application/vnd.oasis.opendocument.spreadsheet",
+    "application/vnd.oasis.opendocument.presentation",
+];
+
 fn finish_upload(
     state: &mut state::State,
     account: &str,
     target: Option<String>,
     meta: &Value,
     content: Vec<u8>,
+    content_mime: Option<&str>,
 ) -> Response {
     let id = match target {
         Some(id) if !state.files.contains_key(&id) => return not_found(&id),
         Some(id) => {
+            let native = state.files[&id].mime.starts_with(state::GOOGLE_APPS_PREFIX);
+            if native
+                && !content_mime.is_some_and(|m| {
+                    IMPORT_MIMES.contains(&m.split(';').next().unwrap_or(m).trim())
+                })
+            {
+                return api_error(
+                    400,
+                    "badContent",
+                    "atualizar Documento Google exige um formato editável importável",
+                );
+            }
             let modified = meta["modifiedTime"].as_str().and_then(state::parse_rfc3339);
             state.set_content(&id, content, modified);
             state.apply_meta(&id, meta);
@@ -724,7 +829,15 @@ async fn upload_chunk(
     state.sessions.remove(&sid);
     let data = std::mem::take(&mut session.data);
     let target = session.target.take();
-    finish_upload(&mut state, &session.account, target, &session.meta, data)
+    let content_mime = session.content_mime.take();
+    finish_upload(
+        &mut state,
+        &session.account,
+        target,
+        &session.meta,
+        data,
+        content_mime.as_deref(),
+    )
 }
 
 /// A sessão, se `me` ainda for a requisição dona dela.

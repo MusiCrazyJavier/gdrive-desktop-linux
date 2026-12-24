@@ -194,7 +194,28 @@ dos sentidos o de descarga, los cambios que llegan del Drive siguen apareciendo 
 del motor. Si el volumen de red desaparece o se desmonta, el par se detiene sin modificar el
 Drive. La Réplica de Mi unidad sigue sin aceptar volúmenes de red.
 
-## Menú contextual## Menú contextual## Menú contextual## Menú contextual
+## Conversión de Documentos de Google
+
+En **Preferencias › Configuración › Documentos de Google** se elige cómo se guardan los
+Documentos, Hojas de cálculo y Presentaciones de Google dentro de las carpetas sincronizadas
+(carpetas del computador, Réplica y respaldos):
+
+- **Desactivada** (predeterminado): siguen como punteros `.gdoc`, `.gsheet` y `.gslides` en la
+  Réplica y se abren en el navegador; en las carpetas del computador no se descargan.
+- **Microsoft Office**: se guardan como `.docx`, `.xlsx` y `.pptx` editables.
+- **OpenDocument**: se guardan como `.odt`, `.ods` y `.odp` editables.
+
+Al guardar un archivo convertido, la próxima comparación lo envía de vuelta al Drive y sustituye
+el contenido del mismo Documento de Google (no crea otro archivo); un cambio hecho en la web se
+descarga como exportación nueva. Si ambos lados cambian, la copia local queda con el sufijo de
+conflicto y sube como archivo binario aparte, y la versión del Drive vuelve al camino original.
+Cambiar de formato o desactivar la conversión manda las copias sin cambios locales a la papelera
+del sistema y deja las editadas como archivos binarios propios (o restaura los punteros). El
+formato se aplica al momento en las carpetas que ya están sincronizando, sin reiniciar. Los tipos
+sin formato editable (Formularios, Dibujos y demás) no se convierten. La montura de Transmisión
+sigue mostrando los punteros.
+
+## Menú contextual
 
 En los archivos y carpetas de Drive (también en las carpetas sincronizadas locales, fuera de la
 montura), el administrador de archivos gana el submenú **Google Drive**: abrir en el navegador,

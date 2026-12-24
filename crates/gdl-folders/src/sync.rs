@@ -1,7 +1,7 @@
 //! Um par em ação: lê o computador, o Drive (pelo banco que o motor da conta mantém em dia) e o
 //! último estado sincronizado, decide cada caminho (`decide`) e aplica.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::io::{self, Read};
 use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
@@ -9,8 +9,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, UNIX_EPOCH};
 
+use gdl_common::gdocs::{Conversion, ConversionTarget};
 use gdl_common::ignore::IgnoreRules;
-use gdl_common::names::{fit, split_ext, to_remote};
+use gdl_common::names::{fit, split_ext, to_local, to_remote};
 use gdl_common::temp_files::is_local_only;
 use gdl_common::time::now_ms;
 use gdl_drive::client::{DriveClient, RemoteFile, SessionSlot};
@@ -97,6 +98,14 @@ pub type Screen = Arc<dyn Fn(&str, &Path) -> bool + Send + Sync>;
 /// suspeita, `Engine::screen_rename`).
 pub type RenameScreen = Arc<dyn Fn(&str, &str) + Send + Sync>;
 
+/// O que um envio devolveu: o item do Drive, o arquivo local lido e a base nova.
+struct Uploaded {
+    file: RemoteFile,
+    sent: Local,
+    base_md5: Option<String>,
+    remote_md5: Option<String>,
+}
+
 /// O `md5` da base de um ponteiro ou link gravado pelo app: ele nunca sobe, e vai para a lixeira
 /// quando o item sai do Drive.
 const LINK_MARK: &str = "gdl-link";
@@ -140,6 +149,8 @@ pub struct FolderSync {
     /// Regras no estilo `.gitignore` (`IgnoreRules`): o que casa fica fora da sincronização e
     /// não é apagado de nenhum dos lados.
     ignore_rules: Mutex<IgnoreRules>,
+    /// Conversão dos Documentos Google para Office/OpenDocument (desligada: ponteiros/ignorados).
+    docs_conversion: Mutex<Conversion>,
     /// Fonte de trechos por vizinhos da mesma conta na rede local (lida a cada download).
     peer_source: Option<PeerProvider>,
     /// Muda a cada linha nova do histórico persistente (a tela Historial atualiza).
@@ -178,6 +189,7 @@ impl FolderSync {
             rename_screen: None,
             excluded_folders: Mutex::default(),
             ignore_rules: Mutex::default(),
+            docs_conversion: Mutex::new(Conversion::Off),
             peer_source: None,
             history_changed: tokio::sync::watch::Sender::new(0),
             failures_changed: tokio::sync::watch::Sender::new(0),
@@ -254,6 +266,56 @@ impl FolderSync {
 
     fn ignore_rules(&self) -> IgnoreRules {
         self.ignore_rules.lock().unwrap().clone()
+    }
+
+    /// Formato dos Documentos Google convertidos (Office/OpenDocument; `Off` mantém ponteiros).
+    pub fn with_docs_conversion(self, conversion: Conversion) -> FolderSync {
+        *self.docs_conversion.lock().unwrap() = conversion;
+        self
+    }
+
+    /// Troca a conversão ao vivo e acorda o laço para reconciliar com as regras novas.
+    pub fn set_docs_conversion(&self, conversion: Conversion) {
+        let mut current = self.docs_conversion.lock().unwrap();
+        if *current != conversion {
+            *current = conversion;
+            drop(current);
+            self.wake.notify_one();
+        }
+    }
+
+    fn conversion(&self) -> Conversion {
+        *self.docs_conversion.lock().unwrap()
+    }
+
+    /// Extensão/MIME editável de um Documento Google convertido, se a conversão o atinge.
+    fn converted_target(&self, item: &Item) -> Option<ConversionTarget> {
+        match &item.kind {
+            ItemKind::GoogleDoc { mime } => self.conversion().target(mime),
+            _ => None,
+        }
+    }
+
+    /// Identidade remota do Documento Google convertido (o md5 local é outro: o do arquivo
+    /// exportado).
+    fn base_remote_md5(&self, item: &Item) -> Option<String> {
+        self.converted_target(item).map(|_| remote_rev(item))
+    }
+
+    /// O lado do Drive de um item; um Documento Google convertido se compara pela revisão
+    /// nativa, não por um md5 que o Drive não tem.
+    fn remote_side(&self, item: &Item) -> Side {
+        match item.kind {
+            ItemKind::Folder => Side::Dir,
+            _ => Side::File {
+                size: item.remote_size,
+                mtime_ns: item.modified_ms * 1_000_000,
+                md5: match self.converted_target(item) {
+                    Some(_) => Some(remote_rev(item)),
+                    None => item.md5.clone(),
+                },
+            },
+        }
     }
 
     /// As exclusões que valem neste par, como caminhos relativos à raiz dele.
@@ -532,10 +594,13 @@ impl FolderSync {
         }
         let is_delete = |a: &Action| matches!(a, Action::TrashLocal | Action::TrashRemote);
         // Excluir uma pasta nas opções é uma decisão explícita: não entra na trava de exclusão
-        // em massa e é aplicada mesmo quando outra exclusão qualquer espera confirmação.
+        // em massa e é aplicada mesmo quando outra exclusão qualquer espera confirmação. A
+        // limpeza de cópias de uma conversão que mudou também não é exclusão do usuário.
         let deletes = plan
             .iter()
-            .filter(|(rel, a)| is_delete(a) && !self.is_excluded(rel))
+            .filter(|(rel, a)| {
+                is_delete(a) && !self.is_excluded(rel) && !v.stale_docs.contains(rel)
+            })
             .count();
         // A confirmação vale para o tanto que o usuário viu, e só uma vez.
         let confirmed = self.deletes_confirmed.swap(0, Ordering::Relaxed);
@@ -599,13 +664,60 @@ impl FolderSync {
                 .await
                 .map_err(io::Error::other)??
         };
-        let (mut remotes, mut links) = (BTreeMap::new(), BTreeMap::new());
-        for (rel, item) in remote_tree(&self.store, &self.pair.remote_id, self.pair.kind)? {
-            match item.kind {
-                ItemKind::File | ItemKind::Folder => remotes.insert(rel, item),
-                _ if self.links.is_some() => links.insert(rel, item),
-                _ => None,
+        let conversion = self.conversion();
+        let has_links = self.links.is_some();
+        let tree = remote_tree(&self.store, &self.pair.remote_id, self.pair.kind)?;
+        let mut remotes = BTreeMap::new();
+        let mut links = BTreeMap::new();
+        // Documentos Google convertíveis por pasta de cima: o nome local troca a extensão do
+        // ponteiro pela do formato editável e é desempatado com os demais itens da pasta.
+        let mut convertible: BTreeMap<String, Vec<Item>> = BTreeMap::new();
+        let mut used: HashMap<String, HashSet<String>> = HashMap::new();
+        let mut gdocs: HashSet<ItemId> = HashSet::new();
+        for (rel, item) in tree {
+            let (parent, name) = match rel.rsplit_once('/') {
+                Some((parent, name)) => (parent.to_string(), name.to_string()),
+                None => (String::new(), rel.clone()),
             };
+            match &item.kind {
+                ItemKind::File | ItemKind::Folder => {
+                    used.entry(parent).or_default().insert(name);
+                    remotes.insert(rel, item);
+                }
+                ItemKind::GoogleDoc { mime } => {
+                    gdocs.insert(item.id.clone());
+                    if conversion.target(mime).is_some() {
+                        convertible.entry(parent).or_default().push(item);
+                    } else if has_links {
+                        used.entry(parent).or_default().insert(name);
+                        links.insert(rel, item);
+                    }
+                }
+                ItemKind::Shortcut { .. } if has_links => {
+                    used.entry(parent).or_default().insert(name);
+                    links.insert(rel, item);
+                }
+                _ => {}
+            }
+        }
+        for (parent, mut docs) in convertible {
+            docs.sort_by(|a, b| (a.created_ms, &a.id.0).cmp(&(b.created_ms, &b.id.0)));
+            let names = used.entry(parent.clone()).or_default();
+            for item in docs {
+                let ItemKind::GoogleDoc { mime } = &item.kind else {
+                    continue;
+                };
+                let Some(target) = conversion.target(mime) else {
+                    continue;
+                };
+                let candidate = converted_file_name(&item.remote_name, target.extension);
+                let name = unique_name(candidate, names);
+                let rel = match parent.is_empty() {
+                    true => name,
+                    false => format!("{parent}/{name}"),
+                };
+                remotes.insert(rel, item);
+            }
         }
         let (mut link_bases, mut bases): (BTreeMap<_, _>, BTreeMap<_, _>) = self
             .store
@@ -625,6 +737,17 @@ impl FolderSync {
         links.retain(|rel, _| !ignored(rel, false));
         bases.retain(|rel, b| !ignored(rel, b.is_dir));
         link_bases.retain(|rel, _| !ignored(rel, false));
+        // Cópias locais de Documentos Google convertidos que já não estão no formato atual (ou
+        // que deixaram de ser convertidos): limpar sozinhas não conta como exclusão em massa.
+        let stale_docs: BTreeSet<String> = bases
+            .iter()
+            .filter(|(rel, b)| {
+                b.remote_md5.is_some()
+                    && gdocs.contains(&b.item_id)
+                    && !remotes.get(*rel).is_some_and(|r| r.id == b.item_id)
+            })
+            .map(|(rel, _)| rel.clone())
+            .collect();
         let root = (String::new(), self.pair.remote_id.0.clone());
         let dirs = remotes
             .iter()
@@ -642,6 +765,7 @@ impl FolderSync {
             gone: None,
             again: false,
             trashed: 0,
+            stale_docs,
         })
     }
 
@@ -675,7 +799,12 @@ impl FolderSync {
             if let Some(screen) = &self.rename_screen {
                 screen(last(&base.rel_path), last(rel));
             }
-            let name = to_remote(last(rel));
+            // Um Documento Google convertido perde a extensão local ao voltar para o nome do
+            // Drive; os demais arquivos sobem com o nome completo.
+            let name = match self.converted_target(item) {
+                Some(target) => to_remote(without_extension(last(rel), target.extension)),
+                None => to_remote(last(rel)),
+            };
             let old_parent = item.parent.as_ref().map(|p| p.0.as_str());
             let other_folder = old_parent != Some(new_parent);
             let renamed = self
@@ -689,9 +818,14 @@ impl FolderSync {
                 .await;
             match renamed {
                 Ok(r) => {
+                    let remote_md5 = base.remote_md5.as_ref().map(|_| remote_rev_file(&r));
                     self.remember(r)?;
                     self.store
                         .rename_synced(self.pair.id, &base.rel_path, rel)?;
+                    if let Some(rev) = remote_md5 {
+                        self.store
+                            .set_synced_remote_md5(self.pair.id, rel, Some(&rev))?;
+                    }
                     moved = true;
                 }
                 // Sem o renomear, a passada envia o novo e manda o antigo para a lixeira.
@@ -716,6 +850,16 @@ impl FolderSync {
             let Some(&to) = remote_paths.get(&base.item_id) else {
                 continue;
             };
+            let Some(item_to) = v.remotes.get(to) else {
+                continue;
+            };
+            // Trocar o formato da conversão também muda a extensão de todos os Documentos
+            // Google: não é um renomear, e a cópia antiga é limpa pelo caminho normal.
+            if let Some(target) = self.converted_target(item_to)
+                && !base.rel_path.ends_with(&format!(".{}", target.extension))
+            {
+                continue;
+            }
             if self.is_excluded(to) {
                 continue;
             }
@@ -743,7 +887,12 @@ impl FolderSync {
             );
             match renamed {
                 Ok(()) => {
+                    let remote_md5 = base.remote_md5.as_ref().map(|_| remote_rev(item_to));
                     self.store.rename_synced(self.pair.id, &base.rel_path, to)?;
+                    if let Some(rev) = remote_md5 {
+                        self.store
+                            .set_synced_remote_md5(self.pair.id, to, Some(&rev))?;
+                    }
                     moved = true;
                 }
                 Err(e) => tracing::warn!(pair = self.pair.id, to, "renomear aqui: {e}"),
@@ -773,7 +922,7 @@ impl FolderSync {
             !l.is_dir
                 && match base {
                     Some(b) => !l.matches(b),
-                    None => remote.is_some_and(|r| r.kind == ItemKind::File),
+                    None => remote.is_some_and(|r| r.kind != ItemKind::Folder),
                 }
         });
         let md5 = match need_md5 {
@@ -781,7 +930,7 @@ impl FolderSync {
             false => None,
         };
         let local_side = local.map_or(Side::Absent, |l| l.side(md5));
-        let remote_side = remote.map_or(Side::Absent, remote_side);
+        let remote_side = remote.map_or(Side::Absent, |r| self.remote_side(r));
         let base_side = base.map(Base::from);
         let action = decide(
             &local_side,
@@ -807,14 +956,24 @@ impl FolderSync {
             Action::Nothing => {}
             Action::UpdateBase => {
                 let (l, r) = (local.expect("lado local"), remote.expect("lado do Drive"));
-                self.put(rel, &r.id.0, l, r.md5)?;
+                let base_md5 = match self.converted_target(&r) {
+                    Some(_) => Some(self.md5(rel).await?),
+                    None => r.md5.clone(),
+                };
+                let remote_md5 = self.base_remote_md5(&r);
+                self.put(rel, &r.id.0, l, base_md5, remote_md5)?;
             }
             Action::ForgetBase => self.forget(v, rel)?,
             Action::Upload => {
                 let existing = remote.as_ref().map(|r| r.id.0.as_str());
-                let (r, sent) = self.upload(v, rel, existing, to_remote(last(rel))).await?;
+                let Uploaded {
+                    file: r,
+                    sent,
+                    base_md5,
+                    remote_md5,
+                } = self.upload(v, rel, existing, to_remote(last(rel))).await?;
                 let mime = r.mime_type.clone();
-                self.put(rel, &r.id, sent, r.md5)?;
+                self.put(rel, &r.id, sent, base_md5, remote_md5)?;
                 self.note_history(
                     rel,
                     last(rel),
@@ -828,21 +987,26 @@ impl FolderSync {
             }
             Action::UploadAsConflict => {
                 let name = self.conflict_name(&to_remote(last(rel)), 0);
-                let (uploaded, sent) = self.upload(v, rel, None, name.clone()).await?;
+                let uploaded = self.upload(v, rel, None, name.clone()).await?;
                 // A versão do Drive fica no caminho. A base guarda o conteúdo que o computador
                 // acabou de subir, não o md5 da versão remota: na próxima edição local os dois
                 // lados voltam a parecer diferentes e a edição sobe como outro conflito, sem
                 // sobrescrever o arquivo original do Drive (o modo backup nunca traz o Drive).
                 let kept = remote.expect("lado do Drive");
-                let mime = uploaded.mime_type.clone();
-                self.put(rel, &kept.id.0, sent, uploaded.md5)?;
+                let mut base_md5 = uploaded.base_md5;
+                if base_md5.is_none() && self.converted_target(&kept).is_some() {
+                    base_md5 = Some(self.md5(rel).await?);
+                }
+                let remote_md5 = self.base_remote_md5(&kept);
+                let mime = uploaded.file.mime_type.clone();
+                self.put(rel, &kept.id.0, uploaded.sent, base_md5, remote_md5)?;
                 self.note_history(
                     rel,
                     &name,
-                    sent.size,
+                    uploaded.sent.size,
                     HISTORY_SYNCED,
                     HISTORY_UPLOADED,
-                    &uploaded.id,
+                    &uploaded.file.id,
                     &mime,
                     false,
                 );
@@ -850,10 +1014,15 @@ impl FolderSync {
             Action::Download => {
                 let r = remote.expect("lado do Drive");
                 match self.download(&path, &r, local).await? {
-                    Some(l) => {
+                    Some((l, local_md5)) => {
                         let mime = item_mime(&r).to_owned();
                         let id = r.id.0.clone();
-                        self.put(rel, &id, l, r.md5)?;
+                        let base_md5 = match self.converted_target(&r) {
+                            Some(_) => Some(local_md5),
+                            None => r.md5.clone(),
+                        };
+                        let remote_md5 = self.base_remote_md5(&r);
+                        self.put(rel, &id, l, base_md5, remote_md5)?;
                         self.note_history(
                             rel,
                             last(rel),
@@ -878,12 +1047,12 @@ impl FolderSync {
                 let id = r.id.clone();
                 v.dirs.insert(rel.into(), id.clone());
                 self.remember(r)?;
-                self.put(rel, &id, local.expect("lado local"), None)?;
+                self.put(rel, &id, local.expect("lado local"), None, None)?;
             }
             Action::CreateLocalDir => {
                 std::fs::create_dir(&path)?;
                 let made = Local::existing(&path)?;
-                self.put(rel, &remote.expect("lado do Drive").id.0, made, None)?;
+                self.put(rel, &remote.expect("lado do Drive").id.0, made, None, None)?;
             }
             Action::TrashRemote => {
                 let item = remote.as_ref().or_else(|| v.links.get(rel));
@@ -944,7 +1113,7 @@ impl FolderSync {
         rel: &str,
         existing: Option<&str>,
         name: String,
-    ) -> Result<(RemoteFile, Local)> {
+    ) -> Result<Uploaded> {
         let path = self.path(rel);
         if self
             .screen
@@ -960,40 +1129,67 @@ impl FolderSync {
             stamp: format!("{}:{}", sent.size, sent.mtime_ns),
         };
         let modified_ms = sent.mtime_ns / 1_000_000;
-        let r = match existing {
-            Some(id) => {
+        // Só o envio por cima de um Documento Google convertido converte de volta para o formato
+        // nativo; um arquivo novo (inclusive cópia de conflito) sobe como binário comum.
+        let target = existing.and_then(|id| {
+            v.remotes
+                .get(rel)
+                .filter(|r| r.id.0 == id)
+                .and_then(|r| self.converted_target(r))
+        });
+        let r = match (existing, target) {
+            (Some(id), Some(target)) => {
+                self.client
+                    .upload_converted(id, &path, target.mime, modified_ms, &session)
+                    .await?
+            }
+            (Some(id), None) => {
                 self.client
                     .upload_update(id, &path, modified_ms, &session)
                     .await?
             }
-            None => {
+            (None, _) => {
                 self.client
                     .upload_new(v.parent_id(rel)?, &name, &path, modified_ms, &session, None)
                     .await?
             }
         };
-        // O servidor devolve o tamanho e o md5 do que guardou; conferir com o arquivo local
-        // evita registrar uma base que não corresponde ao conteúdo enviado.
-        if let Some(size) = r.size
-            && size != sent.size
-        {
-            return Err(io::Error::other(format!(
-                "tamanho enviado não confere: {size} != {}",
-                sent.size
-            ))
-            .into());
-        }
-        if let Some(expected) = r.md5.as_deref() {
-            let got = self.md5(rel).await?;
-            if got != expected.to_ascii_lowercase() {
-                return Err(io::Error::other(format!(
-                    "md5 enviado não confere: {got} != {expected}"
-                ))
-                .into());
+        let remote_md5 = target.map(|_| remote_rev_file(&r));
+        let base_md5 = match target {
+            // A exportação/importação não devolve o md5 do arquivo local: a base guarda o md5
+            // local e a revisão remota separadamente.
+            Some(_) => Some(self.md5(rel).await?),
+            None => {
+                // O servidor devolve o tamanho e o md5 do que guardou; conferir com o arquivo
+                // local evita registrar uma base que não corresponde ao conteúdo enviado.
+                if let Some(size) = r.size
+                    && size != sent.size
+                {
+                    return Err(io::Error::other(format!(
+                        "tamanho enviado não confere: {size} != {}",
+                        sent.size
+                    ))
+                    .into());
+                }
+                if let Some(expected) = r.md5.as_deref() {
+                    let got = self.md5(rel).await?;
+                    if got != expected.to_ascii_lowercase() {
+                        return Err(io::Error::other(format!(
+                            "md5 enviado não confere: {got} != {expected}"
+                        ))
+                        .into());
+                    }
+                }
+                r.md5.clone()
             }
-        }
+        };
         self.remember(r.clone())?;
-        Ok((r, sent))
+        Ok(Uploaded {
+            file: r,
+            sent,
+            base_md5,
+            remote_md5,
+        })
     }
 
     /// Tenta baixar o arquivo inteiro de um vizinho da mesma conta e conferir o MD5 informado
@@ -1004,7 +1200,7 @@ impl FolderSync {
         path: &Path,
         item: &Item,
         expected: Option<Local>,
-    ) -> Result<Option<Local>> {
+    ) -> Result<Option<(Local, String)>> {
         let Some(peer) = self.peer_source.as_ref().and_then(|source| source()) else {
             return Ok(None);
         };
@@ -1016,7 +1212,7 @@ impl FolderSync {
         }
         let name = path.file_name().unwrap_or_default().to_string_lossy();
         let part = path.with_file_name(format!(".{name}{PART_SUFFIX}"));
-        let result: Result<Option<Local>> = async {
+        let result: Result<Option<(Local, String)>> = async {
             match std::fs::remove_file(&part) {
                 Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e.into()),
                 _ => {}
@@ -1061,7 +1257,7 @@ impl FolderSync {
                 return Ok(None);
             }
             std::fs::rename(&part, path)?;
-            Ok(Local::stat(path)?)
+            Ok(Some((Local::existing(path)?, got)))
         }
         .await;
         match result {
@@ -1080,16 +1276,17 @@ impl FolderSync {
     }
 
     /// Baixa `item` para `path` se o computador ainda está como em `expected`; devolve o
-    /// arquivo novo, ou `None` se ele mudou nesse meio-tempo.
+    /// arquivo novo e o md5 do que foi baixado, ou `None` se ele mudou nesse meio-tempo.
     async fn download(
         &self,
         path: &Path,
         item: &Item,
         expected: Option<Local>,
-    ) -> Result<Option<Local>> {
+    ) -> Result<Option<(Local, String)>> {
         if let Some(local) = self.download_from_peer(path, item, expected).await? {
             return Ok(Some(local));
         }
+        let converted = self.converted_target(item);
         let name = path.file_name().unwrap_or_default().to_string_lossy();
         let part = path.with_file_name(format!(".{name}{PART_SUFFIX}"));
         let result = async {
@@ -1107,7 +1304,16 @@ impl FolderSync {
                 .await?;
             let mut received = 0u64;
             let mut hasher = Md5::new();
-            if item.remote_size > 0 {
+            if let Some(target) = converted {
+                // Documento Google: o conteúdo vem da exportação no formato editável, sem
+                // tamanho/md5 no metadado nativo para conferir.
+                let mut body = self.client.export_stream(&item.id.0, target.mime).await?;
+                while let Some(piece) = body.chunk().await? {
+                    received = received.saturating_add(piece.len() as u64);
+                    hasher.update(&piece);
+                    file.write_all(&piece).await?;
+                }
+            } else if item.remote_size > 0 {
                 let mut body = self
                     .client
                     .download_stream(&item.id.0, 0, item.remote_size)
@@ -1119,18 +1325,21 @@ impl FolderSync {
                 }
             }
             file.sync_all().await?;
-            // O Drive informa tamanho e md5 antes do download; conferir os dois antes de trocar
-            // o arquivo evita gravar como "sincronizado" uma resposta truncada ou alterada.
-            if received != item.remote_size {
-                return Err(io::Error::other(format!(
-                    "download truncado: {} de {} bytes",
-                    received, item.remote_size
-                ))
-                .into());
-            }
-            if let Some(expected) = item.md5.as_deref() {
-                let got = gdl_common::hex(&hasher.finalize());
-                if got != expected.to_ascii_lowercase() {
+            let got = gdl_common::hex(&hasher.finalize());
+            if converted.is_none() {
+                // O Drive informa tamanho e md5 antes do download; conferir os dois antes de
+                // trocar o arquivo evita gravar como "sincronizado" uma resposta truncada ou
+                // alterada.
+                if received != item.remote_size {
+                    return Err(io::Error::other(format!(
+                        "download truncado: {} de {} bytes",
+                        received, item.remote_size
+                    ))
+                    .into());
+                }
+                if let Some(expected) = item.md5.as_deref()
+                    && got != expected.to_ascii_lowercase()
+                {
                     return Err(io::Error::other(format!(
                         "md5 do download não confere: {got} != {expected}"
                     ))
@@ -1144,7 +1353,7 @@ impl FolderSync {
                 return Ok(None);
             }
             std::fs::rename(&part, path)?;
-            Ok(Local::stat(path)?)
+            Ok(Some((Local::existing(path)?, got)))
         }
         .await;
         if result.is_err() {
@@ -1202,7 +1411,14 @@ impl FolderSync {
         Ok(())
     }
 
-    fn put(&self, rel: &str, id: &str, l: Local, md5: Option<String>) -> Result<()> {
+    fn put(
+        &self,
+        rel: &str,
+        id: &str,
+        l: Local,
+        md5: Option<String>,
+        remote_md5: Option<String>,
+    ) -> Result<()> {
         let synced = Synced {
             rel_path: rel.into(),
             item_id: ItemId(id.into()),
@@ -1211,6 +1427,7 @@ impl FolderSync {
             mtime_ns: l.mtime_ns,
             inode: l.inode,
             md5,
+            remote_md5,
         };
         self.store.put_synced(self.pair.id, &[synced])?;
         self.emblems_changed([rel.to_owned()]);
@@ -1349,6 +1566,7 @@ impl FolderSync {
                 mtime_ns: 0,
                 inode: 0,
                 md5: Some(LINK_MARK.into()),
+                remote_md5: None,
             };
             self.store.put_synced(self.pair.id, &[base])?;
         }
@@ -1372,6 +1590,8 @@ struct View {
     again: bool,
     /// Quantos itens locais esta passada mandou para a lixeira do sistema.
     trashed: usize,
+    /// Cópias locais de Documentos Google cuja conversão mudou (limpeza sem trava de exclusão).
+    stale_docs: BTreeSet<String>,
 }
 
 impl View {
@@ -1552,23 +1772,61 @@ impl From<&Synced> for Base {
             size: b.size,
             mtime_ns: b.mtime_ns,
             md5: b.md5.clone(),
+            remote_md5: b.remote_md5.clone(),
         }
-    }
-}
-
-fn remote_side(item: &Item) -> Side {
-    match item.kind {
-        ItemKind::Folder => Side::Dir,
-        _ => Side::File {
-            size: item.remote_size,
-            mtime_ns: item.modified_ms * 1_000_000,
-            md5: item.md5.clone(),
-        },
     }
 }
 
 fn last(rel: &str) -> &str {
     rel.rsplit_once('/').map_or(rel, |(_, name)| name)
+}
+
+/// Revisão do Documento Google no Drive (muda a cada edição ou renomear).
+fn remote_rev(item: &Item) -> String {
+    remote_rev_fields(item.version, item.modified_ms)
+}
+
+fn remote_rev_file(file: &RemoteFile) -> String {
+    remote_rev_fields(file.version, file.modified_ms)
+}
+
+fn remote_rev_fields(version: u64, modified_ms: i64) -> String {
+    format!("v{version}-{modified_ms}")
+}
+
+/// `name` sem a extensão `extension` (sem diferenciar maiúsculas), se ela estiver no fim.
+fn without_extension<'a>(name: &'a str, extension: &str) -> &'a str {
+    let suffix = format!(".{extension}");
+    match name.len().checked_sub(suffix.len()) {
+        Some(cut)
+            if name.is_char_boundary(cut) && name[cut..].eq_ignore_ascii_case(suffix.as_str()) =>
+        {
+            &name[..cut]
+        }
+        _ => name,
+    }
+}
+
+/// Nome local de um Documento Google convertido: `nome` sanitizado mais a extensão do formato.
+fn converted_file_name(remote_name: &str, extension: &str) -> String {
+    let local = to_local(remote_name);
+    fit(&local, &format!(".{extension}"))
+}
+
+/// `candidate` se ainda não foi usado na pasta; senão `stem (1).ext`, `stem (2).ext`…
+fn unique_name(candidate: String, used: &mut HashSet<String>) -> String {
+    if used.insert(candidate.clone()) {
+        return candidate;
+    }
+    let (stem, ext) = split_ext(&candidate);
+    let mut n = 1u32;
+    loop {
+        let name = fit(stem, &format!(" ({n}){ext}"));
+        if used.insert(name.clone()) {
+            return name;
+        }
+        n += 1;
+    }
 }
 
 /// O tipo do item para o ícone da tela Historial.
@@ -1785,6 +2043,42 @@ mod tests {
         async fn reconcile(&self) -> Report {
             self.refresh().await;
             let report = self.sync_with(8).reconcile().await.unwrap();
+            assert!(report.failed.is_empty(), "{:?}", report.failed);
+            report
+        }
+
+        /// Como uma pasta do computador de verdade (sem `Links`: Documentos Google só entram
+        /// pela conversão).
+        fn sync_plain_with(&self, tries: u32) -> FolderSync {
+            FolderSync::new(
+                self.store.clone(),
+                client(&self.fake, tries),
+                self.pair.clone(),
+                Trash::new(self.trash_dir.clone()),
+                "conflito".into(),
+            )
+        }
+
+        async fn reconcile_as(&self, conversion: Conversion) -> Report {
+            self.refresh().await;
+            let report = self
+                .sync_with(8)
+                .with_docs_conversion(conversion)
+                .reconcile()
+                .await
+                .unwrap();
+            assert!(report.failed.is_empty(), "{:?}", report.failed);
+            report
+        }
+
+        async fn reconcile_plain_as(&self, conversion: Conversion) -> Report {
+            self.refresh().await;
+            let report = self
+                .sync_plain_with(8)
+                .with_docs_conversion(conversion)
+                .reconcile()
+                .await
+                .unwrap();
             assert!(report.failed.is_empty(), "{:?}", report.failed);
             report
         }
@@ -2841,6 +3135,258 @@ mod tests {
         assert_eq!(
             std::fs::read(w.trash_dir.join("files/Plano.gdoc")).unwrap(),
             b"meu texto"
+        );
+    }
+
+    #[tokio::test]
+    async fn folder_downloads_google_docs_as_office_and_uploads_edits_back() {
+        let w = World::new().await;
+        let doc = w.fake.add_gdoc_with_content(
+            &w.folder,
+            "Plano",
+            "application/vnd.google-apps.document",
+            b"versao 1".to_vec(),
+        );
+        let sheet = w.fake.add_gdoc_with_content(
+            &w.folder,
+            "Planilha",
+            "application/vnd.google-apps.spreadsheet",
+            b"celulas".to_vec(),
+        );
+        let slides = w.fake.add_gdoc_with_content(
+            &w.folder,
+            "Apresentacao",
+            "application/vnd.google-apps.presentation",
+            b"slides".to_vec(),
+        );
+        let form = w
+            .fake
+            .add_gdoc(&w.folder, "Formulario", "application/vnd.google-apps.form");
+
+        w.reconcile_plain_as(Conversion::Office).await;
+
+        assert_eq!(w.read("Plano.docx"), b"versao 1");
+        assert_eq!(w.read("Planilha.xlsx"), b"celulas");
+        assert_eq!(w.read("Apresentacao.pptx"), b"slides");
+        assert!(!w.local.join("Plano.gdoc").exists());
+        assert!(!w.local.join("Formulario.gform").exists());
+        let synced = w.store.synced_of(w.pair.id).unwrap();
+        let base = synced
+            .iter()
+            .find(|s| s.rel_path == "Plano.docx")
+            .expect("base do documento convertido");
+        assert_eq!(base.item_id, ItemId(doc.clone()));
+        let expected_md5 = gdl_common::hex(&Md5::digest(b"versao 1"));
+        assert_eq!(base.md5.as_deref(), Some(expected_md5.as_str()));
+        assert!(base.remote_md5.is_some(), "revisão nativa separada");
+
+        // Uma segunda comparação sem mudanças não baixa nem envia nada.
+        let exports = w.fake.requests("/drive/v3/files/");
+        let uploads = w.fake.requests("/upload/drive/v3/files");
+        assert_eq!(w.reconcile_plain_as(Conversion::Office).await.applied, 0);
+        assert_eq!(w.fake.requests("/drive/v3/files/"), exports);
+        assert_eq!(w.fake.requests("/upload/drive/v3/files"), uploads);
+
+        // Edição local: sobe convertida para o mesmo Documento Google, sem criar binário.
+        w.write("Plano.docx", b"editado");
+        w.reconcile_plain_as(Conversion::Office).await;
+        assert_eq!(w.fake.content(&doc), b"editado");
+        assert_eq!(w.fake.content(&sheet), b"celulas");
+        assert!(w.fake.find_live("Plano.docx").is_empty());
+        assert_eq!(w.read("Plano.docx"), b"editado");
+        let exports = w.fake.requests("/drive/v3/files/");
+        let uploads = w.fake.requests("/upload/drive/v3/files");
+        w.reconcile_plain_as(Conversion::Office).await;
+        assert_eq!(w.fake.requests("/drive/v3/files/"), exports);
+        assert_eq!(w.fake.requests("/upload/drive/v3/files"), uploads);
+
+        // Edição no Drive: desce a exportação nova e não reenvia.
+        w.fake.modify_remote(&doc, b"da nuvem".to_vec());
+        w.reconcile_plain_as(Conversion::Office).await;
+        assert_eq!(w.read("Plano.docx"), b"da nuvem");
+        assert_eq!(w.fake.requests("/upload/drive/v3/files"), uploads);
+
+        // Os três tipos continuam sendo os mesmos itens do Drive (o formulário nem aparece).
+        assert_eq!(w.fake.content(&doc), b"da nuvem");
+        assert_eq!(w.fake.content(&slides), b"slides");
+        assert_eq!(w.fake.meta(&form)["name"], "Formulario");
+    }
+
+    #[tokio::test]
+    async fn mirror_converts_google_docs_and_removes_stale_pointers() {
+        let w = World::mirror().await;
+        let root = w.fake.root_id();
+        let doc = w.fake.add_gdoc_with_content(
+            &root,
+            "Plano",
+            "application/vnd.google-apps.document",
+            b"versao 1".to_vec(),
+        );
+        w.fake
+            .add_gdoc(&root, "Formulario", "application/vnd.google-apps.form");
+
+        // Desligada: ponteiro, como sempre foi.
+        w.reconcile().await;
+        assert!(w.local.join("Plano.gdoc").exists());
+        assert!(w.local.join("Formulario.gform").exists());
+
+        // Ligada: o ponteiro antigo vai para a lixeira, o conteúdo editável desce.
+        w.reconcile_as(Conversion::Office).await;
+        assert!(!w.local.join("Plano.gdoc").exists());
+        assert_eq!(w.read("Plano.docx"), b"versao 1");
+        assert!(w.local.join("Formulario.gform").exists(), "não convertível");
+
+        w.write("Plano.docx", b"editado no espelho");
+        w.reconcile_as(Conversion::Office).await;
+        assert_eq!(w.fake.content(&doc), b"editado no espelho");
+        assert_eq!(
+            w.fake.find_live("Plano.docx"),
+            Vec::<String>::new(),
+            "não cria binário"
+        );
+
+        // Desligar de novo restaura o ponteiro e limpa a cópia limpa para a lixeira.
+        w.reconcile_as(Conversion::Off).await;
+        assert!(w.local.join("Plano.gdoc").exists());
+        assert!(!w.local.join("Plano.docx").exists());
+        assert!(w.trash_dir.join("files/Plano.docx").exists());
+        assert_eq!(w.fake.content(&doc), b"editado no espelho");
+        assert!(w.local.join("Formulario.gform").exists());
+    }
+
+    #[tokio::test]
+    async fn switching_conversion_format_keeps_local_edits_as_binary_copies() {
+        let w = World::new().await;
+        let clean = w.fake.add_gdoc_with_content(
+            &w.folder,
+            "Limpo",
+            "application/vnd.google-apps.document",
+            b"versao 1".to_vec(),
+        );
+        let edited = w.fake.add_gdoc_with_content(
+            &w.folder,
+            "Editado",
+            "application/vnd.google-apps.document",
+            b"original".to_vec(),
+        );
+
+        w.reconcile_plain_as(Conversion::Office).await;
+        w.write("Editado.docx", b"minha edicao");
+        let report = w.reconcile_plain_as(Conversion::OpenDocument).await;
+        // A limpeza das cópias antigas não pede confirmação de exclusão em massa.
+        assert!(report.failed.is_empty());
+        assert_eq!(w.read("Limpo.odt"), b"versao 1");
+        assert_eq!(w.read("Editado.odt"), b"original");
+        assert!(!w.local.join("Limpo.docx").exists());
+        assert!(w.trash_dir.join("files/Limpo.docx").exists());
+        // A edição local continua no computador e sobe como arquivo binário próprio.
+        assert_eq!(w.read("Editado.docx"), b"minha edicao");
+        assert_eq!(w.fake.content(&clean), b"versao 1");
+        assert_eq!(w.fake.content(&edited), b"original");
+        let copy = w.remote("Editado.docx");
+        assert_eq!(w.fake.content(&copy), b"minha edicao");
+
+        // Um segundo passe não repete nada.
+        assert_eq!(
+            w.reconcile_plain_as(Conversion::OpenDocument).await.applied,
+            0
+        );
+    }
+
+    #[tokio::test]
+    async fn renaming_converted_docs_on_either_side_keeps_the_synced_revision() {
+        let w = World::new().await;
+        let doc = w.fake.add_gdoc_with_content(
+            &w.folder,
+            "Plano",
+            "application/vnd.google-apps.document",
+            b"conteudo".to_vec(),
+        );
+        w.reconcile_plain_as(Conversion::Office).await;
+        assert_eq!(w.read("Plano.docx"), b"conteudo");
+
+        // Renomear no computador renomeia o Documento Google sem reexportar nem criar outro.
+        std::fs::rename(w.local.join("Plano.docx"), w.local.join("Outro.docx")).unwrap();
+        w.reconcile_plain_as(Conversion::Office).await;
+        assert_eq!(w.fake.meta(&doc)["name"], "Outro");
+        assert_eq!(w.read("Outro.docx"), b"conteudo");
+        assert_eq!(w.fake.find_live("Outro.docx").len(), 0, "não cria binário");
+        let exports = w.fake.requests("/drive/v3/files/");
+        let report = w.reconcile_plain_as(Conversion::Office).await;
+        assert_eq!(report.applied, 0, "{report:?}");
+        assert_eq!(
+            w.fake.requests("/drive/v3/files/"),
+            exports,
+            "a revisão nova do renomear já é a base"
+        );
+
+        // Renomear no Drive leva o arquivo local junto, também sem baixar de novo.
+        client(&w.fake, 8)
+            .rename_move(&doc, Some("Final"), None, None)
+            .await
+            .unwrap();
+        w.reconcile_plain_as(Conversion::Office).await;
+        assert!(!w.local.join("Outro.docx").exists());
+        assert_eq!(w.read("Final.docx"), b"conteudo");
+        let exports = w.fake.requests("/drive/v3/files/");
+        let report = w.reconcile_plain_as(Conversion::Office).await;
+        assert_eq!(report.applied, 0, "{report:?}");
+        assert_eq!(
+            w.fake.requests("/drive/v3/files/"),
+            exports,
+            "a revisão do renomear remoto já é a base"
+        );
+    }
+
+    #[tokio::test]
+    async fn converted_names_do_not_overwrite_remote_files_with_the_same_name() {
+        let w = World::new().await;
+        w.fake.add_gdoc_with_content(
+            &w.folder,
+            "Plano",
+            "application/vnd.google-apps.document",
+            b"documento".to_vec(),
+        );
+        w.fake
+            .add_file(&w.folder, "Plano.docx", b"binario".to_vec());
+
+        w.reconcile_plain_as(Conversion::Office).await;
+
+        assert_eq!(w.read("Plano.docx"), b"binario");
+        assert_eq!(w.read("Plano (1).docx"), b"documento");
+    }
+
+    #[tokio::test]
+    async fn converted_google_doc_conflict_preserves_local_edit_in_drive() {
+        let w = World::new().await;
+        let doc = w.fake.add_gdoc_with_content(
+            &w.folder,
+            "Plano",
+            "application/vnd.google-apps.document",
+            b"versao 1".to_vec(),
+        );
+        w.reconcile_plain_as(Conversion::Office).await;
+        w.write("Plano.docx", b"edicao local");
+        w.fake.modify_remote(&doc, b"edicao remota".to_vec());
+
+        w.reconcile_plain_as(Conversion::Office).await;
+
+        // A edição local ficou numa cópia com o sufixo de conflito e subiu como binário; o
+        // documento Google ficou com a versão remota e foi baixado de novo no caminho original.
+        assert_eq!(w.fake.content(&doc), b"edicao remota");
+        assert_eq!(w.read("Plano.docx"), b"edicao remota");
+        let conflict = w
+            .local_names()
+            .into_iter()
+            .find(|n| n.starts_with("Plano (conflito") && n.ends_with(".docx"))
+            .expect("cópia de conflito local");
+        assert_eq!(w.read(&conflict), b"edicao local");
+        let created = w.remote(&conflict);
+        assert_eq!(w.fake.content(&created), b"edicao local");
+        assert_eq!(
+            w.fake.meta(&created)["mimeType"],
+            "application/octet-stream",
+            "cópia de conflito é binária, não outro Documento Google"
         );
     }
 }

@@ -266,7 +266,10 @@ impl Daemon {
             pair,
             self.system_trash(),
             self.i18n.tr("conflict-word", &[]),
-        );
+        )
+        .with_docs_conversion(gdl_common::gdocs::Conversion::from_pref(
+            self.prefs().docs_conversion.as_deref(),
+        ));
         let daemon = Arc::downgrade(self);
         tokio::spawn(async move {
             let error = match sync.reconcile().await {

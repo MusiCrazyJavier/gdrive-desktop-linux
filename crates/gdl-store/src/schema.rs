@@ -174,6 +174,11 @@ const MIGRATIONS: &[&str] = &[
     CREATE INDEX IF NOT EXISTS sync_history_category_time
         ON sync_history (category, time_ms DESC, id DESC);
 ",
+    "
+    -- Revisão remota de um Documento Google convertido: o md5 local não identifica a versão
+    -- nativa no Drive (exportada/importada a cada mudança).
+    ALTER TABLE synced ADD COLUMN remote_md5 TEXT;
+",
 ];
 
 /// Aplica as migrações que faltam, cada uma na própria transação.
