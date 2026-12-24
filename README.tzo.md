@@ -135,7 +135,7 @@ Li lista completa xchi'uk detallada oy ta especificación ta [`docs/`](docs/).
 - **Respaldos de carpetas:** li API pública mu ta x-pas li sección «Computadoras» ta Drive. Li respaldos
   ta x-kom ta `Mi unidad/Computadoras/<nombre-de-la-computadora>/`, sok li carpeta de app ta x-mostrar
   «Computadoras» jech ko'ol original.
-- **Carpetas de red (NAS):** mu xu' x-sincronizar; li app ta x-rechazar volúmenes de red xchi'uk FUSE.
+- **Carpetas de red (NAS):** xu' x-sincronizar jech ko'ol carpetas de computadora: ta x-comparar cada 6 hora (sin inotify) sok ta x-usar por defecto Sno'ox x-subir (respaldo); li Réplica e sigue ta x-rechazar volúmenes de red.
 - **«Agregar ta réplica» ta menú de Dolphin:** mu oy, yu'un ta Linux li Réplica e siempre
   de skotol Mi Drive (mu de carpetas la x-escoger).
 - **Atajo global:** ta x-usar solo li portal XDG GlobalShortcuts, buch'u Plasma 6 xchi'uk GNOME 48 oy xa;

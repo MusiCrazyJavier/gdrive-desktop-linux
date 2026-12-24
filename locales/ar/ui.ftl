@@ -437,6 +437,7 @@ folder-config-destination = مجلد Drive
 folder-config-computers = أجهزة الكمبيوتر (نسخ احتياطي)
 folder-config-pick-destination = اختيار مجلد آخر في Drive
 folder-config-destination-none = لم يتم اختيار مجلد
+folder-config-network = مجلد الشبكة (NAS): تتم المقارنة كل 6 ساعات، دون مراقبة التغييرات في الوقت الفعلي.
 folder-config-selected = المجلد المختار: { $path }
 folder-config-use-destination = استخدام هذا المجلد
 folder-config-direction = اتجاه المزامنة

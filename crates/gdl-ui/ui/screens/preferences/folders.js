@@ -41,8 +41,8 @@ function notice({ state, deletes }) {
 }
 
 // O configurador para a conferência do serviço (`CheckLocalFolder`).
-export function configurator({ refusal, size, files, exists }) {
-  return { refusal: refusalOf(refusal), size, files, askMerge: exists };
+export function configurator({ refusal, size, files, exists, network }) {
+  return { refusal: refusalOf(refusal), size, files, askMerge: exists, network: Boolean(network) };
 }
 
 // A chave do texto da recusa vinda de uma conferência do serviço (`null` se a pasta serve).

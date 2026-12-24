@@ -437,6 +437,7 @@ folder-config-destination = Carpeta Drive
 folder-config-computers = Computadoras (respaldo)
 folder-config-pick-destination = Escoje yan carpeta ta Drive
 folder-config-destination-none = Mu'yuk carpeta la x-escoger
+folder-config-network = Carpeta de red (NAS): se compara cada 6 horas, sin vigilancia de cambios en tiempo real.
 folder-config-selected = Carpeta la x-escoger: { $path }
 folder-config-use-destination = X-uso li carpeta li'e
 folder-config-direction = Dirección sventa sincronizar

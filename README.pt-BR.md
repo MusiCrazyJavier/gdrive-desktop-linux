@@ -135,7 +135,7 @@ A lista completa e detalhada está na especificação em [`docs/`](docs/).
 - **Backups de pastas:** a API pública não cria a seção «Computadores» do Drive. Os backups
   ficam em `Meu Drive/Computadores/<nome-do-computador>/`, e a pasta do app mostra
   «Computadores» como no original.
-- **Pastas de rede (NAS):** não podem ser sincronizadas; o app rejeita volumes de rede e FUSE.
+- **Pastas de rede (NAS):** podem ser sincronizadas como as pastas do computador: são comparadas a cada 6 horas (sem inotify) e, por padrão, usam Só enviar (backup); a Réplica continua sem aceitar volumes de rede.
 - **«Adicionar à réplica» no menu do Dolphin:** não existe, porque no Linux a Réplica é sempre
   do Meu Drive completo (não de pastas escolhidas).
 - **Atalho global:** usa só o portal XDG GlobalShortcuts, que o Plasma 6 e o GNOME 48 já implementam;

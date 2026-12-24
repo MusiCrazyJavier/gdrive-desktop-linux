@@ -86,6 +86,9 @@ impl IgnoreRules {
             }
             let matched = if rule.anchored {
                 match_components(&rule.components, parts)
+            } else if rule.components[0].double_star {
+                // `**` sem barra vale para qualquer nome, em qualquer profundidade.
+                parts.last().is_some()
             } else {
                 parts
                     .last()
@@ -363,6 +366,50 @@ mod tests {
         assert!(only.ignored("cache/a", false));
         assert!(only.ignored("cache/a/b", false));
         assert!(!only.ignored("cachex/a", false));
+    }
+
+    #[test]
+    fn double_star_alone_matches_everything_and_directory_only_every_dir() {
+        let all = rules(&["**"]);
+        assert!(all.ignored("a.txt", false));
+        assert!(all.ignored("x/y/a.txt", false));
+        assert!(all.ignored("pasta", true));
+        let dirs = rules(&["**/"]);
+        assert!(dirs.ignored("pasta", true));
+        assert!(dirs.ignored("x/pasta", true));
+        assert!(!dirs.ignored("pasta", false), "arquivo comum não é pasta");
+    }
+
+    /// Teste sintético: padrões e caminhos aleatórios (com sintaxe quebrada de propósito) não
+    /// podem entrar em pânico nem mudar de resposta entre chamadas iguais.
+    #[test]
+    fn random_patterns_and_paths_never_panic() {
+        let mut state = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = move || {
+            state = state
+                .wrapping_mul(6364136223846793005)
+                .wrapping_add(1442695040888963407);
+            (state >> 33) as u32
+        };
+        let pattern_chars: Vec<char> = "ab./*?[]!-\\# &".chars().collect();
+        let path_chars: Vec<char> = "ab./-_ á".chars().collect();
+        for _ in 0..300 {
+            let plen = (next() % 28) as usize;
+            let pattern: String = (0..plen)
+                .map(|_| pattern_chars[(next() as usize) % pattern_chars.len()])
+                .collect();
+            let rules = IgnoreRules::new(std::slice::from_ref(&pattern));
+            for _ in 0..40 {
+                let rlen = (next() % 32) as usize;
+                let rel: String = (0..rlen)
+                    .map(|_| path_chars[(next() as usize) % path_chars.len()])
+                    .collect();
+                let is_dir = next() & 1 == 1;
+                let first = rules.ignored(&rel, is_dir);
+                let second = rules.ignored(&rel, is_dir);
+                assert_eq!(first, second, "padrão {pattern:?}, caminho {rel:?}");
+            }
+        }
     }
 
     #[test]

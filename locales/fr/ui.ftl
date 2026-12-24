@@ -437,6 +437,7 @@ folder-config-destination = Dossier Drive
 folder-config-computers = Ordinateurs (sauvegarde)
 folder-config-pick-destination = Choisir un autre dossier dans Drive
 folder-config-destination-none = Aucun dossier choisi
+folder-config-network = Dossier réseau (NAS) : comparé toutes les 6 heures, sans surveillance des modifications en temps réel.
 folder-config-selected = Dossier choisi : { $path }
 folder-config-use-destination = Utiliser ce dossier
 folder-config-direction = Sens de la synchronisation

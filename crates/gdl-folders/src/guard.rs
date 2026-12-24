@@ -31,10 +31,13 @@ pub struct FolderInfo {
     pub files: u64,
     /// Links e arquivos especiais, que a sincronização não leva.
     pub others: u64,
+    /// Volume de rede/FUSE (NAS): a sincronização compara em intervalos, sem inotify.
+    pub network: bool,
 }
 
 /// Confere `path` contra as pastas já em uso (`taken`: pares, montagens, pasta de dados) e o
-/// tipo de volume (`is_network`, injetável nos testes); devolve tamanho e contagem.
+/// tipo de volume (`is_network`, injetável nos testes); devolve tamanho, contagem e se é uma
+/// pasta de rede (aceita: comparação periódica em vez de inotify).
 pub fn check_folder(
     path: &Path,
     taken: &[PathBuf],
@@ -47,11 +50,10 @@ pub fn check_folder(
     if let Some(refusal) = overlap(&path, taken) {
         return Err(refusal);
     }
-    if is_network(&path) {
-        return Err(Refusal::Network);
-    }
     std::fs::read_dir(&path).map_err(|_| Refusal::Unreadable)?;
-    Ok(measure(&path))
+    let mut info = measure(&path);
+    info.network = is_network(&path);
+    Ok(info)
 }
 
 /// Quantos arquivos comuns há dentro de `path` e quanto somam, e quantos links e arquivos
@@ -165,18 +167,28 @@ mod tests {
             Ok(FolderInfo {
                 size: 4,
                 files: 1,
-                others: 0
+                others: 0,
+                network: false
             })
         );
     }
 
     #[test]
-    fn network_volume_is_refused() {
+    fn network_volume_is_accepted_and_flagged() {
         let tmp = tempfile::tempdir().unwrap();
         let share = folder(tmp.path(), "rede");
+        std::fs::write(share.join("a.txt"), b"1234").unwrap();
         let network = |p: &Path| p.ends_with("rede");
 
-        assert_eq!(check_folder(&share, &[], network), Err(Refusal::Network));
+        assert_eq!(
+            check_folder(&share, &[], network),
+            Ok(FolderInfo {
+                size: 4,
+                files: 1,
+                others: 0,
+                network: true
+            })
+        );
         assert!(!network_fs(tmp.path()), "a pasta temporária é local");
     }
 

@@ -135,7 +135,7 @@ Le lista completa yéetel detallada yaan ich le especificación ich [`docs/`](do
 - **Respaldo'obo' de carpeta'obo':** le API pública ma' ku beetik le sección «Computers» ti' Drive. Le respaldo'obo'
   p'áatalo'ob ich `Mi unidad/Computers/<nombre-de-la-computadora>/`, yéetel le carpeta ti' le app ku ye'esik
   «Computers» bix ich le original.
-- **Carpeta'obo' de red (NAS):** ma' je'el u sincronizar; le app ku rechazar volumen'obo' de red yéetel FUSE.
+- **Carpeta'obo' de red (NAS):** je'el u sincronizar bix carpeta'obo' ti' le computadora'o': ku comparar cada 6 hora (sin inotify) yéetel por defecto Chen u subir (respaldo); le Réplica sigue ku rechazar volumen'obo' de red.
 - **«Ts'áa ti' le réplica» ich le menú ti' Dolphin:** ma' yaan, tumen ich Linux le Réplica siempre leti' tuláakal
   Mi unidad (ma' ti' carpeta'obo' elige'an'obo').
 - **Atajo global:** ku usar chéen le portal XDG GlobalShortcuts, Plasma 6 yéetel GNOME 48 ts'o'ok u implementar;

@@ -133,7 +133,7 @@ The complete and detailed list is in the specification in [`docs/`](docs/).
 - **Folder backups:** the public API doesn't create the "Computers" section of Drive. Backups stay
   in `Mi unidad/Computadoras/<nombre-de-la-computadora>/`, and the app's folder displays "Computers"
   like the original.
-- **Network folders (NAS):** cannot be synced; the app rejects network and FUSE volumes.
+- **Network folders (NAS):** can be synced like computer folders: they are compared every 6 hours (without inotify) and default to Upload only (backup); Mirroring still does not accept network volumes.
 - **"Add to mirror" in Dolphin's menu:** doesn't exist, because on Linux Mirror is always for the
   whole My Drive (not chosen folders).
 - **Global shortcut:** uses only the XDG GlobalShortcuts portal, which Plasma 6 and GNOME 48 already

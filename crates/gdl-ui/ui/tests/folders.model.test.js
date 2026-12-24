@@ -30,12 +30,13 @@ test('o aviso de cada estado; a pasta ativa não tem aviso', () => {
 
 test('o configurador recusa com texto próprio e pergunta de mesclar só quando já existe', () => {
   assert.deepEqual(configurator({ refusal: 'nested', size: 0, files: 0, exists: false }), {
-    refusal: 'folder-refused-nested', size: 0, files: 0, askMerge: false,
+    refusal: 'folder-refused-nested', size: 0, files: 0, askMerge: false, network: false,
   });
   assert.deepEqual(configurator({ refusal: '', size: 2048, files: 3, exists: true }), {
-    refusal: null, size: 2048, files: 3, askMerge: true,
+    refusal: null, size: 2048, files: 3, askMerge: true, network: false,
   });
   assert.equal(configurator({ refusal: '', size: 0, files: 0, exists: false }).askMerge, false);
+  assert.equal(configurator({ refusal: '', size: 0, files: 0, exists: false, network: true }).network, true);
 });
 
 test('motivos de recusa do serviço viram texto conhecido', () => {

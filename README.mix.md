@@ -135,7 +135,7 @@ Lista completa te detallada yó'o nuu especificación nuu [`docs/`](docs/).
 - **Respaldos carpetas:** API pública ndá'a crea sección «Computadoras» Drive. Respaldos
   quedan nuu `Mi unidad/Computadoras/<nombre-de-la-computadora>/`, te carpeta app muestra
   «Computadoras» como nuu original.
-- **Carpetas red (NAS):** ndá'a kuvi sincronizar; app rechaza volúmenes red te FUSE.
+- **Carpetas red (NAS):** kuvi sincronizar como carpetas computadora: se comparan cada 6 hora (sin inotify) te por defecto Solo subir (respaldo); Réplica todavía ndá'a acepta volúmenes red.
 - **«Agregar a réplica» nuu menú Dolphin:** ndá'a yó'o, chi nuu Linux Réplica kúu siempre
   de Mi unidad completo (ndá'a de carpetas elegidas).
 - **Atajo global:** usa solo portal XDG GlobalShortcuts, que Plasma 6 te GNOME 48 ya implementan;
