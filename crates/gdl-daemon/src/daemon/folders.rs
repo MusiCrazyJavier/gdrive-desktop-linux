@@ -1012,7 +1012,10 @@ impl Daemon {
     }
 
     /// "Computadores/<este computador>" no Drive, criando o que faltar.
-    async fn computer_folder(&self, engine: &Arc<Engine>) -> Result<String, ServiceError> {
+    pub(super) async fn computer_folder(
+        &self,
+        engine: &Arc<Engine>,
+    ) -> Result<String, ServiceError> {
         if let Some(id) = self.find_computer_folder(engine).await? {
             return Ok(id);
         }

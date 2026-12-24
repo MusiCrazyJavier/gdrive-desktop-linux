@@ -3872,6 +3872,80 @@ async fn missing_folder_is_announced() {
 /// Pasta excluída apagada por fora some das exclusões; se a pasta sincronizada inteira sumir,
 /// some da lista e das exclusões sozinha, sem tocar no que está no Drive.
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn lan_preferences_create_a_shared_account_key_in_the_computers_folder() {
+    let h = Harness::new().await;
+    h.logged_in().await;
+    h.proxy
+        .set_preferences(&[("LanSharing", "true")])
+        .await
+        .unwrap();
+    let folder = wait_for_computers_folder(&h).await;
+    let key = wait_for_lan_key(&h, &folder).await;
+    let key = gdl_lan::AccountKey::from_base64(&key).unwrap();
+    assert_eq!(key.account_fingerprint(&h.fake.email()).len(), 32);
+
+    // Desligar não apaga a chave guardada; ligar de novo reaproveita.
+    h.proxy
+        .set_preferences(&[("LanSharing", "false")])
+        .await
+        .unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(1500)).await;
+    h.proxy
+        .set_preferences(&[("LanDownload", "true")])
+        .await
+        .unwrap();
+    wait_until("mesma chave depois de religar", || {
+        h.fake
+            .meta(&folder)
+            .get("appProperties")
+            .and_then(|p| p.get("gdl.lan_key"))
+            .and_then(|v| v.as_str())
+            .is_some_and(|v| v == key.to_base64())
+    })
+    .await;
+    h.proxy
+        .set_preferences(&[("LanDownload", "false")])
+        .await
+        .unwrap();
+}
+
+async fn wait_for_computers_folder(h: &Harness) -> String {
+    let mut folder = None;
+    for _ in 0..250 {
+        if let Some(id) = h
+            .fake
+            .find_live(crate::testutil::COMPUTER_NAME)
+            .into_iter()
+            .next()
+        {
+            folder = Some(id);
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    folder.expect("a pasta de apoio deste computador foi criada")
+}
+
+async fn wait_for_lan_key(h: &Harness, folder: &str) -> String {
+    let mut key = None;
+    for _ in 0..250 {
+        if let Some(value) = h
+            .fake
+            .meta(folder)
+            .get("appProperties")
+            .and_then(|p| p.get("gdl.lan_key"))
+            .and_then(|v| v.as_str())
+            .map(str::to_owned)
+        {
+            key = Some(value);
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    key.expect("a chave da rede local foi criada nas appProperties")
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn ignore_rules_preference_is_saved_as_a_list_without_restart() {
     let h = Harness::new().await;
     let rules = r#"["*.tmp","node_modules/","!guardar.tmp"]"#;

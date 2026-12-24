@@ -2027,6 +2027,36 @@ async fn ignore_rules_are_edited_in_one_textarea_and_saved() {
 
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "precisa do scripts/e2e.sh"]
+async fn local_network_preferences_are_saved_in_settings() {
+    let service = service().await;
+    let session = Session::open("preferences:settings").await;
+    session.find(".pref[data-key='LanSharing'] input").await;
+    let pref = async |key: &str| -> Option<bool> {
+        let prefs = service.preferences().await.ok()?;
+        let pref = prefs.into_iter().find(|p| p.key == key)?;
+        Some(pref.value == "true")
+    };
+
+    session.click(".pref[data-key='LanSharing'] input").await;
+    session.click(".pref[data-key='LanDownload'] input").await;
+    session.click(".save").await;
+    session.wait_text(".toast", "Preferências salvas").await;
+    until("preferências da rede local ligadas", async || {
+        (pref("LanSharing").await? && pref("LanDownload").await?).then_some(())
+    })
+    .await;
+
+    session.click(".pref[data-key='LanSharing'] input").await;
+    session.click(".pref[data-key='LanDownload'] input").await;
+    session.click(".save").await;
+    until("preferências da rede local desligadas", async || {
+        (!pref("LanSharing").await? && !pref("LanDownload").await?).then_some(())
+    })
+    .await;
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "precisa do scripts/e2e.sh"]
 async fn language_menu_lists_automatic_and_all_offered_languages() {
     let service = service().await;
     let session = Session::open("preferences:settings").await;

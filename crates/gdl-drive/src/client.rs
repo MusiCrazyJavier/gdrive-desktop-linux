@@ -1,6 +1,7 @@
 //! Cliente da Drive API v3: metadados, download por intervalo, upload multipart ou retomável,
 //! lixeira e mudanças. Toda chamada passa pelo recuo exponencial e renova o token após um 401.
 
+use std::collections::HashMap;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -693,6 +694,43 @@ impl DriveClient {
             "shortcutDetails": { "targetId": target_id },
         }))
         .await
+    }
+
+    /// As propriedades privadas do app (`appProperties`) de um item.
+    pub async fn app_properties(&self, id: &str) -> Result<HashMap<String, String>> {
+        #[derive(Deserialize)]
+        struct Props {
+            #[serde(default, rename = "appProperties")]
+            app_properties: HashMap<String, String>,
+        }
+        let url = self.file_api(id);
+        let props: Props = self
+            .json(|| {
+                self.http
+                    .get(url.clone())
+                    .query(&[("fields", "appProperties")])
+            })
+            .await?;
+        Ok(props.app_properties)
+    }
+
+    /// Junta `props` às `appProperties` do item (como no Drive, as chaves enviadas mudam; as
+    /// outras ficam).
+    pub async fn set_app_properties(&self, id: &str, props: &[(&str, &str)]) -> Result<()> {
+        let map: serde_json::Map<String, Value> = props
+            .iter()
+            .map(|(k, v)| ((*k).into(), Value::String((*v).into())))
+            .collect();
+        let url = self.file_api(id);
+        let _: Value = self
+            .json(|| {
+                self.http
+                    .patch(url.clone())
+                    .query(&[("fields", "id")])
+                    .json(&json!({ "appProperties": map }))
+            })
+            .await?;
+        Ok(())
     }
 
     async fn patch_meta(
@@ -1881,6 +1919,34 @@ mod tests {
         .await
         .unwrap();
         files
+    }
+
+    #[tokio::test]
+    async fn app_properties_are_read_and_merged() {
+        let fake = FakeDrive::start().await;
+        let folder = fake.add_folder(&fake.root_id(), "Pasta");
+        let c = client(&fake);
+
+        assert!(c.app_properties(&folder).await.unwrap().is_empty());
+        c.set_app_properties(&folder, &[("gdl.role", "computers")])
+            .await
+            .unwrap();
+        c.set_app_properties(&folder, &[("gdl.lan_key", "abc")])
+            .await
+            .unwrap();
+        let props = c.app_properties(&folder).await.unwrap();
+        assert_eq!(props.get("gdl.role").map(String::as_str), Some("computers"));
+        assert_eq!(props.get("gdl.lan_key").map(String::as_str), Some("abc"));
+        // O `find_by_app_property` continua achando pela propriedade antiga.
+        assert_eq!(
+            c.find_by_app_property("gdl.role", "computers")
+                .await
+                .unwrap()
+                .iter()
+                .map(|f| f.id.as_str())
+                .collect::<Vec<_>>(),
+            [folder.as_str()]
+        );
     }
 
     #[tokio::test]

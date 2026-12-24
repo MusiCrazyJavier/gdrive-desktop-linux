@@ -20,6 +20,7 @@ gdl-engine.workspace = true
 gdl-folders.workspace = true
 gdl-fs.workspace = true
 gdl-ipc.workspace = true
+gdl-lan.workspace = true
 gdl-store.workspace = true
 regex.workspace = true
 rustix = { workspace = true, features = ["fs", "process", "system"] }

@@ -162,6 +162,7 @@ struct Account {
 mod devices;
 mod diagnostics;
 mod folders;
+mod lan;
 mod lost_found;
 mod mcp;
 mod mirror;
@@ -387,6 +388,8 @@ pub struct Daemon {
     log: OnceLock<crate::logging::LogHandle>,
     /// A versão nova oferecida e o passo da atualização.
     update: Mutex<releases::UpdateState>,
+    /// Cache cooperativa na rede local: chaves por conta e serviços rodando.
+    lan: Mutex<lan::LanState>,
 }
 
 /// Uma linha do arquivo `accounts`.
@@ -470,6 +473,7 @@ impl Daemon {
             login: Mutex::default(),
             log: OnceLock::new(),
             update: Mutex::default(),
+            lan: Mutex::default(),
         }))
     }
 
@@ -506,6 +510,7 @@ impl Daemon {
         self.apply_autostart();
         self.apply_cosmic_actions();
         self.watch_missing_folders();
+        self.watch_lan();
         let daemon = Arc::downgrade(self);
         tokio::spawn(async move {
             while let Some(signal) = actions.next().await {
@@ -925,6 +930,7 @@ impl Daemon {
     /// primeiro uso nem trocar a conta por "sem login".
     pub async fn shutdown(&self) {
         self.resuming.store(true, Ordering::Relaxed);
+        self.stop_lan_services();
         self.stop_all_accounts(SHUTDOWN_LIMIT).await;
     }
 
@@ -1714,6 +1720,7 @@ impl Daemon {
     /// trás, sem mexer na lista guardada (o serviço vai voltar a elas); quem sai de uma conta é
     /// `sign_out`, que atualiza a lista.
     async fn stop_all_accounts(&self, limit: Duration) {
+        self.stop_lan_services();
         let accounts = std::mem::take(&mut *self.accounts.lock().await);
         let old = old_of(&accounts);
         unmount(accounts).await;
@@ -1725,6 +1732,7 @@ impl Daemon {
     /// o cache debaixo deles. Devolve o motor (já parado) e a pasta onde ela estava montada. Quem
     /// chama segura `reopening`: senão, uma reabertura em andamento monta a conta de novo.
     async fn remove_account(&self, email: &str) -> Option<(Arc<Engine>, PathBuf)> {
+        self.stop_lan_account(email);
         let account = {
             let mut accounts = self.accounts.lock().await;
             let index = accounts.iter().position(|a| a.email == email)?;
