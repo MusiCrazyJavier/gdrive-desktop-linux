@@ -136,6 +136,8 @@ preferences! {
     // Caché cooperativa na rede local (PRs seguintes ligam a interface e o motor).
     "LanDownload" => lan_download: bool = false;
     "LanSharing" => lan_sharing: bool = false;
+    // Conversão dos Documentos Google para Microsoft Office ou OpenDocument (ausente: ponteiros).
+    "DocsConversion" => docs_conversion: String;
 }
 
 fn policies_path(paths: &Paths) -> PathBuf {
@@ -307,6 +309,11 @@ impl Layer {
             && !crate::i18n::is_locale(locale)
         {
             return fail("idioma desconhecido");
+        }
+        if let Some(value) = &self.docs_conversion
+            && crate::gdocs::Conversion::from_pref(Some(value)).pref_value() != Some(value.as_str())
+        {
+            return fail("conversão de Documentos Google desconhecida");
         }
         let paths = [&self.content_cache_path, &self.default_mount_point];
         if paths.into_iter().flatten().any(|p| !p.is_absolute()) {
@@ -623,6 +630,33 @@ mod tests {
         let (prefs, _) = load_preferences(&paths).unwrap();
         assert_eq!(prefs.language, None);
         assert!(needs_restart("Language"));
+    }
+
+    #[test]
+    fn docs_conversion_preference_only_accepts_known_formats() {
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = Paths::for_test(tmp.path());
+        let (prefs, _) = load_preferences(&paths).unwrap();
+        assert_eq!(prefs.docs_conversion, None);
+        for value in ["office", "opendocument"] {
+            save_user_preference(&paths, "DocsConversion", toml::Value::String(value.into()))
+                .unwrap();
+            let (prefs, _) = load_preferences(&paths).unwrap();
+            assert_eq!(prefs.docs_conversion.as_deref(), Some(value));
+            assert!(!needs_restart("DocsConversion"), "vale na hora");
+        }
+        for bad in ["", "off", "pdf", "Office"] {
+            let err =
+                save_user_preference(&paths, "DocsConversion", toml::Value::String(bad.into()))
+                    .unwrap_err();
+            assert!(
+                matches!(err, ConfigError::InvalidValue { ref key, .. } if key == "DocsConversion"),
+                "{bad}: {err}"
+            );
+        }
+        set_user_preferences(&paths, &[("DocsConversion".into(), None)]).unwrap();
+        let (prefs, _) = load_preferences(&paths).unwrap();
+        assert_eq!(prefs.docs_conversion, None);
     }
 
     #[test]

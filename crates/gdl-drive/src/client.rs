@@ -582,6 +582,22 @@ impl DriveClient {
         })
     }
 
+    /// Abre a exportação de um Documento Google no formato `mime` (Office/OpenDocument). O
+    /// corpo chega aos pedaços, como no download comum.
+    pub async fn export_stream(&self, id: &str, mime: &str) -> Result<Download> {
+        let url = self.all_drives_api(&format!("files/{id}/export"));
+        let resp = self
+            .call(
+                || self.http.get(url.clone()).query(&[("mimeType", mime)]),
+                |resp| async move { Ok(resp) },
+            )
+            .await?;
+        Ok(Download {
+            resp,
+            bandwidth: self.bandwidth.clone(),
+        })
+    }
+
     /// Cria um item só de metadados (pasta ou atalho).
     async fn create(&self, meta: &Value) -> Result<RemoteFile> {
         self.file(|| {
@@ -913,7 +929,14 @@ impl DriveClient {
             json!({ "name": name, "parents": [parent], "modifiedTime": rfc3339(modified_ms) });
         with_id(&mut meta, id);
         let result = self
-            .upload(Method::POST, self.upload_api("files"), meta, src, session)
+            .upload(
+                Method::POST,
+                self.upload_api("files"),
+                meta,
+                src,
+                None,
+                session,
+            )
             .await;
         self.created(id, result).await
     }
@@ -932,6 +955,29 @@ impl DriveClient {
             self.upload_api(&format!("files/{id}")),
             meta,
             src,
+            None,
+            session,
+        )
+        .await
+    }
+
+    /// Substitui o conteúdo de um Documento Google existente enviando um arquivo no formato
+    /// editável `mime` (Office/OpenDocument): o Drive converte para o tipo nativo do item.
+    pub async fn upload_converted(
+        &self,
+        id: &str,
+        src: &Path,
+        mime: &str,
+        modified_ms: i64,
+        session: &dyn SessionSlot,
+    ) -> Result<RemoteFile> {
+        let meta = json!({ "modifiedTime": rfc3339(modified_ms) });
+        self.upload(
+            Method::PATCH,
+            self.upload_api(&format!("files/{id}")),
+            meta,
+            src,
+            Some(mime),
             session,
         )
         .await
@@ -943,13 +989,15 @@ impl DriveClient {
         url: Url,
         meta: Value,
         src: &Path,
+        content_mime: Option<&str>,
         session: &dyn SessionSlot,
     ) -> Result<RemoteFile> {
         let size = tokio::fs::metadata(src).await?.len();
         if size < RESUMABLE_THRESHOLD {
-            self.upload_multipart(method, url, &meta, src, size).await
+            self.upload_multipart(method, url, &meta, src, size, content_mime)
+                .await
         } else {
-            self.upload_resumable(method, url, &meta, src, size, session)
+            self.upload_resumable(method, url, &meta, src, size, content_mime, session)
                 .await
         }
     }
@@ -961,10 +1009,12 @@ impl DriveClient {
         meta: &Value,
         src: &Path,
         size: u64,
+        content_mime: Option<&str>,
     ) -> Result<RemoteFile> {
         let boundary = format!("gdl{:016x}", rand::random::<u64>());
+        let content_type_part = content_mime.unwrap_or("application/octet-stream");
         let head = format!(
-            "--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n--{boundary}\r\nContent-Type: application/octet-stream\r\n\r\n"
+            "--{boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n{meta}\r\n--{boundary}\r\nContent-Type: {content_type_part}\r\n\r\n"
         );
         let tail = format!("\r\n--{boundary}--\r\n");
         // O conteúdo é lido direto no corpo: uma cópia só.
@@ -990,6 +1040,7 @@ impl DriveClient {
 
     /// Upload retomável: abre a sessão (guardando a URL no `session` antes de mandar bytes), envia
     /// em trechos e, se a conexão cair, consulta quanto chegou e continua dali.
+    #[allow(clippy::too_many_arguments)]
     async fn upload_resumable(
         &self,
         method: Method,
@@ -997,6 +1048,7 @@ impl DriveClient {
         meta: &Value,
         src: &Path,
         size: u64,
+        content_mime: Option<&str>,
         session: &dyn SessionSlot,
     ) -> Result<RemoteFile> {
         // Cópia em memória da sessão desta chamada (`session` pode não guardar nada).
@@ -1017,7 +1069,9 @@ impl DriveClient {
             let session_url = match current {
                 Some(u) => u,
                 None => {
-                    let u = self.open_session(method, url, meta, size).await?;
+                    let u = self
+                        .open_session(method, url, meta, size, content_mime)
+                        .await?;
                     session.store(Some(&u));
                     saved.store(Some(&u));
                     u
@@ -1037,13 +1091,19 @@ impl DriveClient {
         url: &Url,
         meta: &Value,
         size: u64,
+        content_mime: Option<&str>,
     ) -> Result<String> {
         let build = || {
-            self.http
+            let request = self
+                .http
                 .request(method.clone(), url.clone())
                 .query(&[("uploadType", "resumable"), ("fields", FILE_FIELDS)])
-                .header("X-Upload-Content-Length", size)
-                .json(meta)
+                .header("X-Upload-Content-Length", size);
+            match content_mime {
+                Some(mime) => request.header("X-Upload-Content-Type", mime),
+                None => request,
+            }
+            .json(meta)
         };
         let resp = self.send_once(&build).await?;
         resp.headers()
@@ -1326,6 +1386,17 @@ mod tests {
             &NoSession,
             None
         ));
+        spawnable_call!(upload_converted(
+            "x",
+            Path::new("/nada"),
+            "application/vnd.oasis.opendocument.text",
+            0,
+            &NoSession
+        ));
+        spawnable_call!(export_stream(
+            "x",
+            "application/vnd.oasis.opendocument.text"
+        ));
         spawnable_call!(generate_ids(1));
     }
 
@@ -1493,6 +1564,100 @@ mod tests {
         assert!(result.is_err());
         assert_eq!(fake.requests("/thumb"), 1);
         assert_eq!(fake.requests("/photo.png"), 0);
+    }
+
+    #[tokio::test]
+    async fn export_downloads_a_google_doc_in_the_requested_format() {
+        let fake = FakeDrive::start().await;
+        let mime = "application/vnd.oasis.opendocument.text";
+        let doc = fake.add_gdoc_with_content(
+            &fake.root_id(),
+            "Plano",
+            "application/vnd.google-apps.document",
+            b"documento exportado".to_vec(),
+        );
+        let c = client(&fake);
+        let got = c
+            .export_stream(&doc, mime)
+            .await
+            .unwrap()
+            .bytes()
+            .await
+            .unwrap();
+        assert_eq!(got.as_ref(), b"documento exportado");
+        assert_eq!(
+            fake.requests(&format!(
+                "/drive/v3/files/{doc}/export?mimeType=application%2Fvnd.oasis.opendocument.text"
+            )),
+            1
+        );
+        assert_eq!(fake.downloaded_bytes(), "documento exportado".len() as u64);
+
+        let binary = fake.add_file(&fake.root_id(), "foto.jpg", vec![1, 2, 3]);
+        assert!(matches!(
+            c.export_stream(&binary, mime).await.map(|_| ()),
+            Err(DriveError::PermissionDenied)
+        ));
+        let folder = fake.add_folder(&fake.root_id(), "Pasta");
+        assert!(matches!(
+            c.export_stream(&folder, mime).await.map(|_| ()),
+            Err(DriveError::PermissionDenied)
+        ));
+    }
+
+    #[tokio::test]
+    async fn upload_converted_replaces_a_google_doc_and_updates_its_version() {
+        let fake = FakeDrive::start().await;
+        let doc = fake.add_gdoc_with_content(
+            &fake.root_id(),
+            "Plano",
+            "application/vnd.google-apps.document",
+            b"versao 1".to_vec(),
+        );
+        let before = fake.meta(&doc)["version"].clone();
+        let dir = tempfile::tempdir().unwrap();
+        let (path, data) = temp_file(&dir, "Plano.docx", 2000);
+        let mime = "application/vnd.oasis.opendocument.text";
+        let c = client(&fake);
+        let updated = c
+            .upload_converted(&doc, &path, mime, 1_700_000_000_000, &NoSession)
+            .await
+            .unwrap();
+        assert_eq!(updated.id, doc);
+        assert_eq!(updated.mime_type, "application/vnd.google-apps.document");
+        assert_eq!(updated.modified_ms, 1_700_000_000_000);
+        assert_eq!(fake.content(&doc), data);
+        assert_ne!(fake.meta(&doc)["version"], before);
+
+        let exported = c
+            .export_stream(&doc, mime)
+            .await
+            .unwrap()
+            .bytes()
+            .await
+            .unwrap();
+        assert_eq!(exported.as_ref(), data.as_slice());
+        assert_eq!(
+            fake.requests(&format!(
+                "/upload/drive/v3/files/{doc}?uploadType=multipart"
+            )),
+            1
+        );
+
+        // Acima de 8 MiB o envio conversor passa pela sessão retomável com o tipo de origem.
+        let (large_path, large_data) = temp_file(&dir, "Grande.docx", 9 * MIB);
+        let updated = c
+            .upload_converted(&doc, &large_path, mime, 1_700_000_000_001, &NoSession)
+            .await
+            .unwrap();
+        assert_eq!(updated.id, doc);
+        assert_eq!(fake.content(&doc), large_data);
+        assert_eq!(
+            fake.requests(&format!(
+                "/upload/drive/v3/files/{doc}?uploadType=resumable"
+            )),
+            1
+        );
     }
 
     #[test]

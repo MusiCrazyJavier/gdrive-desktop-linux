@@ -69,6 +69,9 @@ pub struct Synced {
     pub mtime_ns: i64,
     pub inode: u64,
     pub md5: Option<String>,
+    /// Identidade remota quando difere do md5 local (Documentos Google convertidos); `None`
+    /// para arquivos comuns, cujo md5 é o mesmo dos dois lados.
+    pub remote_md5: Option<String>,
 }
 
 impl Store {
@@ -174,7 +177,7 @@ impl Store {
     pub fn synced_of(&self, pair: i64) -> Result<Vec<Synced>> {
         let conn = self.conn();
         let mut stmt = conn.prepare_cached(
-            "SELECT rel_path, item_id, is_dir, size, mtime_ns, inode, md5 FROM synced \
+            "SELECT rel_path, item_id, is_dir, size, mtime_ns, inode, md5, remote_md5 FROM synced \
              WHERE pair_id = ?1 ORDER BY rel_path",
         )?;
         let rows = stmt.query_map([pair], synced_from_row)?;
@@ -213,8 +216,8 @@ impl Store {
         self.modify(|batch| {
             let mut stmt = batch.conn.prepare_cached(
                 "INSERT OR REPLACE INTO synced \
-                 (pair_id, rel_path, item_id, is_dir, size, mtime_ns, inode, md5) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+                 (pair_id, rel_path, item_id, is_dir, size, mtime_ns, inode, md5, remote_md5) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
             )?;
             for s in synced {
                 stmt.execute(params![
@@ -225,11 +228,27 @@ impl Store {
                     s.size,
                     s.mtime_ns,
                     s.inode,
-                    s.md5
+                    s.md5,
+                    s.remote_md5
                 ])?;
             }
             Ok::<_, StoreError>(())
         })
+    }
+
+    /// Atualiza só a identidade remota de um caminho já sincronizado (renomear/mover um
+    /// Documento Google convertido muda a versão sem mudar o conteúdo local).
+    pub fn set_synced_remote_md5(
+        &self,
+        pair: i64,
+        rel_path: &str,
+        remote_md5: Option<&str>,
+    ) -> Result<()> {
+        self.conn().execute(
+            "UPDATE synced SET remote_md5 = ?3 WHERE pair_id = ?1 AND rel_path = ?2",
+            params![pair, rel_path, remote_md5],
+        )?;
+        Ok(())
     }
 
     /// Esquece o caminho e tudo abaixo dele.
@@ -365,6 +384,7 @@ fn synced_from_row(r: &Row) -> rusqlite::Result<Synced> {
         mtime_ns: r.get(4)?,
         inode: r.get(5)?,
         md5: r.get(6)?,
+        remote_md5: r.get(7)?,
     })
 }
 
@@ -397,6 +417,7 @@ mod tests {
             mtime_ns: 7,
             inode: 11,
             md5: Some("abc".into()),
+            remote_md5: None,
         }
     }
 
