@@ -5,6 +5,17 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.29] - 2026-12-24
+
+### Correções
+
+- **Nomes atualizados no navegador de nuvem**: ao renomear na web um Documento, Planilha,
+  Apresentação ou pasta, clicar em **Atualizar** consulta as mudanças do Drive antes de recarregar
+  a pasta e mostra o nome novo. **Recentes** reconcilia suas entradas com os metadados atuais por
+  ID, deixando de exibir o nome padrão.
+- **Testes**: nova cobertura D-Bus de `CloudRefresh`/`CloudEntries`, unitária JS da reconciliação
+  de recentes e e2e clicando em **Atualizar**.
+
 ## [1.4.28] - 2026-12-24
 
 ### Interface
