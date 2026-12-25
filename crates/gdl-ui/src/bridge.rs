@@ -209,6 +209,8 @@ impl Bridge {
             "folders" => j!(s.folders(a.account(), a.str_or_empty("parent_id"))),
             "cloud_roots" => j!(s.cloud_roots(a.account())),
             "cloud_list" => j!(s.cloud_list(a.account(), a.str_or_empty("folder_id"))),
+            "cloud_refresh" => j!(s.cloud_refresh(a.account(), a.str_or_empty("folder_id"))),
+            "cloud_entries" => j!(s.cloud_entries(a.account(), &a.strs("ids")?)),
             "cloud_create" => {
                 j!(s.cloud_create(a.account(), a.str_or_empty("parent_id"), a.str("kind")?))
             }

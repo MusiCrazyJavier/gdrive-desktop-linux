@@ -204,6 +204,39 @@ impl Daemon {
         })
     }
 
+    /// Consulta as mudanças do Drive antes de listar a pasta: renomear ou criar na web aparece
+    /// sem esperar a próxima consulta periódica.
+    pub async fn cloud_refresh(
+        &self,
+        account: &str,
+        folder_id: &str,
+    ) -> Result<CloudListing, ServiceError> {
+        let engine = self.account_engine(account).await?;
+        engine.refresh().await;
+        self.cloud_list(account, folder_id).await
+    }
+
+    /// Os itens pedidos que ainda estão no banco local, para atualizar nomes dos recentes.
+    pub async fn cloud_entries(
+        &self,
+        account: &str,
+        ids: &[String],
+    ) -> Result<Vec<CloudEntry>, ServiceError> {
+        const MAX_IDS: usize = 64;
+        let engine = self.account_engine(account).await?;
+        let store = engine.store();
+        let mut entries = Vec::new();
+        for id in ids.iter().take(MAX_IDS) {
+            let Some(item) = store.get(&ItemId(id.clone())).map_err(failed)? else {
+                continue;
+            };
+            if !item.trashed {
+                entries.push(entry_from_item(&item));
+            }
+        }
+        Ok(entries)
+    }
+
     pub async fn cloud_create(
         &self,
         account: &str,

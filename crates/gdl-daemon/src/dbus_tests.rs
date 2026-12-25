@@ -4085,6 +4085,83 @@ async fn cloud_browser_lists_navigates_creates_and_trashes() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn cloud_refresh_reads_renamed_items_and_entries_updates_recent() {
+    let h = Harness::new().await;
+    let root = h.fake.root_id();
+    let doc = h.fake.add_gdoc(
+        &root,
+        "Documento sem título",
+        "application/vnd.google-apps.document",
+    );
+    let folder = h.fake.add_folder(&root, "Nova pasta");
+    h.logged_in().await;
+
+    let before = h.proxy.cloud_list("", &root).await.unwrap();
+    assert!(
+        before
+            .entries
+            .iter()
+            .any(|e| e.id == doc && e.name == "Documento sem título"),
+        "{:?}",
+        before.entries
+    );
+
+    h.fake.rename_remote(&doc, "Prueba 01");
+    h.fake.rename_remote(&folder, "Pasta renomeada");
+    // Sem consultar as mudanças, o banco local ainda tem o nome antigo.
+    let stale = h.proxy.cloud_list("", &root).await.unwrap();
+    assert!(
+        stale
+            .entries
+            .iter()
+            .any(|e| e.id == doc && e.name == "Documento sem título"),
+        "{:?}",
+        stale.entries
+    );
+
+    let refreshed = h.proxy.cloud_refresh("", &root).await.unwrap();
+    assert!(
+        refreshed
+            .entries
+            .iter()
+            .any(|e| e.id == doc && e.name == "Prueba 01"),
+        "{:?}",
+        refreshed.entries
+    );
+    assert!(
+        refreshed
+            .entries
+            .iter()
+            .any(|e| e.id == folder && e.name == "Pasta renomeada"),
+        "{:?}",
+        refreshed.entries
+    );
+    assert!(
+        refreshed
+            .entries
+            .iter()
+            .all(|e| e.name != "Documento sem título")
+    );
+
+    let ids = [doc.as_str(), folder.as_str(), "desconhecido"];
+    let entries = h.proxy.cloud_entries("", &ids).await.unwrap();
+    assert_eq!(entries.len(), 2, "{entries:?}");
+    assert!(entries.iter().any(|e| e.id == doc && e.name == "Prueba 01"));
+    assert!(
+        entries
+            .iter()
+            .any(|e| e.id == folder && e.name == "Pasta renomeada" && e.is_dir)
+    );
+
+    h.proxy.cloud_trash("", &folder).await.unwrap();
+    let entries = h.proxy.cloud_entries("", &ids).await.unwrap();
+    assert!(
+        entries.iter().all(|e| e.id != folder),
+        "a lixeira sai dos recentes: {entries:?}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn cloud_browser_opens_and_links_shared_items_and_lists_drives() {
     let h = Harness::new().await;
     let shared_id = h
