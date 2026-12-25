@@ -1,7 +1,8 @@
 // Navegador de nuvem: lista os arquivos e pastas do Drive (Meu Drive, Compartilhados comigo e
 // Drives compartilhados ligados) sem abrir o navegador, navega pelas pastas e cria, abre, copia
 // o vínculo, compartilha ou manda para a lixeira. A lógica de estado fica aqui; o serviço expõe
-// `cloud_roots`, `cloud_list`, `cloud_create`, `cloud_trash`, `cloud_open` e `cloud_link`.
+// `cloud_roots`, `cloud_list`, `cloud_refresh`, `cloud_entries`, `cloud_create`, `cloud_trash`,
+// `cloud_open` e `cloud_link`.
 
 import {
   attempt, confirmDialog, crumbs, el, errorText, icon, menuButton, popupMenu, stylesheet, toast,
@@ -10,6 +11,7 @@ import {
 import { formatDate, formatSize } from '../../format.js';
 import { currentAccount } from '../../state.js';
 import { iconFor } from '../search/model.js';
+import { updateRecentEntries } from './cloud-model.js';
 
 const RECENT_LIMIT = 8;
 const state = {
@@ -39,6 +41,25 @@ function saveRecent() {
     globalThis.localStorage?.setItem(recentKey(state.account), JSON.stringify(state.recent));
   } catch {
     // Sem armazenamento, os recentes valem só para esta janela.
+  }
+}
+
+function mergeRecent(entries) {
+  const next = updateRecentEntries(state.recent, entries);
+  if (next === state.recent) return;
+  state.recent = next;
+  saveRecent();
+}
+
+async function refreshRecentNames() {
+  if (!state.recent.length) return;
+  try {
+    const entries = await ui.ctx.api.call('cloud_entries', {
+      ids: state.recent.map((item) => item.id),
+    });
+    mergeRecent(entries);
+  } catch {
+    // Sem os metadados atuais do serviço, ficam os nomes guardados.
   }
 }
 
@@ -112,7 +133,7 @@ export async function render(ctx) {
   ui.newButton.addEventListener('click', () => popupMenu(ui.newButton, newMenu()));
   ui.actions = el('div', { class: 'cloud-actions' });
   ui.refresh = el('button', {
-    type: 'button', class: 'tonal cloud-refresh', onclick: () => load(state.folderId),
+    type: 'button', class: 'tonal cloud-refresh', onclick: () => load(state.folderId, { refresh: true }),
   }, t('cloud-refresh'));
   ui.crumbs = el('nav', { class: 'crumbs cloud-crumbs', 'aria-label': t('cloud-title') });
   ui.recentList = el('ul', { class: 'list cloud-recent-list' });
@@ -146,16 +167,20 @@ export async function render(ctx) {
   return page;
 }
 
-async function load(folderId) {
+async function load(folderId, { refresh = false } = {}) {
   const { api, t } = ui.ctx;
   try {
-    const listing = await api.call('cloud_list', { folder_id: folderId });
+    const listing = await api.call(refresh ? 'cloud_refresh' : 'cloud_list', {
+      folder_id: folderId,
+    });
     state.listing = listing;
     state.folderId = folderId;
     state.root = listing.root;
     if ([...ui.rootSelect.options].some((option) => option.value === listing.root.id)) {
       ui.rootSelect.value = listing.root.id;
     }
+    mergeRecent(listing.entries ?? []);
+    await refreshRecentNames();
     drawAll();
     revealHighlight();
   } catch (error) {

@@ -2199,6 +2199,9 @@ async fn cloud_browser_navigates_filters_creates_and_deletes() {
         )
         .await;
     assert_eq!(highlighted, json!(true), "a pasta nova fica destacada");
+    session.click(".cloud-refresh").await;
+    session.wait_text(".cloud-list", "Nova pasta").await;
+    session.wait_text(".cloud-recent", "Nova pasta").await;
 
     session
         .eval(
@@ -2226,6 +2229,10 @@ async fn cloud_browser_navigates_filters_creates_and_deletes() {
         .await;
     session
         .wait_text(".cloud-list", "Documento sem título")
+        .await;
+    session.click(".cloud-refresh").await;
+    session
+        .wait_text(".cloud-recent", "Documento sem título")
         .await;
     until("documento novo aberto no navegador", async || {
         let text = std::fs::read_to_string(&opened_file).unwrap_or_default();

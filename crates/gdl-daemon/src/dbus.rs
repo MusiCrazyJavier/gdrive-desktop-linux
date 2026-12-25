@@ -239,6 +239,22 @@ impl Service {
         self.daemon.cloud_list(account, folder_id).await
     }
 
+    async fn cloud_refresh(
+        &self,
+        account: &str,
+        folder_id: &str,
+    ) -> Result<CloudListing, ServiceError> {
+        self.daemon.cloud_refresh(account, folder_id).await
+    }
+
+    async fn cloud_entries(
+        &self,
+        account: &str,
+        ids: Vec<String>,
+    ) -> Result<Vec<CloudEntry>, ServiceError> {
+        self.daemon.cloud_entries(account, &ids).await
+    }
+
     async fn cloud_create(
         &self,
         account: &str,

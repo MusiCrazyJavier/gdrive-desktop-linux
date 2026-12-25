@@ -236,7 +236,9 @@ carpetas compartidas se abren en la web.
 
 La navegación por **Mi unidad** y las unidades compartidas habilitadas sale del banco local de la
 cuenta (funciona también sin conexión para listar y filtrar); crear, eliminar, copiar el vínculo,
-abrir y la lista de **Compartidos conmigo** necesitan conexión con Drive.
+abrir y la lista de **Compartidos conmigo** necesitan conexión con Drive. **Actualizar** consulta
+los cambios de Drive antes de recargar la carpeta: si un Documento, una Hoja de cálculo o una
+Presentación se renombra en la web, la lista y **Recientes** muestran el nombre nuevo.
 
 ## Modo headless (servidor)
 

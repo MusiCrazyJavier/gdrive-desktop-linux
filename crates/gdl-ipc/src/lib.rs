@@ -697,6 +697,10 @@ pub trait Service {
     /// Os filhos da pasta `folder_id` (vazio: a raiz do Meu Drive; `__shared`: Compartilhados
     /// comigo) e o caminho até ela.
     fn cloud_list(&self, account: &str, folder_id: &str) -> Result<CloudListing, ServiceError>;
+    /// Consulta as mudanças do Drive e devolve a mesma listagem de `cloud_list`.
+    fn cloud_refresh(&self, account: &str, folder_id: &str) -> Result<CloudListing, ServiceError>;
+    /// Os itens `ids` que ainda estão no banco local da conta.
+    fn cloud_entries(&self, account: &str, ids: &[&str]) -> Result<Vec<CloudEntry>, ServiceError>;
     /// Cria em `parent_id` uma pasta (`folder`) ou Documento/Planilha/Apresentação Google
     /// (`document`, `spreadsheet`, `presentation`).
     fn cloud_create(

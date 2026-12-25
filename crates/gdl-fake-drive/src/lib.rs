@@ -256,6 +256,13 @@ impl FakeDrive {
         state.record_change(id);
     }
 
+    /// Simula outra pessoa renomeando o item (por exemplo, pelo Google Docs).
+    pub fn rename_remote(&self, id: &str, name: &str) {
+        let mut state = self.shared.state();
+        state.file_mut(id).name = name.into();
+        state.record_change(id);
+    }
+
     /// Simula outra pessoa movendo o item para outra pasta.
     pub fn move_remote(&self, id: &str, new_parent: &str) {
         let mut state = self.shared.state();
