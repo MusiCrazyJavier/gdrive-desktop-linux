@@ -1,5 +1,16 @@
 # Novedades
 
+## [1.4.29] - 2026-12-24
+
+### Correcciones
+
+- **Nombres actualizados en el navegador de nube**: al renombrar en la web un Documento, Hoja de
+  cálculo, Presentación o carpeta, pulsar **Actualizar** consulta los cambios de Drive antes de
+  recargar la carpeta y muestra el nombre nuevo. **Recientes** reconcilia sus entradas con los
+  metadatos actuales por ID, por lo que deja de mostrar el nombre por defecto.
+- **Pruebas**: nueva cobertura D-Bus de `CloudRefresh`/`CloudEntries`, unitaria JS de la
+  reconciliación de recientes y e2e pulsando **Actualizar**.
+
 ## [1.4.28] - 2026-12-24
 
 ### Interfaz
