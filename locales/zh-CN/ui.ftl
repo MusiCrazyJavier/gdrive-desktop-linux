@@ -419,6 +419,7 @@ pref-excluded-removed = 已从排除的文件夹中移除“{ $name }”
 pref-ignore-rules = 忽略规则
 pref-ignore-rules-text = 类似 .gitignore 的模式，每行一个，使文件和文件夹不参与同步，且不会删除任何一侧的内容。被忽略的项目永远不会被上传、下载或删除。
 pref-ignore-rules-hint = `*` 和 `?` 匹配名称中的字符；`**` 跨越文件夹；末尾的 `/` 表示文件夹；`!` 重新包含；`#` 开始注释。
+pref-ignore-preset = 添加常见生成文件夹
 pref-devices = USB 设备和存储卡
 pref-ask-devices = 连接设备时询问是否备份
 pref-devices-empty = 未连接设备。
@@ -441,11 +442,14 @@ folder-stopped = 文件夹“{ $name }”已不再同步。
 folder-state-stopped-missing = 已停止：找不到该文件夹。
 folder-state-stopped-no-permission = 已停止：没有读取该文件夹的权限。
 folder-state-stopped-moved = 已停止：该文件夹已被移动。
+folder-state-paused = 已暂停：恢复前不会同步。
 folder-state-confirm-deletes = { $count ->
     [one] 等待你确认将 1 个项目移至回收站。
    *[other] 等待你确认将 { $count } 个项目移至回收站。
 }
 folder-confirm-deletes = 移至回收站
+folder-confirm-keep = 保留在云端硬盘
+folder-confirm-pause = 暂停
 folder-config-title = 添加文件夹
 folder-config-account = 账户
 folder-config-summary = { $files ->
@@ -466,6 +470,14 @@ direction-two-way = 双向
 direction-upload-only = 仅上传（备份）
 direction-download-only = 仅下载
 folder-direction-changed = “{ $name }”：方向已更改为 { $direction }
+folder-delete-policy = 在计算机上删除时
+delete-policy-trash = 移至云端硬盘回收站
+delete-policy-keep = 保留在云端硬盘
+folder-delete-policy-changed = “{ $name }”：{ $policy }
+folder-pause = 暂停同步
+folder-resume = 恢复同步
+folder-paused = 文件夹“{ $name }”已暂停。
+folder-resumed = 文件夹“{ $name }”已恢复同步。
 folder-config-done = 完成
 folder-added = 文件夹“{ $name }”正在同步。
 folder-refused-missing = 该文件夹不存在。

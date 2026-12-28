@@ -419,6 +419,7 @@ pref-excluded-removed = « { $name } » retiré des dossiers exclus
 pref-ignore-rules = Règles d'exclusion
 pref-ignore-rules-text = Des motifs comme dans .gitignore, un par ligne, pour empêcher la synchronisation de fichiers et dossiers sans rien supprimer d'aucun côté. Les éléments ignorés ne sont jamais envoyés, téléchargés ni supprimés.
 pref-ignore-rules-hint = `*` et `?` correspondent à l'intérieur d'un nom ; `**` traverse les dossiers ; un `/` final s'applique aux dossiers ; `!` réinclut ; `#` commence un commentaire.
+pref-ignore-preset = Ajouter les dossiers générés courants
 pref-devices = Appareils USB et cartes mémoire
 pref-ask-devices = Demander s'il faut sauvegarder les appareils lorsqu'ils sont connectés
 pref-devices-empty = Aucun appareil connecté.
@@ -441,11 +442,14 @@ folder-stopped = Le dossier « { $name } » n'est plus synchronisé.
 folder-state-stopped-missing = Arrêté : le dossier est introuvable.
 folder-state-stopped-no-permission = Arrêté : aucune autorisation pour lire le dossier.
 folder-state-stopped-moved = Arrêté : le dossier a été déplacé.
+folder-state-paused = En pause : ne se synchronise plus jusqu'à la reprise.
 folder-state-confirm-deletes = { $count ->
     [one] En attente de votre confirmation pour déplacer 1 élément dans la corbeille.
    *[other] En attente de votre confirmation pour déplacer { $count } éléments dans la corbeille.
 }
 folder-confirm-deletes = Déplacer dans la corbeille
+folder-confirm-keep = Conserver dans Drive
+folder-confirm-pause = Mettre en pause
 folder-config-title = Ajouter un dossier
 folder-config-account = Compte
 folder-config-summary = { $files ->
@@ -466,6 +470,14 @@ direction-two-way = Dans les deux sens
 direction-upload-only = Téléverser uniquement (sauvegarde)
 direction-download-only = Télécharger uniquement
 folder-direction-changed = « { $name } » : sens modifié en { $direction }
+folder-delete-policy = Lors d'une suppression sur l'ordinateur
+delete-policy-trash = Déplacer vers la corbeille Drive
+delete-policy-keep = Conserver dans Drive
+folder-delete-policy-changed = « { $name } » : { $policy }
+folder-pause = Mettre la synchronisation en pause
+folder-resume = Reprendre la synchronisation
+folder-paused = Le dossier « { $name } » est en pause.
+folder-resumed = Le dossier « { $name } » se synchronise de nouveau.
 folder-config-done = Terminé
 folder-added = Le dossier « { $name } » est en cours de synchronisation.
 folder-refused-missing = Le dossier n'existe pas.

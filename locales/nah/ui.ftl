@@ -419,6 +419,7 @@ pref-excluded-removed = Oticquixti "{ $name }" de carpetas excluidas
 pref-ignore-rules = Reglas para ignorar
 pref-ignore-rules-text = Patrones quen nion .gitignore, cehceh ipan ce línea, para amo mochihua sincronización de in archivos huan carpetas huan amo ticpolohua nion tlein ipan ome lados. In elementos ignorados amo ic mocsubir, mocdescargarzo nion moquixtiz.
 pref-ignore-rules-hint = `*` huan `?` moahcico ipan ce nombre; `**` panohua ipan carpetas; ce `/` ipan tzonteco yeh para carpetas; `!` ocsepa incluir; `#` pehualtia ce comentario.
+pref-ignore-preset = Xictlali carpetas generadas comunes
 pref-devices = Dispositivos USB huan tarjetas de memoria
 pref-ask-devices = Xictlahtlani intla ticchihuaz respaldo de dispositivos ihcuac moconexoroa
 pref-devices-empty = Amo onca dispositivos conectados.
@@ -441,11 +442,14 @@ folder-stopped = In carpeta "{ $name }" amo oc mochihua sincronización.
 folder-state-stopped-missing = Ocauhtoc: amo ohajcic in carpeta.
 folder-state-stopped-no-permission = Ocauhtoc: amo onca permiso para leer in carpeta.
 folder-state-stopped-moved = Ocauhtoc: omovero in carpeta.
+folder-state-paused = Pausada: amo mochihua sincronización hasta xicyancuepa.
 folder-state-confirm-deletes = { $count ->
     [one] Mochiya ma xicconfirmaro movero 1 elemento itech basura.
    *[other] Mochiya ma xicconfirmaro movero { $count } elementos itech basura.
 }
 folder-confirm-deletes = Xicmovero itech basura
+folder-confirm-keep = Xicconservaro itech Drive
+folder-confirm-pause = Xicpausaro
 folder-config-title = Xictlali carpeta
 folder-config-account = Cuenta
 folder-config-summary = { $files ->
@@ -466,6 +470,14 @@ direction-two-way = Nica huan ompa
 direction-upload-only = Solo subir (respaldo)
 direction-download-only = Solo descargar
 folder-direction-changed = "{ $name }": dirección otlacuepalo { $direction }
+folder-delete-policy = Ihcuac ticpolohua itech computadora
+delete-policy-trash = Xicmovero itech basura Drive
+delete-policy-keep = Xicconservaro itech Drive
+folder-delete-policy-changed = "{ $name }": { $policy }
+folder-pause = Xicpausaro sincronización
+folder-resume = Ocsepa xicpehualti sincronización
+folder-paused = In carpeta "{ $name }" pausada.
+folder-resumed = In carpeta "{ $name }" ocsepa mochihua sincronización.
 folder-config-done = Listo
 folder-added = In carpeta "{ $name }" mochihua sincronización.
 folder-refused-missing = In carpeta amo catqui.

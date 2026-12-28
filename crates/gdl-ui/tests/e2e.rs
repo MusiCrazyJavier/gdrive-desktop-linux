@@ -2298,6 +2298,17 @@ async fn folder_direction_is_visible_and_can_be_changed_from_the_row_menu() {
     session.wait_text(".toast", "Só baixar").await;
     session.wait_text(&row, "Só baixar").await;
 
+    session.click(&format!("{row} .row-menu")).await;
+    session.click("[data-action='delete-policy-keep']").await;
+    session.wait_text(&row, "Conservar no Drive").await;
+
+    session.click(&format!("{row} .row-menu")).await;
+    session.click("[data-action='pause-folder']").await;
+    session.wait_text(&row, "Pausada").await;
+    session.click(&format!("{row} .row-menu")).await;
+    session.click("[data-action='resume-folder']").await;
+    session.wait_text(&row, "Só baixar").await;
+
     service.remove_local_folder("", id).await.unwrap();
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -25,7 +25,19 @@ test('o aviso de cada estado; a pasta ativa não tem aviso', () => {
   assert.equal(notice({}), null);
   assert.deepEqual(notice({ state: 'stopped-missing' }), ['folder-state-stopped-missing', {}]);
   assert.deepEqual(notice({ state: 'stopped-no-permission' }), ['folder-state-stopped-no-permission', {}]);
+  assert.deepEqual(notice({ state: 'paused' }), ['folder-state-paused', {}]);
   assert.deepEqual(notice({ state: 'confirm-deletes', deletes: 40 }), ['folder-state-confirm-deletes', { count: 40 }]);
+});
+
+test('a linha mostra a política de eliminação e se está pausada', () => {
+  const [active, paused] = folderRows([
+    folder('/x/A', { delete_policy: 'keep' }),
+    folder('/x/B', { id: 2, state: 'paused' }),
+  ], false);
+  assert.equal(active.deletePolicy, 'keep');
+  assert.equal(active.paused, false);
+  assert.equal(paused.deletePolicy, 'trash');
+  assert.equal(paused.paused, true);
 });
 
 test('o configurador recusa com texto próprio e pergunta de mesclar só quando já existe', () => {

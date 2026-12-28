@@ -410,7 +410,10 @@ pub struct LocalFolder {
     pub path: String,
     /// `two-way`, `upload-only` ou `download-only`.
     pub direction: String,
-    /// `active`; `stopped-missing`, `stopped-no-permission`, `stopped-moved`; ou
+    /// `trash` (padrão: exclusões locais vão para a lixeira do Drive) ou `keep` (conservar no
+    /// Drive).
+    pub delete_policy: String,
+    /// `active`; `paused`; `stopped-missing`, `stopped-no-permission`, `stopped-moved`; ou
     /// `confirm-deletes` (as exclusões em `deletes` esperam `ConfirmFolderDeletes`).
     pub state: String,
     pub deletes: u64,
@@ -784,6 +787,17 @@ pub trait Service {
         id: i64,
         direction: &str,
     ) -> Result<(), ServiceError>;
+    /// Muda a política de eliminação local (`trash` ou `keep`).
+    fn set_folder_delete_policy(
+        &self,
+        account: &str,
+        id: i64,
+        policy: &str,
+    ) -> Result<(), ServiceError>;
+    /// Pausa a pasta até `resume_folder`; os arquivos ficam intactos nos dois lados.
+    fn pause_folder(&self, account: &str, id: i64) -> Result<(), ServiceError>;
+    /// Volta a sincronizar uma pasta pausada.
+    fn resume_folder(&self, account: &str, id: i64) -> Result<(), ServiceError>;
     /// Estado da caché cooperativa na rede local.
     fn lan_status(&self) -> Result<LanStatus, ServiceError>;
     /// Gera uma chave nova para as contas conectadas e reinicia os serviços da rede local.

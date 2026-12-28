@@ -179,6 +179,10 @@ const MIGRATIONS: &[&str] = &[
     -- nativa no Drive (exportada/importada a cada mudança).
     ALTER TABLE synced ADD COLUMN remote_md5 TEXT;
 ",
+    "
+    -- Política de eliminação local de cada par: `trash` (padrão) ou `keep` (conservar no Drive).
+    ALTER TABLE folder_pairs ADD COLUMN delete_policy TEXT NOT NULL DEFAULT 'trash';
+",
 ];
 
 /// Aplica as migrações que faltam, cada uma na própria transação.

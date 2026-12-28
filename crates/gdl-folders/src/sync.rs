@@ -7,7 +7,7 @@ use std::os::unix::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, UNIX_EPOCH};
+use std::time::{Duration, Instant, UNIX_EPOCH};
 
 use gdl_common::gdocs::{Conversion, ConversionTarget};
 use gdl_common::ignore::IgnoreRules;
@@ -18,7 +18,7 @@ use gdl_drive::client::{DriveClient, RemoteFile, SessionSlot};
 use gdl_drive::model::Change;
 use gdl_engine::cache::PeerSource;
 use gdl_engine::errors::ErrorCategory;
-use gdl_store::folders::{Pair, PairKind, PairState, StopReason, Synced};
+use gdl_store::folders::{DeletePolicy, Pair, PairKind, PairState, StopReason, Synced};
 use gdl_store::{
     HISTORY_COMPUTER_TRASH, HISTORY_DELETED, HISTORY_DOWNLOADED, HISTORY_DRIVE_TRASH,
     HISTORY_SYNCED, HISTORY_UPLOADED, HistoryRecord, Item, ItemId, ItemKind, Store,
@@ -110,6 +110,10 @@ struct Uploaded {
 /// quando o item sai do Drive.
 const LINK_MARK: &str = "gdl-link";
 
+/// Tempo que uma exclusão local espera antes de ir à papelera do Drive: se o caminho voltar
+/// nesse intervalo, o conteúdo novo atualiza o mesmo item remoto em vez de apagar e recriar.
+pub const DEFAULT_DELETE_GRACE: Duration = Duration::from_secs(2 * 60);
+
 pub struct FolderSync {
     store: Arc<Store>,
     client: Arc<DriveClient>,
@@ -119,6 +123,10 @@ pub struct FolderSync {
     conflict_word: String,
     /// Quantas exclusões o usuário confirmou: a próxima comparação aplica até esse tanto.
     deletes_confirmed: AtomicU64,
+    /// Quanto esperar antes de mandar uma exclusão local para a lixeira do Drive.
+    delete_grace: Duration,
+    /// Primeiro instante em que cada caminho foi visto ausente localmente, à espera da graça.
+    pending_deletes: Mutex<HashMap<String, Instant>>,
     /// Pede uma comparação ao laço (`run`) agora.
     pub(crate) wake: tokio::sync::Notify,
     /// Muda a cada troca do estado do par (para a interface).
@@ -175,6 +183,8 @@ impl FolderSync {
             trash,
             conflict_word,
             deletes_confirmed: AtomicU64::new(0),
+            delete_grace: DEFAULT_DELETE_GRACE,
+            pending_deletes: Mutex::default(),
             wake: tokio::sync::Notify::new(),
             state_changed: tokio::sync::watch::Sender::new(state),
             trashed: tokio::sync::watch::Sender::new(0),
@@ -194,6 +204,12 @@ impl FolderSync {
             history_changed: tokio::sync::watch::Sender::new(0),
             failures_changed: tokio::sync::watch::Sender::new(0),
         }
+    }
+
+    /// Troca a espera antes de excluir no Drive (os testes encurtam ou desligam).
+    pub fn with_delete_grace(mut self, grace: Duration) -> FolderSync {
+        self.delete_grace = grace;
+        self
     }
 
     /// Troca a conferência de ponto de montagem (os testes não montam discos).
@@ -534,6 +550,9 @@ impl FolderSync {
     /// Compara os dois lados e aplica o que mudou. Com a pasta do computador inacessível, o par
     /// para (`PairState::Stopped`) sem tocar em nada: nunca é tratado como "tudo excluído".
     pub async fn reconcile(&self) -> Result<Report> {
+        if matches!(self.state(), Ok(PairState::Stopped(StopReason::Paused))) {
+            return Ok(Report::default());
+        }
         if let Some(reason) = guard::root_problem(&self.pair.local).or(self.unmounted()?) {
             tracing::warn!(pair = self.pair.id, ?reason, "pasta do par inacessível");
             self.set_state(PairState::Stopped(reason))?;
@@ -938,7 +957,62 @@ impl FolderSync {
             base_side.as_ref(),
             self.pair.direction,
         );
-        Ok(v.keep_dirs(rel, action))
+        let action = v.keep_dirs(rel, action);
+        if action == Action::TrashRemote {
+            if self.pair.delete_policy == DeletePolicy::Keep {
+                self.clear_pending_delete(rel);
+                return Ok(Action::Nothing);
+            }
+            if self.hold_delete(rel) {
+                return Ok(Action::Nothing);
+            }
+        } else {
+            self.clear_pending_delete(rel);
+        }
+        Ok(action)
+    }
+
+    /// Segura uma exclusão local durante a janela de graça. Devolve `true` enquanto ela
+    /// ainda espera; uma exclusão já confirmada pelo usuário não espera de novo.
+    fn hold_delete(&self, rel: &str) -> bool {
+        if self.delete_grace.is_zero() {
+            return false;
+        }
+        if self.deletes_confirmed.load(Ordering::Relaxed) > 0
+            || matches!(self.state(), Ok(PairState::ConfirmDeletes(_)))
+        {
+            return false;
+        }
+        let now = Instant::now();
+        let mut pending = self.pending_deletes.lock().unwrap();
+        match pending.get(rel).copied() {
+            None => {
+                pending.insert(rel.to_owned(), now);
+                true
+            }
+            Some(since) => now.saturating_duration_since(since) < self.delete_grace,
+        }
+    }
+
+    fn clear_pending_delete(&self, rel: &str) {
+        self.pending_deletes.lock().unwrap().remove(rel);
+    }
+
+    /// Quanto falta para a próxima exclusão em espera poder ir para a lixeira do Drive.
+    pub(crate) fn pending_delete_wait(&self) -> Option<Duration> {
+        if self.delete_grace.is_zero() {
+            return None;
+        }
+        let now = Instant::now();
+        self.pending_deletes
+            .lock()
+            .unwrap()
+            .values()
+            .filter_map(|since| {
+                let elapsed = now.saturating_duration_since(*since);
+                (elapsed < self.delete_grace).then(|| self.delete_grace - elapsed)
+            })
+            .min()
     }
 
     /// Aplica `action` a um caminho.
@@ -1055,6 +1129,7 @@ impl FolderSync {
                 self.put(rel, &remote.expect("lado do Drive").id.0, made, None, None)?;
             }
             Action::TrashRemote => {
+                self.clear_pending_delete(rel);
                 let item = remote.as_ref().or_else(|| v.links.get(rel));
                 let id = item.expect("lado do Drive").id.0.clone();
                 let (size, mime, is_dir) = item.map_or((0, String::new(), false), |i| {
@@ -2029,6 +2104,7 @@ mod tests {
                 email: "eu@exemplo.com".into(),
                 shortcut_targets: PathBuf::from("/montagem/.shortcut-targets-by-id"),
             })
+            .with_delete_grace(Duration::ZERO)
         }
 
         /// Traz as mudanças do Drive para o banco, como o motor da conta faz.
@@ -2057,6 +2133,7 @@ mod tests {
                 Trash::new(self.trash_dir.clone()),
                 "conflito".into(),
             )
+            .with_delete_grace(Duration::ZERO)
         }
 
         async fn reconcile_as(&self, conversion: Conversion) -> Report {
@@ -2122,6 +2199,7 @@ mod tests {
             every: Duration::from_secs(3600),
             without_watch: Duration::from_secs(3600),
             network: Duration::from_millis(100),
+            delete_grace: Duration::ZERO,
         };
         let running = {
             let (sync, stop) = (sync.clone(), stop.clone());
@@ -2250,6 +2328,151 @@ mod tests {
         assert_eq!(w.fake.meta(&a)["trashed"], true);
         assert_eq!(w.fake.meta(&folder)["trashed"], true);
         assert!(w.store.synced_of(w.pair.id).unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn local_delete_waits_grace_and_recreated_path_updates_same_item() {
+        let w = World::new().await;
+        w.write("app.js", b"v1");
+        w.reconcile().await;
+        let id = w.remote("app.js");
+
+        let sync = w.sync_with(8).with_delete_grace(Duration::from_millis(80));
+        std::fs::remove_file(w.local.join("app.js")).unwrap();
+        let report = sync.reconcile().await.unwrap();
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert_eq!(w.fake.meta(&id)["trashed"], false);
+        assert!(
+            w.store
+                .synced_of(w.pair.id)
+                .unwrap()
+                .iter()
+                .any(|s| s.rel_path == "app.js"),
+            "a base fica à espera da graça"
+        );
+
+        w.write("app.js", b"v2, novo");
+        let report = sync.reconcile().await.unwrap();
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert_eq!(w.remote("app.js"), id, "atualiza o mesmo item do Drive");
+        assert_eq!(w.fake.content(&id), b"v2, novo");
+        assert_eq!(w.fake.meta(&id)["trashed"], false);
+        let base = w.store.synced_of(w.pair.id).unwrap();
+        let entry = base.iter().find(|s| s.rel_path == "app.js").unwrap();
+        assert_eq!(entry.size, b"v2, novo".len() as u64);
+        assert_eq!(
+            sync.reconcile().await.unwrap().applied,
+            0,
+            "o hash novo bate com a base e nada sobe de novo"
+        );
+    }
+
+    #[tokio::test]
+    async fn local_delete_goes_to_drive_trash_after_grace() {
+        let w = World::new().await;
+        w.write("a.txt", b"um");
+        w.reconcile().await;
+        let id = w.remote("a.txt");
+
+        let sync = w.sync_with(8).with_delete_grace(Duration::from_millis(50));
+        std::fs::remove_file(w.local.join("a.txt")).unwrap();
+        sync.reconcile().await.unwrap();
+        assert_eq!(w.fake.meta(&id)["trashed"], false);
+        tokio::time::sleep(Duration::from_millis(70)).await;
+        sync.reconcile().await.unwrap();
+        assert_eq!(w.fake.meta(&id)["trashed"], true);
+    }
+
+    #[tokio::test]
+    async fn grace_timer_trashes_after_deadline_without_other_events() {
+        let w = World::new().await;
+        w.write("timer.txt", b"um");
+        w.reconcile().await;
+        let id = w.remote("timer.txt");
+
+        let sync = Arc::new(w.sync_with(8).with_delete_grace(Duration::from_millis(80)));
+        let (_tx, rx) = tokio::sync::broadcast::channel(16);
+        let stop = tokio_util::sync::CancellationToken::new();
+        let timing = crate::watch::Timing {
+            quiet: Duration::from_millis(10),
+            delete_grace: Duration::from_millis(80),
+            ..Default::default()
+        };
+        let running = tokio::spawn({
+            let (sync, stop) = (sync.clone(), stop.clone());
+            async move { sync.run(rx, timing, stop).await }
+        });
+        tokio::time::sleep(Duration::from_millis(40)).await;
+        std::fs::remove_file(w.local.join("timer.txt")).unwrap();
+        for _ in 0..100 {
+            if w.fake.meta(&id)["trashed"] == true {
+                stop.cancel();
+                running.await.unwrap();
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        stop.cancel();
+        running.await.unwrap();
+        panic!("a exclusão não foi para a lixeira depois da graça");
+    }
+
+    #[tokio::test]
+    async fn keep_policy_never_trashes_remote_on_local_delete() {
+        let mut w = World::new().await;
+        w.write("a.txt", b"um");
+        w.reconcile().await;
+        let id = w.remote("a.txt");
+
+        w.store
+            .set_pair_delete_policy(w.pair.id, DeletePolicy::Keep)
+            .unwrap();
+        w.pair.delete_policy = DeletePolicy::Keep;
+        std::fs::remove_file(w.local.join("a.txt")).unwrap();
+        let report = w.reconcile().await;
+        assert!(report.failed.is_empty(), "{:?}", report.failed);
+        assert_eq!(w.fake.meta(&id)["trashed"], false);
+        assert_eq!(w.fake.content(&id), b"um");
+        assert!(
+            w.store
+                .synced_of(w.pair.id)
+                .unwrap()
+                .iter()
+                .any(|s| s.rel_path == "a.txt"),
+            "a base continua para reconciliar quando o caminho voltar"
+        );
+
+        w.write("a.txt", b"dois");
+        w.reconcile().await;
+        assert_eq!(w.remote("a.txt"), id, "o mesmo item remoto");
+        assert_eq!(w.fake.content(&id), b"dois");
+        assert_eq!(w.fake.meta(&id)["trashed"], false);
+    }
+
+    #[tokio::test]
+    async fn paused_pair_does_not_sync_or_trash() {
+        let w = World::new().await;
+        w.write("a.txt", b"um");
+        w.reconcile().await;
+        let id = w.remote("a.txt");
+
+        w.store
+            .set_pair_state(w.pair.id, PairState::Stopped(StopReason::Paused))
+            .unwrap();
+        let mut paused = w.pair.clone();
+        paused.state = PairState::Stopped(StopReason::Paused);
+        std::fs::remove_file(w.local.join("a.txt")).unwrap();
+        let sync = FolderSync::new(
+            w.store.clone(),
+            client(&w.fake, 8),
+            paused,
+            Trash::new(w.trash_dir.clone()),
+            "conflito".into(),
+        )
+        .with_delete_grace(Duration::ZERO);
+        let report = sync.reconcile().await.unwrap();
+        assert_eq!(report.applied, 0);
+        assert_eq!(w.fake.meta(&id)["trashed"], false);
     }
 
     #[tokio::test]
@@ -2608,6 +2831,30 @@ mod tests {
         assert!(w.fake.find_live("f0.txt").is_empty());
         assert_eq!(state(&w), PairState::Active);
         w.remote("fica.txt");
+    }
+
+    #[tokio::test]
+    async fn confirmed_mass_delete_is_not_delayed_again_by_grace() {
+        let w = World::new().await;
+        for n in 0..25 {
+            w.write(&format!("f{n}.txt"), b"x");
+        }
+        w.reconcile().await;
+        let sync = w.sync_with(8).with_delete_grace(Duration::from_millis(50));
+        for n in 0..25 {
+            std::fs::remove_file(w.local.join(format!("f{n}.txt"))).unwrap();
+        }
+        sync.reconcile().await.unwrap();
+        assert_eq!(w.fake.find_live("f0.txt").len(), 1, "espera a graça");
+        tokio::time::sleep(Duration::from_millis(70)).await;
+        sync.reconcile().await.unwrap();
+        assert_eq!(state(&w), PairState::ConfirmDeletes(25));
+        assert_eq!(w.fake.find_live("f0.txt").len(), 1);
+
+        sync.confirm_deletes().unwrap();
+        sync.reconcile().await.unwrap();
+        assert!(w.fake.find_live("f0.txt").is_empty());
+        assert_eq!(state(&w), PairState::Active);
     }
 
     /// Espera `done` virar verdade (até 10 s).

@@ -27,9 +27,11 @@ export function folderRows(folders, manyAccounts) {
       name: folderName(f.path),
       path: f.path,
       direction: f.direction || 'two-way',
+      deletePolicy: f.delete_policy || 'trash',
       accountLabel: manyAccounts ? f.account : null,
       notice: notice(f),
       needsConfirm: f.state === 'confirm-deletes',
+      paused: f.state === 'paused',
       canRelocate: f.state.startsWith('stopped-'),
     }))
     .sort((a, b) => a.name.localeCompare(b.name) || a.path.localeCompare(b.path));

@@ -80,3 +80,16 @@ export function hotkeyFrom(event) {
   const key = KEYS[event.key] ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key);
   return [...parts, key].join('+');
 }
+
+// Carpetas generadas por herramientas de compilación/IA que no hacen falta respaldar.
+export const IGNORE_PRESET = [
+  'node_modules/', 'dist/', 'build/', 'target/', '.next/', '__pycache__/', '.venv/',
+  'coverage/', '.cache/',
+];
+
+// Junta as regras do preset sem duplicar nem reordenar as que já existem.
+export function withIgnorePreset(rules) {
+  const list = Array.isArray(rules) ? rules : [];
+  const have = new Set(list);
+  return [...list, ...IGNORE_PRESET.filter((rule) => !have.has(rule))];
+}

@@ -419,6 +419,7 @@ pref-excluded-removed = Quitado "{ $name }" de carpetas excluidas
 pref-ignore-rules = Reglas de ignorar
 pref-ignore-rules-text = Patrones como nuu .gitignore, junjun línea, pa ndaa archivos te carpetas fuera sincronización sin borrar nada nuu ningun lado. Elementos ignorados nunca se suben, descargan ni quitan.
 pref-ignore-rules-hint = `*` te `?` coinciden ndani jun nombre; `**` pasa carpetas; jun `/` al final es pa carpetas; `!` incluye otra vez; `#` inicia comentario.
+pref-ignore-preset = Agregar carpetas generadas comunes
 pref-devices = Dispositivos USB te tarjetas memoria
 pref-ask-devices = Preguntar na respaldar dispositivos kua conectan
 pref-devices-empty = Ndá'a yó'o dispositivos conectados.
@@ -441,11 +442,14 @@ folder-stopped = Carpeta "{ $name }" ya ndá'a sincroniza.
 folder-state-stopped-missing = Detenida: ndá'a ni encontrar carpeta.
 folder-state-stopped-no-permission = Detenida: ndá'a yó'o permiso para leer carpeta.
 folder-state-stopped-moved = Detenida: carpeta ni mover.
+folder-state-paused = Pausada: ndá'a sincroniza hasta reanudas.
 folder-state-confirm-deletes = { $count ->
     [one] Esperando confirmar ndo'o para mover 1 elemento nuu papelera.
    *[other] Esperando confirmar ndo'o para mover { $count } elementos nuu papelera.
 }
 folder-confirm-deletes = Mover nuu papelera
+folder-confirm-keep = Conservar nuu Drive
+folder-confirm-pause = Pausar
 folder-config-title = Agregar carpeta
 folder-config-account = Cuenta
 folder-config-summary = { $files ->
@@ -466,6 +470,14 @@ direction-two-way = De ida y vuelta
 direction-upload-only = Solo subir (respaldo)
 direction-download-only = Solo descargar
 folder-direction-changed = "{ $name }": dirección cambiada a { $direction }
+folder-delete-policy = Cuando borras nuu computadora
+delete-policy-trash = Mover nuu papelera Drive
+delete-policy-keep = Conservar nuu Drive
+folder-delete-policy-changed = "{ $name }": { $policy }
+folder-pause = Pausar sincronización
+folder-resume = Reanudar sincronización
+folder-paused = Carpeta "{ $name }" pausada.
+folder-resumed = Carpeta "{ $name }" vuelve sincronizar.
 folder-config-done = Ya kúu
 folder-added = Carpeta "{ $name }" asi sincronizando.
 folder-refused-missing = Carpeta ndá'a yó'o.

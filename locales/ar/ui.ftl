@@ -419,6 +419,7 @@ pref-excluded-removed = تمت إزالة "{ $name }" من المجلدات ال
 pref-ignore-rules = قواعد التجاهل
 pref-ignore-rules-text = أنماط مشابهة لأنماط .gitignore، سطر واحد لكل نمط، لإبقاء الملفات والمجلدات خارج المزامنة دون حذف أي شيء من أي طرف. لا تُرفع العناصر المتجاهلة ولا تُنزَّل ولا تُحذف أبدًا.
 pref-ignore-rules-hint = يطابق `*` و`?` داخل الاسم؛ و`**` يتجاوز المجلدات؛ و`/` في النهاية للمجلدات؛ و`!` يعيد التضمين؛ و`#` يبدأ تعليقًا.
+pref-ignore-preset = إضافة المجلدات المُنشأة الشائعة
 pref-devices = أجهزة USB وبطاقات الذاكرة
 pref-ask-devices = اسأل عما إذا كان يجب نسخ الأجهزة احتياطيًا عند توصيلها
 pref-devices-empty = لا توجد أجهزة موصولة.
@@ -441,11 +442,14 @@ folder-stopped = لم يعد المجلد "{ $name }" متزامنًا.
 folder-state-stopped-missing = متوقف: لم يُعثر على المجلد.
 folder-state-stopped-no-permission = متوقف: لا توجد صلاحية لقراءة المجلد.
 folder-state-stopped-moved = متوقف: تم نقل المجلد.
+folder-state-paused = متوقفة مؤقتًا: لن تتم المزامنة حتى تستأنفها.
 folder-state-confirm-deletes = { $count ->
     [one] في انتظار تأكيدك لنقل عنصر واحد إلى سلة المحذوفات.
    *[other] في انتظار تأكيدك لنقل { $count } عنصرًا إلى سلة المحذوفات.
 }
 folder-confirm-deletes = نقل إلى سلة المحذوفات
+folder-confirm-keep = الاحتفاظ في Drive
+folder-confirm-pause = إيقاف مؤقت
 folder-config-title = إضافة مجلد
 folder-config-account = الحساب
 folder-config-summary = { $files ->
@@ -466,6 +470,14 @@ direction-two-way = في الاتجاهين
 direction-upload-only = الرفع فقط (نسخ احتياطي)
 direction-download-only = التنزيل فقط
 folder-direction-changed = "{ $name }": تم تغيير الاتجاه إلى { $direction }
+folder-delete-policy = عند الحذف من الكمبيوتر
+delete-policy-trash = النقل إلى سلة محذوفات Drive
+delete-policy-keep = الاحتفاظ في Drive
+folder-delete-policy-changed = «{ $name }»: { $policy }
+folder-pause = إيقاف المزامنة مؤقتًا
+folder-resume = استئناف المزامنة
+folder-paused = المجلد «{ $name }» متوقف مؤقتًا.
+folder-resumed = استؤنفت مزامنة المجلد «{ $name }».
 folder-config-done = تم
 folder-added = تتم مزامنة المجلد "{ $name }".
 folder-refused-missing = المجلد غير موجود.
