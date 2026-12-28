@@ -54,6 +54,18 @@ O que já foi feito no Google, com data, para retomar sem refazer. Os passos est
   Google diz que a revisão leva de 4 a 6 semanas, com o primeiro e-mail em 3 a 5 dias. Nada pedido
   ao usuário até agora.
 
+## 2026-11-16
+
+- Verification Center: sem mudança desde 12/11. Marca verificada; acesso aos dados em análise.
+  Página inicial e diretrizes da marca aprovadas (06/11); política de privacidade em análise;
+  funcionalidade, acesso aos dados, escopos mínimos e outros requisitos ainda não começaram.
+  Nenhum pedido do revisor na tela.
+
+## 2026-11-24
+
+- Verification Center: sem mudança desde 12/11. Marca verificada; acesso aos dados em análise,
+  com a política de privacidade em análise e os demais requisitos ainda não iniciados.
+
 ## Próximo passo
 
 - Acompanhar o e-mail `gerasync@googlegroups.com` e Verification Center → View verification
