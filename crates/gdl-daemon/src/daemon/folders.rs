@@ -13,7 +13,7 @@ use gdl_folders::guard::{self, Refusal};
 use gdl_folders::sync::{Failure, FolderSync, Links};
 use gdl_folders::trash::Trash;
 use gdl_ipc::{FolderCheck, LocalFolder, ServiceError};
-use gdl_store::folders::{Direction, Pair, PairKind, PairState, StopReason};
+use gdl_store::folders::{DeletePolicy, Direction, Pair, PairKind, PairState, StopReason};
 use gdl_store::{Inode, Item, ItemId, ItemKind};
 use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
@@ -345,7 +345,9 @@ impl Daemon {
                     PairKind::Mirror => !self.config.headless && self.mirror_refused().is_ok(),
                     PairKind::Device => false,
                 };
-                for pair in pairs.into_iter().filter(|p| allowed(p.kind)) {
+                for pair in pairs.into_iter().filter(|p| {
+                    allowed(p.kind) && p.state != PairState::Stopped(StopReason::Paused)
+                }) {
                     self.start_folder(account, pair);
                 }
             }
@@ -375,6 +377,7 @@ impl Daemon {
         .with_excluded_folders(excluded)
         .with_ignore_rules(prefs.ignore_rules.clone())
         .with_docs_conversion(Conversion::from_pref(prefs.docs_conversion.as_deref()))
+        .with_delete_grace(self.config.folder_timing.delete_grace)
         .with_peer_source(Arc::new(move || peer_engine.peer_source()));
         if kind == PairKind::Mirror {
             sync = sync.with_links(Links {
@@ -501,6 +504,7 @@ impl Daemon {
                     id: pair.id,
                     path: pair.local.display().to_string(),
                     direction: pair.direction.as_str().into(),
+                    delete_policy: pair.delete_policy.as_str().into(),
                     state,
                     deletes,
                 });
@@ -666,6 +670,99 @@ impl Daemon {
             .store()
             .set_pair_direction(id, direction)
             .map_err(failed)?;
+        account
+            .engine
+            .store()
+            .set_pair_state(id, PairState::Active)
+            .map_err(failed)?;
+        self.restart_folder(&account, id).await?;
+        Ok(())
+    }
+
+    /// Muda a política de eliminação local de uma pasta (lixeira do Drive ou conservar).
+    pub async fn set_folder_delete_policy(
+        self: &Arc<Self>,
+        account: &str,
+        id: i64,
+        policy: &str,
+    ) -> Result<(), ServiceError> {
+        self.folders_refused()?;
+        let policy = DeletePolicy::parse(policy)
+            .ok_or_else(|| ServiceError::InvalidArgs("policy".into()))?;
+        let account = self.folder_account(account).await?;
+        let pair = account
+            .engine
+            .store()
+            .pair(id)
+            .map_err(failed)?
+            .ok_or_else(|| ServiceError::NotFound(id.to_string()))?;
+        if pair.kind != PairKind::Folder {
+            return Err(ServiceError::InvalidArgs("id".into()));
+        }
+        if pair.delete_policy == policy {
+            return Ok(());
+        }
+        account.runners.stop(id);
+        account
+            .engine
+            .store()
+            .set_pair_delete_policy(id, policy)
+            .map_err(failed)?;
+        if pair.state == PairState::Stopped(StopReason::Paused) {
+            self.emit_local_folders_changed().await;
+            return Ok(());
+        }
+        account
+            .engine
+            .store()
+            .set_pair_state(id, PairState::Active)
+            .map_err(failed)?;
+        self.restart_folder(&account, id).await?;
+        Ok(())
+    }
+
+    /// Pausa a sincronização de uma pasta; os arquivos ficam nos dois lados.
+    pub async fn pause_folder(&self, account: &str, id: i64) -> Result<(), ServiceError> {
+        let account = self.folder_account(account).await?;
+        let pair = account
+            .engine
+            .store()
+            .pair(id)
+            .map_err(failed)?
+            .ok_or_else(|| ServiceError::NotFound(id.to_string()))?;
+        if pair.kind != PairKind::Folder {
+            return Err(ServiceError::InvalidArgs("id".into()));
+        }
+        account.runners.stop(id);
+        account
+            .engine
+            .store()
+            .set_pair_state(id, PairState::Stopped(StopReason::Paused))
+            .map_err(failed)?;
+        self.emit_local_folders_changed().await;
+        Ok(())
+    }
+
+    /// Volta a sincronizar uma pasta pausada.
+    pub async fn resume_folder(
+        self: &Arc<Self>,
+        account: &str,
+        id: i64,
+    ) -> Result<(), ServiceError> {
+        self.folders_refused()?;
+        let account = self.folder_account(account).await?;
+        let pair = account
+            .engine
+            .store()
+            .pair(id)
+            .map_err(failed)?
+            .ok_or_else(|| ServiceError::NotFound(id.to_string()))?;
+        if pair.kind != PairKind::Folder {
+            return Err(ServiceError::InvalidArgs("id".into()));
+        }
+        if pair.state != PairState::Stopped(StopReason::Paused) {
+            return Ok(());
+        }
         account
             .engine
             .store()
@@ -1208,7 +1305,7 @@ fn pair_state<'a>(pairs: &'a [PairInfo], path: &Path) -> Option<(&'a Arc<Engine>
         return Some((engine, ""));
     }
     let state = match (rel.is_empty(), pair.state) {
-        (true, PairState::Active) => "offline",
+        (true, PairState::Active) | (true, PairState::Stopped(StopReason::Paused)) => "offline",
         (true, _) => "conflict",
         _ if sync.as_ref().is_some_and(|s| s.has_failed(&rel)) => "error",
         _ if engine.store().is_synced(pair.id, &rel).unwrap_or(false) => "offline",
@@ -1243,6 +1340,7 @@ fn state_text(state: &PairState) -> (String, u64) {
         PairState::Stopped(StopReason::Missing) => ("stopped-missing", 0),
         PairState::Stopped(StopReason::NoPermission) => ("stopped-no-permission", 0),
         PairState::Stopped(StopReason::Moved) => ("stopped-moved", 0),
+        PairState::Stopped(StopReason::Paused) => ("paused", 0),
         PairState::ConfirmDeletes(n) => ("confirm-deletes", *n),
     };
     (text.into(), deletes)

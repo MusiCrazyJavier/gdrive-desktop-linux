@@ -350,7 +350,7 @@ pub fn extra_actions(note: &Notification, i18n: &I18n) -> Vec<(&'static str, Str
 /// anterior.
 pub fn for_folder(pair: i64, name: &str, state: &PairState, i18n: &I18n) -> Option<Notification> {
     let (kind_id, count) = match state {
-        PairState::Active => return None,
+        PairState::Active | PairState::Stopped(StopReason::Paused) => return None,
         PairState::Stopped(StopReason::Missing) => ("folder-missing", 0),
         PairState::Stopped(StopReason::NoPermission) => ("folder-no-permission", 0),
         PairState::Stopped(StopReason::Moved) => ("folder-moved", 0),

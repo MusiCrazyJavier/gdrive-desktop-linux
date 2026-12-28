@@ -25,6 +25,8 @@ pub struct Timing {
     pub without_watch: Duration,
     /// Pasta de rede/FUSE (NAS): sem inotify, comparação periódica a cada 6 h por padrão.
     pub network: Duration,
+    /// Espera antes de mandar uma exclusão local para a lixeira do Drive.
+    pub delete_grace: Duration,
 }
 
 impl Default for Timing {
@@ -34,6 +36,7 @@ impl Default for Timing {
             every: Duration::from_secs(3600),
             without_watch: Duration::from_secs(300),
             network: Duration::from_secs(6 * 3600),
+            delete_grace: crate::sync::DEFAULT_DELETE_GRACE,
         }
     }
 }
@@ -105,6 +108,14 @@ impl FolderSync {
                 },
                 () = self.wake.notified() => {
                     due.get_or_insert_with(Instant::now);
+                }
+                () = async {
+                    match self.pending_delete_wait() {
+                        Some(wait) => tokio::time::sleep(wait).await,
+                        None => std::future::pending().await,
+                    }
+                } => {
+                    due = Some(Instant::now());
                 }
                 _ = ticks.tick() => {
                     due.get_or_insert_with(Instant::now);

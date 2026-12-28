@@ -3965,6 +3965,74 @@ async fn docs_conversion_preference_applies_live_to_running_folders() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn folder_delete_policy_and_pause_are_applied() {
+    let h = Harness::new().await;
+    let root = h.fake.root_id();
+    let remote = h.fake.add_folder(&root, "Remota");
+    h.logged_in().await;
+    let local = local_folder(&h, "Protegida");
+    std::fs::write(local.join("code.txt"), b"versao 1").unwrap();
+    let id = h
+        .proxy
+        .add_sync_folder("", local.to_str().unwrap(), &remote, "two-way", false)
+        .await
+        .unwrap();
+    wait_until("arquivo inicial subiu", || {
+        let fake = &h.fake;
+        !fake.find_live("code.txt").is_empty()
+    })
+    .await;
+    let remote_file = h.fake.find_live("code.txt")[0].clone();
+    let folder =
+        |folders: Vec<gdl_ipc::LocalFolder>| folders.into_iter().find(|f| f.id == id).unwrap();
+    let before = folder(h.proxy.local_folders().await.unwrap());
+    assert_eq!(before.delete_policy, "trash");
+    assert_eq!(before.state, "active");
+
+    // Conservar em Drive: apagar localmente não manda para a lixeira e o mesmo ID é atualizado.
+    h.proxy
+        .set_folder_delete_policy("", id, "keep")
+        .await
+        .unwrap();
+    assert_eq!(
+        folder(h.proxy.local_folders().await.unwrap()).delete_policy,
+        "keep"
+    );
+    std::fs::remove_file(local.join("code.txt")).unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert_eq!(h.fake.meta(&remote_file)["trashed"], false);
+    std::fs::write(local.join("code.txt"), b"versao 2").unwrap();
+    wait_until("mesmo item atualizado", || {
+        h.fake.meta(&remote_file)["trashed"] == false && h.fake.content(&remote_file) == b"versao 2"
+    })
+    .await;
+
+    // Pausar impede qualquer envio até reanudar.
+    h.proxy.pause_folder("", id).await.unwrap();
+    assert_eq!(
+        folder(h.proxy.local_folders().await.unwrap()).state,
+        "paused"
+    );
+    std::fs::write(local.join("later.txt"), b"depois").unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    assert!(h.fake.find_live("later.txt").is_empty());
+    h.proxy.resume_folder("", id).await.unwrap();
+    wait_until("arquivo subiu depois de reanudar", || {
+        !h.fake.find_live("later.txt").is_empty()
+    })
+    .await;
+
+    let err = h
+        .proxy
+        .set_folder_delete_policy("", id, "nada")
+        .await
+        .unwrap_err();
+    assert_eq!(err.short_name(), "InvalidArgs");
+    let err = h.proxy.pause_folder("", 9999).await.unwrap_err();
+    assert_eq!(err.short_name(), "NotFound");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn headless_account_syncs_folders_without_mounting() {
     let h = Harness::headless().await;
     let root = h.fake.root_id();

@@ -515,6 +515,7 @@ fn config(
         },
         folder_timing: gdl_folders::watch::Timing {
             quiet: Duration::from_millis(100),
+            delete_grace: Duration::ZERO,
             ..Default::default()
         },
         unmount_limit: Duration::from_secs(2),

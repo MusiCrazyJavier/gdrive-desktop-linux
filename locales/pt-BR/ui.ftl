@@ -419,6 +419,7 @@ pref-excluded-removed = Pasta "{ $name }" removida das exclusões
 pref-ignore-rules = Regras de exclusão
 pref-ignore-rules-text = Padrões como no .gitignore, um por linha, para deixar arquivos e pastas fora da sincronização sem apagar nada de nenhum dos lados. O que é ignorado nunca sobe, desce nem é removido.
 pref-ignore-rules-hint = `*` e `?` valem dentro de um nome; `**` atravessa pastas; `/` no fim é para pastas; `!` volta a incluir; `#` inicia um comentário.
+pref-ignore-preset = Adicionar pastas geradas comuns
 pref-devices = Dispositivos USB e cartões de memória
 pref-ask-devices = Perguntar se quero fazer backup de dispositivos quando forem conectados
 pref-devices-empty = Nenhum dispositivo conectado.
@@ -441,11 +442,14 @@ folder-stopped = A pasta "{ $name }" não é mais sincronizada.
 folder-state-stopped-missing = Parada: a pasta não foi encontrada.
 folder-state-stopped-no-permission = Parada: sem permissão para ler a pasta.
 folder-state-stopped-moved = Parada: a pasta foi movida.
+folder-state-paused = Pausada: não sincroniza até você retomá-la.
 folder-state-confirm-deletes = { $count ->
     [one] Esperando sua confirmação para mover 1 item para a lixeira.
    *[other] Esperando sua confirmação para mover { $count } itens para a lixeira.
 }
 folder-confirm-deletes = Mover para a lixeira
+folder-confirm-keep = Conservar no Drive
+folder-confirm-pause = Pausar
 folder-config-title = Adicionar pasta
 folder-config-account = Conta
 folder-config-summary = { $files ->
@@ -466,6 +470,14 @@ direction-two-way = Nos dois sentidos
 direction-upload-only = Só enviar (backup)
 direction-download-only = Só baixar
 folder-direction-changed = "{ $name }": sentido alterado para { $direction }
+folder-delete-policy = Ao apagar no computador
+delete-policy-trash = Mover para a lixeira do Drive
+delete-policy-keep = Conservar no Drive
+folder-delete-policy-changed = “{ $name }”: { $policy }
+folder-pause = Pausar sincronização
+folder-resume = Retomar sincronização
+folder-paused = A pasta “{ $name }” está pausada.
+folder-resumed = A pasta “{ $name }” voltou a sincronizar.
 folder-config-done = Concluído
 folder-added = A pasta "{ $name }" está sendo sincronizada.
 folder-refused-missing = A pasta não existe.

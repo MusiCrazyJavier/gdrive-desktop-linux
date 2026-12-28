@@ -419,6 +419,7 @@ pref-excluded-removed = La carpeta "{ $name }" se quitó de las exclusiones
 pref-ignore-rules = Reglas de exclusión
 pref-ignore-rules-text = Patrones tipo .gitignore, uno por línea, para dejar archivos y carpetas fuera de la sincronización sin borrar nada de ninguno de los dos lados. Lo ignorado nunca se sube, se descarga ni se elimina.
 pref-ignore-rules-hint = `*` y `?` valen dentro de un nombre; `**` atraviesa carpetas; `/` al final es para carpetas; `!` vuelve a incluir; `#` inicia un comentario.
+pref-ignore-preset = Agregar carpetas generadas comunes
 pref-devices = Dispositivos USB y tarjetas de memoria
 pref-ask-devices = Preguntar si se respaldan los dispositivos al conectarlos
 pref-devices-empty = No hay dispositivos conectados.
@@ -441,11 +442,14 @@ folder-stopped = La carpeta “{ $name }” ya no se sincroniza.
 folder-state-stopped-missing = Detenida: no se encontró la carpeta.
 folder-state-stopped-no-permission = Detenida: sin permiso para leer la carpeta.
 folder-state-stopped-moved = Detenida: la carpeta se movió.
+folder-state-paused = Pausada: no se sincronizará hasta que la reanudes.
 folder-state-confirm-deletes = { $count ->
     [one] Esperando que confirmes mover 1 elemento a la papelera.
    *[other] Esperando que confirmes mover { $count } elementos a la papelera.
 }
 folder-confirm-deletes = Mover a la papelera
+folder-confirm-keep = Conservar en Drive
+folder-confirm-pause = Pausar
 folder-config-title = Agregar carpeta
 folder-config-account = Cuenta
 folder-config-summary = { $files ->
@@ -466,6 +470,14 @@ direction-two-way = En ambos sentidos
 direction-upload-only = Solo subir (respaldo)
 direction-download-only = Solo descargar
 folder-direction-changed = "{ $name }": sentido cambiado a { $direction }
+folder-delete-policy = Al eliminar en la computadora
+delete-policy-trash = Mover a la papelera de Drive
+delete-policy-keep = Conservar en Drive
+folder-delete-policy-changed = “{ $name }”: { $policy }
+folder-pause = Pausar sincronización
+folder-resume = Reanudar sincronización
+folder-paused = La carpeta “{ $name }” está pausada.
+folder-resumed = La carpeta “{ $name }” volvió a sincronizarse.
 folder-config-done = Listo
 folder-added = La carpeta “{ $name }” se está sincronizando.
 folder-refused-missing = La carpeta no existe.

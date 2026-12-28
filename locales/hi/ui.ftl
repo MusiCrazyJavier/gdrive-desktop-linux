@@ -419,6 +419,7 @@ pref-excluded-removed = "{ $name }" को बाहर रखे गए फ़�
 pref-ignore-rules = अनदेखा करने के नियम
 pref-ignore-rules-text = .gitignore जैसे पैटर्न, हर पंक्ति में एक, ताकि फ़ाइलें और फ़ोल्डर किसी भी तरफ़ कुछ भी हटाए बिना सिंक से बाहर रहें। अनदेखे किए गए आइटम कभी अपलोड, डाउनलोड या हटाए नहीं जाते।
 pref-ignore-rules-hint = `*` और `?` नाम के भीतर मेल खाते हैं; `**` फ़ोल्डरों को पार करता है; अंत में `/` फ़ोल्डरों के लिए है; `!` दोबारा शामिल करता है; `#` टिप्पणी शुरू करता है।
+pref-ignore-preset = आम बनी हुई फ़ोल्डरें जोड़ें
 pref-devices = USB डिवाइस और मेमोरी कार्ड
 pref-ask-devices = डिवाइस कनेक्ट होने पर पूछें कि उसका बैकअप लेना है या नहीं
 pref-devices-empty = कोई डिवाइस कनेक्ट नहीं है।
@@ -441,11 +442,14 @@ folder-stopped = फ़ोल्डर "{ $name }" अब सिंक नही
 folder-state-stopped-missing = रुका हुआ: फ़ोल्डर नहीं मिला।
 folder-state-stopped-no-permission = रुका हुआ: फ़ोल्डर पढ़ने की अनुमति नहीं।
 folder-state-stopped-moved = रुका हुआ: फ़ोल्डर स्थानांतरित कर दिया गया था।
+folder-state-paused = रोका गया: फिर से शुरू करने तक सिंक नहीं होगा।
 folder-state-confirm-deletes = { $count ->
     [one] 1 आइटम को ट्रैश में ले जाने की पुष्टि करने का इंतज़ार है।
    *[other] { $count } आइटम को ट्रैश में ले जाने की पुष्टि करने का इंतज़ार है।
 }
 folder-confirm-deletes = ट्रैश में ले जाएँ
+folder-confirm-keep = Drive में रखें
+folder-confirm-pause = रोकें
 folder-config-title = फ़ोल्डर जोड़ें
 folder-config-account = खाता
 folder-config-summary = { $files ->
@@ -466,6 +470,14 @@ direction-two-way = दोनों तरफ़
 direction-upload-only = केवल अपलोड (बैकअप)
 direction-download-only = केवल डाउनलोड
 folder-direction-changed = "{ $name }": दिशा { $direction } में बदली गई
+folder-delete-policy = कंप्यूटर पर हटाने पर
+delete-policy-trash = Drive ट्रैश में ले जाएँ
+delete-policy-keep = Drive में रखें
+folder-delete-policy-changed = “{ $name }”: { $policy }
+folder-pause = सिंक रोकें
+folder-resume = सिंक फिर शुरू करें
+folder-paused = फ़ोल्डर “{ $name }” रुका हुआ है।
+folder-resumed = फ़ोल्डर “{ $name }” फिर से सिंक हो रहा है।
 folder-config-done = हो गया
 folder-added = फ़ोल्डर "{ $name }" सिंक हो रहा है।
 folder-refused-missing = फ़ोल्डर मौजूद नहीं है।

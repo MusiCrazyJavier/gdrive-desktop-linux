@@ -419,6 +419,7 @@ pref-excluded-removed = Quitado "{ $name }" ti' le carpeta'obo' excluida'obo'
 pref-ignore-rules = Regla'obo' ti' ignorar
 pref-ignore-rules-text = Patron'obo' bix ich .gitignore, jump'éel ti' jump'éel ka'atúul línea, yo'olal ma' u sincronizar archivo'obo' yéetel carpeta'obo' huan ma' u eliminartik mix ba'al ti' ka'atúul lado. Le elemento'obo' ignorado'obo' ma' nunca kun u subir, u descargar wala' u eliminar.
 pref-ignore-rules-hint = `*` yéetel `?` ku coincidir ichil jump'éel nombre; `**` ku pasó ichil carpeta'obo'; jump'éel `/` ti' ts'o'ok es yo'olal carpeta'obo'; `!` ku incluir xan; `#` ku ts'áa comentario.
+pref-ignore-preset = Ts'áa carpetas generadas comunes
 pref-devices = Dispositivo'obo' USB yéetel tarjeta'obo' de memoria
 pref-ask-devices = K'áatik wa k'a'an u respaldar le dispositivo'obo' ken u conectar
 pref-devices-empty = Ma' yaan dispositivo'obo' conectado'obo'.
@@ -441,11 +442,14 @@ folder-stopped = Ma' chéen u sincronizar le carpeta "{ $name }".
 folder-state-stopped-missing = P'áata'an: ma' yaalta'ab le carpeta'o'.
 folder-state-stopped-no-permission = P'áata'an: ma' yaan permiso u xookik le carpeta'o'.
 folder-state-stopped-moved = P'áata'an: ts'o'ok u mover le carpeta'o'.
+folder-state-paused = Pausada: ma' tu sincronizar hasta ka resume.
 folder-state-confirm-deletes = { $count ->
     [one] Táan u páahtal a confirmar u mover 1 elemento ti' papelera.
    *[other] Táan u páahtal a confirmar u mover { $count } elemento'obo' ti' papelera.
 }
 folder-confirm-deletes = Mover ti' papelera
+folder-confirm-keep = Conservar ich Drive
+folder-confirm-pause = Pausar
 folder-config-title = Ts'áa carpeta
 folder-config-account = Cuenta
 folder-config-summary = { $files ->
@@ -466,6 +470,14 @@ direction-two-way = Ida yéetel vuelta
 direction-upload-only = Chen u subir (respaldo)
 direction-download-only = Chen u descargar
 folder-direction-changed = "{ $name }": dirección ts'o'ok u k'exel ti' { $direction }
+folder-delete-policy = Ken a eliminar ich computadora
+delete-policy-trash = Mover ti' basura Drive
+delete-policy-keep = Conservar ich Drive
+folder-delete-policy-changed = "{ $name }": { $policy }
+folder-pause = Pausar sincronización
+folder-resume = Resume sincronización
+folder-paused = Le carpeta "{ $name }" pausada.
+folder-resumed = Le carpeta "{ $name }" ts'o'ok u resume sincronización.
 folder-config-done = Ts'o'ok
 folder-added = Táan u sincronizar le carpeta "{ $name }".
 folder-refused-missing = Ma' yaan le carpeta'o'.

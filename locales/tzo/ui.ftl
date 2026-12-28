@@ -419,6 +419,7 @@ pref-excluded-removed = Quitada "{ $name }" de carpetas excluidas
 pref-ignore-rules = Reglas de ignorar
 pref-ignore-rules-text = Patrones jech ko'ol ta .gitignore, jun jun ta jun línea, sventa mu x-sincronizar li archivos sok carpetas huan mu x-ch'ay tlein ta jujun lado. Li elementos ignorados nunca ta x-subir, ta x-bajar ni ta x-quitar.
 pref-ignore-rules-hint = `*` sok `?` ta x-cha'ik ta jun nombre; `**` ta x-pas ta carpetas; jun `/` ta ts'ak e ja' sventa carpetas; `!` ta x-incluir xan; `#` ta x-k'ajlubes comentario.
+pref-ignore-preset = X-ch'ak comunes carpetas generadas
 pref-devices = Dispositivos USB xchi'uk tarjetas de memoria
 pref-ask-devices = Preguntar mi ta x-respaldar dispositivos k'alal ta x-conectar
 pref-devices-empty = Mu'yuk dispositivos conectados.
@@ -441,11 +442,14 @@ folder-stopped = Mu xa ta x-sincronizar li carpeta "{ $name }".
 folder-state-stopped-missing = Parado: mu la x-encontrar li carpeta.
 folder-state-stopped-no-permission = Parado: mu'yuk permiso sventa leer li carpeta.
 folder-state-stopped-moved = Parado: la x-mover li carpeta.
+folder-state-paused = Pausada: mu x-sincronizar k'alal mu x-reanudar.
 folder-state-confirm-deletes = { $count ->
     [one] Ta x-esperar cha confirmar mover 1 elemento ta basura.
    *[other] Ta x-esperar cha confirmar mover { $count } elementos ta basura.
 }
 folder-confirm-deletes = Mover ta basura
+folder-confirm-keep = Conservar ta Drive
+folder-confirm-pause = Pausar
 folder-config-title = Agregar carpeta
 folder-config-account = Cuenta
 folder-config-summary = { $files ->
@@ -466,6 +470,14 @@ direction-two-way = Ida sok vuelta
 direction-upload-only = Sno'ox x-subir (respaldo)
 direction-download-only = Sno'ox x-descargar
 folder-direction-changed = "{ $name }": dirección x-cambiada ta { $direction }
+folder-delete-policy = K'alal ta x-borrar ta computadora
+delete-policy-trash = Mover ta basura Drive
+delete-policy-keep = Conservar ta Drive
+folder-delete-policy-changed = "{ $name }": { $policy }
+folder-pause = Pausar x-sincronizar
+folder-resume = Reanudar x-sincronizar
+folder-paused = Li carpeta "{ $name }" pausada.
+folder-resumed = Li carpeta "{ $name }" la x-reanudar x-sincronizar.
 folder-config-done = Listo
 folder-added = Ta x-sincronizar li carpeta "{ $name }".
 folder-refused-missing = Mu oy li carpeta e.

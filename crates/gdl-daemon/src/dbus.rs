@@ -405,6 +405,25 @@ impl Service {
             .await
     }
 
+    async fn set_folder_delete_policy(
+        &self,
+        account: &str,
+        id: i64,
+        policy: &str,
+    ) -> Result<(), ServiceError> {
+        self.daemon
+            .set_folder_delete_policy(account, id, policy)
+            .await
+    }
+
+    async fn pause_folder(&self, account: &str, id: i64) -> Result<(), ServiceError> {
+        self.daemon.pause_folder(account, id).await
+    }
+
+    async fn resume_folder(&self, account: &str, id: i64) -> Result<(), ServiceError> {
+        self.daemon.resume_folder(account, id).await
+    }
+
     async fn lan_status(&self) -> LanStatus {
         self.daemon.lan_status().await
     }

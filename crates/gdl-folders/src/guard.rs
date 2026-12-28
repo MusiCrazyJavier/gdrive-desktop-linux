@@ -9,7 +9,9 @@ use gdl_store::folders::StopReason;
 /// Acima disso, uma comparação pergunta antes de excluir (de qualquer tamanho de pasta).
 pub const MASS_DELETE: usize = 1000;
 /// A regra da metade só vale a partir deste tanto: apagar 3 de 4 arquivos não é acidente.
-const HALF_RULE_MIN: usize = 20;
+const HALF_RULE_MIN: usize = 10;
+/// Acima disso, apagar mais de um quarto do par também pergunta.
+const QUARTER_RULE_MIN: usize = 50;
 
 /// Por que uma pasta não pode ser sincronizada.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -124,7 +126,9 @@ pub fn root_problem(root: &Path) -> Option<StopReason> {
 
 /// `deletes` exclusões de uma vez num par com `total` caminhos sincronizados pedem confirmação.
 pub fn is_mass_delete(deletes: usize, total: usize) -> bool {
-    deletes > MASS_DELETE || (deletes >= HALF_RULE_MIN && deletes * 2 > total)
+    deletes > MASS_DELETE
+        || (deletes >= HALF_RULE_MIN && deletes * 2 >= total)
+        || (deletes >= QUARTER_RULE_MIN && deletes * 4 > total)
 }
 
 #[cfg(test)]
@@ -198,8 +202,12 @@ mod tests {
             !is_mass_delete(3, 3),
             "pasta pequena esvaziada não pergunta"
         );
+        assert!(!is_mass_delete(9, 9));
+        assert!(is_mass_delete(10, 12), "dez já é metade ou mais");
         assert!(is_mass_delete(20, 30));
         assert!(!is_mass_delete(20, 50));
+        assert!(is_mass_delete(50, 150), "mais de um quarto em pasta grande");
+        assert!(!is_mass_delete(50, 200));
         assert!(is_mass_delete(1001, 1_000_000));
         assert!(!is_mass_delete(1000, 1_000_000));
     }

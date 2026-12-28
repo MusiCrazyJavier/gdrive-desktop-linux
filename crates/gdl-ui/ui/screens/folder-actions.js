@@ -17,16 +17,27 @@ export function folderItems(ctx, folders, manyAccounts) {
 // A linha de `row` (de `folderRows`) como `li.local-folder`.
 export function folderRow({ api, t }, row) {
   const args = { account: row.account, id: row.id };
-  const confirmDeletes = row.needsConfirm
-    ? el('button', { class: 'text', onclick: () => attempt(api.call('confirm_folder_deletes', args)) }, t('folder-confirm-deletes'))
-    : [];
+  const noticeActions = [
+    ...(row.needsConfirm
+      ? [
+          el('button', { class: 'text confirm-deletes', onclick: () => attempt(api.call('confirm_folder_deletes', args)) }, t('folder-confirm-deletes')),
+          el('button', { class: 'text keep-deletes', onclick: () => changeDeletePolicy({ api, t }, row, 'keep') }, t('folder-confirm-keep')),
+          el('button', { class: 'text pause-on-alert', onclick: () => pauseFolder({ api, t }, row) }, t('folder-confirm-pause')),
+        ]
+      : []),
+    ...(row.paused
+      ? [el('button', { class: 'text resume-folder', onclick: () => resumeFolder({ api, t }, row) }, t('folder-resume'))]
+      : []),
+  ];
   return el('li', { class: 'local-folder', 'data-path': row.path },
     el('div', { class: 'field' },
       el('strong', {}, row.name),
       el('span', { class: 'path' }, row.path),
       el('span', { class: 'meta folder-direction' }, t(`direction-${row.direction}`)),
+      row.deletePolicy === 'keep'
+        ? el('span', { class: 'meta folder-delete-policy' }, t('delete-policy-keep')) : [],
       row.accountLabel ? el('span', { class: 'meta' }, row.accountLabel) : [],
-      row.notice ? el('span', { class: 'folder-notice' }, t(...row.notice), confirmDeletes) : []),
+      row.notice ? el('span', { class: 'folder-notice' }, t(...row.notice), noticeActions) : []),
     menuButton(t('row-menu'), () => [
       { id: 'open', label: t('folder-open'), action: () => attempt(api.openLocalFolder(row.account, row.id)) },
       ...(row.canRelocate ? [{ id: 'relocate', label: t('folder-relocate'), action: () => relocate({ api, t }, row) }] : []),
@@ -37,6 +48,16 @@ export function folderRow({ api, t }, row) {
           label: `${t('folder-config-direction')}: ${t(`direction-${direction}`)}`,
           action: () => changeDirection({ api, t }, row, direction),
         })),
+      ...['trash', 'keep']
+        .filter((policy) => policy !== row.deletePolicy)
+        .map((policy) => ({
+          id: `delete-policy-${policy}`,
+          label: `${t('folder-delete-policy')}: ${t(`delete-policy-${policy}`)}`,
+          action: () => changeDeletePolicy({ api, t }, row, policy),
+        })),
+      row.paused
+        ? { id: 'resume-folder', label: t('folder-resume'), action: () => resumeFolder({ api, t }, row) }
+        : { id: 'pause-folder', label: t('folder-pause'), action: () => pauseFolder({ api, t }, row) },
       { id: 'stop', label: t('folder-stop'), action: () => stopFolder({ api, t }, row) },
     ]));
 }
@@ -64,6 +85,27 @@ function changeDirection({ api, t }, row, direction) {
       name: row.name,
       direction: t(`direction-${direction}`),
     })))
+    .catch(refusalToast(t));
+}
+
+function changeDeletePolicy({ api, t }, row, policy) {
+  api.call('set_folder_delete_policy', { account: row.account, id: row.id, policy })
+    .then(() => toast(t('folder-delete-policy-changed', {
+      name: row.name,
+      policy: t(`delete-policy-${policy}`),
+    })))
+    .catch(refusalToast(t));
+}
+
+function pauseFolder({ api, t }, row) {
+  api.call('pause_folder', { account: row.account, id: row.id })
+    .then(() => toast(t('folder-paused', { name: row.name })))
+    .catch(refusalToast(t));
+}
+
+function resumeFolder({ api, t }, row) {
+  api.call('resume_folder', { account: row.account, id: row.id })
+    .then(() => toast(t('folder-resumed', { name: row.name })))
     .catch(refusalToast(t));
 }
 

@@ -51,9 +51,23 @@ En **Preferencias › Mi computadora**, **Agregar carpeta** sincroniza una carpe
 con «Computadoras/<esta computadora>» en Drive, en ambos sentidos. En Dolphin, el botón derecho en
 una carpeta fuera de Drive ofrece **Sincronizar esta carpeta con Google Drive**. Nada se borra
 definitivamente: lo que borras en la computadora va a la papelera de Drive, y lo que sale de Drive va
-a la papelera del sistema. Si muchos archivos desaparecen de golpe, la carpeta se detiene y pregunta
-antes. Las carpetas de red no se pueden sincronizar. La pestaña sugiere carpetas comunes (Documentos,
-Imágenes…) para agregar con un clic.
+a la papelera del sistema.
+
+Las eliminaciones locales tienen una **ventana de gracia** de unos minutos antes de ir a la
+papelera de Drive: si el mismo camino vuelve a aparecer en ese tiempo (por ejemplo, una herramienta
+que regenera el proyecto), el contenido nuevo actualiza el mismo elemento de Drive en vez de crear
+otro y dejar el anterior en la papelera. Si el archivo no vuelve, se aplica la política de
+eliminación de la carpeta, que se elige en su menú **⋮**:
+
+- **Mover a la papelera de Drive**: comportamiento de espejo habitual.
+- **Conservar en Drive**: lo que se borra en la computadora no se borra en Drive; si el mismo
+  camino vuelve a aparecer se sincroniza contra el elemento existente.
+
+Si desaparecen muchos archivos a la vez, la carpeta se detiene y el aviso de **Preferencias** ofrece
+**Mover a la papelera**, **Conservar en Drive** o **Pausar**. Una carpeta pausada no sincroniza
+hasta que se reanuda desde su menú **⋮** (**Pausar sincronización** / **Reanudar sincronización**);
+los archivos quedan intactos en ambos lados. Las carpetas de red no se pueden sincronizar. La
+pestaña sugiere carpetas comunes (Documentos, Imágenes…) para agregar con un clic.
 
 En la misma pestaña, **Carpetas excluidas de la sincronización** (también en **Carpetas conectadas**)
 permite elegir subcarpetas dentro de las carpetas sincronizadas que no deben subirse ni descargarse.
@@ -134,7 +148,9 @@ las carpetas sincronizadas, del respaldo de dispositivos y de la réplica. Un pa
 baja nada y nunca borra de ninguno de los lados; si un archivo ya estaba sincronizado cuando se
 agrega la regla, se queda como está hasta que la regla se quite. Un `/` al inicio o en medio
 ancla el patrón a la raíz de la carpeta; sin `/` vale para cualquier profundidad; `*`, `?`,
-`[abc]`, `**`, `!` y `#` funcionan como en git.
+`[abc]`, `**`, `!` y `#` funcionan como en git. El botón **Agregar carpetas generadas comunes**
+añade de una vez patrones para `node_modules/`, `dist/`, `build/`, `target/`, `.next/`,
+`__pycache__/`, `.venv/`, `coverage/` y `.cache/`.
 
 ## Sincronización selectiva y en un solo sentido
 

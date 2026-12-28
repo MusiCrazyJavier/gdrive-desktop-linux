@@ -419,6 +419,7 @@ pref-excluded-removed = Папка «{ $name }» удалена из исклю�
 pref-ignore-rules = Правила игнорирования
 pref-ignore-rules-text = Шаблоны как в .gitignore, по одному на строку, чтобы файлы и папки не синхронизировались без удаления чего-либо с любой стороны. Игнорируемые элементы никогда не загружаются, не скачиваются и не удаляются.
 pref-ignore-rules-hint = `*` и `?` совпадают внутри имени; `**` пересекает папки; `/` в конце указывает на папки; `!` снова включает; `#` начинает комментарий.
+pref-ignore-preset = Добавить типичные создаваемые папки
 pref-devices = USB-устройства и карты памяти
 pref-ask-devices = Спрашивать о резервном копировании при подключении устройств
 pref-devices-empty = Подключённых устройств нет.
@@ -441,11 +442,14 @@ folder-stopped = Папка «{ $name }» больше не синхронизи
 folder-state-stopped-missing = Остановлено: папка не найдена.
 folder-state-stopped-no-permission = Остановлено: нет прав на чтение папки.
 folder-state-stopped-moved = Остановлено: папка была перемещена.
+folder-state-paused = Приостановлено: синхронизация не идёт до возобновления.
 folder-state-confirm-deletes = { $count ->
     [one] Ожидается ваше подтверждение перемещения 1 элемента в корзину.
    *[other] Ожидается ваше подтверждение перемещения в корзину элементов: { $count }.
 }
 folder-confirm-deletes = Переместить в корзину
+folder-confirm-keep = Сохранить в Диске
+folder-confirm-pause = Приостановить
 folder-config-title = Добавить папку
 folder-config-account = Аккаунт
 folder-config-summary = { $files ->
@@ -466,6 +470,14 @@ direction-two-way = В обе стороны
 direction-upload-only = Только загрузка (резервная копия)
 direction-download-only = Только скачивание
 folder-direction-changed = «{ $name }»: направление изменено на { $direction }
+folder-delete-policy = При удалении на компьютере
+delete-policy-trash = Переместить в корзину Диска
+delete-policy-keep = Сохранить в Диске
+folder-delete-policy-changed = «{ $name }»: { $policy }
+folder-pause = Приостановить синхронизацию
+folder-resume = Возобновить синхронизацию
+folder-paused = Папка «{ $name }» приостановлена.
+folder-resumed = Синхронизация папки «{ $name }» возобновлена.
 folder-config-done = Готово
 folder-added = Папка «{ $name }» синхронизируется.
 folder-refused-missing = Папка не существует.

@@ -31,6 +31,15 @@ pub enum Direction {
     DownloadOnly,
 }
 
+/// O que fazer no Drive quando um caminho desaparece do computador.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DeletePolicy {
+    /// Mover a cópia remota para a lixeira do Drive (comportamento padrão).
+    Trash,
+    /// Conservar a cópia remota; o caminho local ausente não apaga nada no Drive.
+    Keep,
+}
+
 /// Por que um par parou.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StopReason {
@@ -39,6 +48,8 @@ pub enum StopReason {
     NoPermission,
     /// A pasta local foi movida ou renomeada.
     Moved,
+    /// A pessoa pausou a pasta; ela volta quando for reanudada.
+    Paused,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -56,6 +67,7 @@ pub struct Pair {
     pub remote_id: ItemId,
     pub kind: PairKind,
     pub direction: Direction,
+    pub delete_policy: DeletePolicy,
     pub state: PairState,
 }
 
@@ -101,7 +113,8 @@ impl Store {
     pub fn pairs(&self) -> Result<Vec<Pair>> {
         let conn = self.conn();
         let mut stmt = conn.prepare_cached(
-            "SELECT id, local, remote_id, kind, direction, state FROM folder_pairs ORDER BY id",
+            "SELECT id, local, remote_id, kind, direction, delete_policy, state \
+             FROM folder_pairs ORDER BY id",
         )?;
         let rows = stmt.query_and_then([], pair_from_row)?;
         rows.collect()
@@ -110,7 +123,8 @@ impl Store {
     pub fn pair(&self, id: i64) -> Result<Option<Pair>> {
         let conn = self.conn();
         let mut stmt = conn.prepare_cached(
-            "SELECT id, local, remote_id, kind, direction, state FROM folder_pairs WHERE id = ?1",
+            "SELECT id, local, remote_id, kind, direction, delete_policy, state \
+             FROM folder_pairs WHERE id = ?1",
         )?;
         let mut rows = stmt.query_and_then([id], pair_from_row)?;
         rows.next().transpose()
@@ -120,8 +134,8 @@ impl Store {
     pub fn mirror(&self) -> Result<Option<Pair>> {
         let conn = self.conn();
         let mut stmt = conn.prepare_cached(
-            "SELECT id, local, remote_id, kind, direction, state FROM folder_pairs \
-             WHERE kind = 'mirror' LIMIT 1",
+            "SELECT id, local, remote_id, kind, direction, delete_policy, state \
+             FROM folder_pairs WHERE kind = 'mirror' LIMIT 1",
         )?;
         let mut rows = stmt.query_and_then([], pair_from_row)?;
         rows.next().transpose()
@@ -143,6 +157,18 @@ impl Store {
         let changed = self.conn().execute(
             "UPDATE folder_pairs SET direction = ?2 WHERE id = ?1",
             params![id, direction.as_str()],
+        )?;
+        if changed == 0 {
+            return Err(StoreError::Corrupt(format!("par {id} não existe")));
+        }
+        Ok(())
+    }
+
+    /// Troca a política de eliminação local do par (o estado sincronizado continua).
+    pub fn set_pair_delete_policy(&self, id: i64, policy: DeletePolicy) -> Result<()> {
+        let changed = self.conn().execute(
+            "UPDATE folder_pairs SET delete_policy = ?2 WHERE id = ?1",
+            params![id, policy.as_str()],
         )?;
         if changed == 0 {
             return Err(StoreError::Corrupt(format!("par {id} não existe")));
@@ -339,6 +365,21 @@ impl Direction {
     }
 }
 
+impl DeletePolicy {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            DeletePolicy::Trash => "trash",
+            DeletePolicy::Keep => "keep",
+        }
+    }
+
+    pub fn parse(text: &str) -> Option<DeletePolicy> {
+        [DeletePolicy::Trash, DeletePolicy::Keep]
+            .into_iter()
+            .find(|p| p.as_str() == text)
+    }
+}
+
 impl PairState {
     fn to_text(self) -> String {
         match self {
@@ -346,6 +387,7 @@ impl PairState {
             PairState::Stopped(StopReason::Missing) => "missing".into(),
             PairState::Stopped(StopReason::NoPermission) => "no-permission".into(),
             PairState::Stopped(StopReason::Moved) => "moved".into(),
+            PairState::Stopped(StopReason::Paused) => "paused".into(),
             PairState::ConfirmDeletes(n) => format!("confirm:{n}"),
         }
     }
@@ -356,6 +398,7 @@ impl PairState {
             "missing" => PairState::Stopped(StopReason::Missing),
             "no-permission" => PairState::Stopped(StopReason::NoPermission),
             "moved" => PairState::Stopped(StopReason::Moved),
+            "paused" => PairState::Stopped(StopReason::Paused),
             _ => PairState::ConfirmDeletes(text.strip_prefix("confirm:")?.parse().ok()?),
         })
     }
@@ -364,13 +407,14 @@ impl PairState {
 fn pair_from_row(r: &Row) -> Result<Pair> {
     let text = |i: usize| r.get::<_, String>(i);
     let corrupt = |what: String| StoreError::Corrupt(format!("par de pastas: {what}"));
-    let (kind, direction, state) = (text(3)?, text(4)?, text(5)?);
+    let (kind, direction, delete_policy, state) = (text(3)?, text(4)?, text(5)?, text(6)?);
     Ok(Pair {
         id: r.get(0)?,
         local: PathBuf::from(text(1)?),
         remote_id: ItemId(text(2)?),
         kind: PairKind::parse(&kind).ok_or_else(|| corrupt(kind))?,
         direction: Direction::parse(&direction).ok_or_else(|| corrupt(direction))?,
+        delete_policy: DeletePolicy::parse(&delete_policy).ok_or_else(|| corrupt(delete_policy))?,
         state: PairState::parse(&state).ok_or_else(|| corrupt(state))?,
     })
 }
@@ -476,6 +520,32 @@ mod tests {
         assert!(
             store
                 .set_pair_direction(999, Direction::UploadOnly)
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn delete_policy_round_trips_and_can_be_changed() {
+        for policy in [DeletePolicy::Trash, DeletePolicy::Keep] {
+            assert_eq!(DeletePolicy::parse(policy.as_str()), Some(policy));
+        }
+        assert_eq!(DeletePolicy::parse("nada"), None);
+        let (_tmp, store) = store();
+        let id = folder_pair(&store, "/home/a/Documentos").unwrap();
+        assert_eq!(
+            store.pair(id).unwrap().unwrap().delete_policy,
+            DeletePolicy::Trash
+        );
+        store
+            .set_pair_delete_policy(id, DeletePolicy::Keep)
+            .unwrap();
+        assert_eq!(
+            store.pair(id).unwrap().unwrap().delete_policy,
+            DeletePolicy::Keep
+        );
+        assert!(
+            store
+                .set_pair_delete_policy(999, DeletePolicy::Keep)
                 .is_err()
         );
     }

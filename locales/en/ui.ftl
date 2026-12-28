@@ -419,6 +419,7 @@ pref-excluded-removed = Removed "{ $name }" from excluded folders
 pref-ignore-rules = Ignore rules
 pref-ignore-rules-text = Patterns like in .gitignore, one per line, to keep files and folders out of sync without deleting anything on either side. Ignored items are never uploaded, downloaded, or removed.
 pref-ignore-rules-hint = `*` and `?` match inside a name; `**` crosses folders; a trailing `/` is for folders; `!` re-includes; `#` starts a comment.
+pref-ignore-preset = Add common generated folders
 pref-devices = USB devices and memory cards
 pref-ask-devices = Ask whether to back up devices when they're connected
 pref-devices-empty = No devices connected.
@@ -441,11 +442,14 @@ folder-stopped = The folder "{ $name }" is no longer synced.
 folder-state-stopped-missing = Stopped: the folder wasn't found.
 folder-state-stopped-no-permission = Stopped: no permission to read the folder.
 folder-state-stopped-moved = Stopped: the folder was moved.
+folder-state-paused = Paused: it will not sync until you resume it.
 folder-state-confirm-deletes = { $count ->
     [one] Waiting for you to confirm moving 1 item to the trash.
    *[other] Waiting for you to confirm moving { $count } items to the trash.
 }
 folder-confirm-deletes = Move to trash
+folder-confirm-keep = Keep in Drive
+folder-confirm-pause = Pause
 folder-config-title = Add folder
 folder-config-account = Account
 folder-config-summary = { $files ->
@@ -466,6 +470,14 @@ direction-two-way = Both ways
 direction-upload-only = Upload only (backup)
 direction-download-only = Download only
 folder-direction-changed = "{ $name }": direction changed to { $direction }
+folder-delete-policy = When deleting on the computer
+delete-policy-trash = Move to Drive trash
+delete-policy-keep = Keep in Drive
+folder-delete-policy-changed = "{ $name }": { $policy }
+folder-pause = Pause syncing
+folder-resume = Resume syncing
+folder-paused = Folder "{ $name }" is paused.
+folder-resumed = Folder "{ $name }" is syncing again.
 folder-config-done = Done
 folder-added = The folder "{ $name }" is being synced.
 folder-refused-missing = The folder doesn't exist.

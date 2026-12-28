@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { diff, fromPrefs, gbToKb, hotkeyFrom, kbToGb, numberOrNull, proxyMode, proxyPatch, validate } from '../screens/preferences/model.js';
+import { diff, fromPrefs, gbToKb, hotkeyFrom, IGNORE_PRESET, kbToGb, numberOrNull, proxyMode, proxyPatch, validate, withIgnorePreset } from '../screens/preferences/model.js';
 
 const GB = 1024 * 1024;
 
@@ -84,4 +84,11 @@ test('proxy: o modo sai das duas chaves e volta a elas', () => {
   assert.deepEqual(proxyPatch('direct', ''), { DirectConnection: true, ProxyServer: null });
   assert.deepEqual(proxyPatch('manual', '  http://p:1 '), { DirectConnection: false, ProxyServer: 'http://p:1' });
   assert.deepEqual(proxyPatch('manual', '  '), { DirectConnection: false, ProxyServer: null });
+});
+
+test('preset de exclusão junta as carpetas geradas sem duplicar', () => {
+  const once = withIgnorePreset(['*.tmp', 'node_modules/']);
+  assert.deepEqual(once.slice(0, 2), ['*.tmp', 'node_modules/']);
+  assert.equal(once.length, IGNORE_PRESET.length + 1);
+  assert.deepEqual(withIgnorePreset(once), once);
 });

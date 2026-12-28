@@ -20,6 +20,7 @@ import * as aboutSection from './about.js';
 import * as sharedDrivesSection from './shared-drives.js';
 import {
   diff, fromPrefs, gbToKb, hotkeyFrom, kbToGb, numberOrNull, proxyMode, proxyPatch, validate,
+  withIgnorePreset,
 } from './preferences/model.js';
 
 // O atalho quando `SearchHotKey` não foi definido (o mesmo `DEFAULT_TRIGGER` da bandeja).
@@ -446,8 +447,18 @@ function ignoreRules() {
   area.addEventListener('input', () => set({
     IgnoreRules: area.value.split('\n').map((line) => line.trim()).filter(Boolean),
   }));
+  const preset = el('button', {
+    class: 'text ignore-preset',
+    type: 'button',
+    onclick: () => {
+      const rules = withIgnorePreset(area.value.split('\n').map((line) => line.trim()).filter(Boolean));
+      area.value = rules.join('\n');
+      set({ IgnoreRules: rules });
+    },
+  }, t('pref-ignore-preset'));
   return el('fieldset', { class: 'pref', 'data-key': 'IgnoreRules', disabled: managed },
     area,
+    preset,
     el('p', { class: 'meta' }, t('pref-ignore-rules-hint')),
     managed ? el('span', { class: 'meta managed-note' }, t('pref-managed')) : []);
 }

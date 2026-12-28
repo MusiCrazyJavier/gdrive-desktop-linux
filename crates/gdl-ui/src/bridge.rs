@@ -260,6 +260,11 @@ impl Bridge {
             "set_folder_direction" => {
                 j!(s.set_folder_direction(a.account(), a.i64("id")?, a.str("direction")?))
             }
+            "set_folder_delete_policy" => {
+                j!(s.set_folder_delete_policy(a.account(), a.i64("id")?, a.str("policy")?))
+            }
+            "pause_folder" => j!(s.pause_folder(a.account(), a.i64("id")?)),
+            "resume_folder" => j!(s.resume_folder(a.account(), a.i64("id")?)),
             "lan_status" => j!(s.lan_status()),
             "regenerate_lan_key" => j!(s.regenerate_lan_key()),
             "remove_local_folder" => j!(s.remove_local_folder(a.account(), a.i64("id")?)),
