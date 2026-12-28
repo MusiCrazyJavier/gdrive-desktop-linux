@@ -1,5 +1,33 @@
 # Novedades
 
+## [1.4.30] - 2026-12-28
+
+### Protección contra borrados masivos
+
+- **Ventana de gracia en las eliminaciones locales**: antes de mandar un camino a la papelera de
+  Drive, la carpeta espera 2 minutos. Si el mismo camino vuelve en ese intervalo, el contenido
+  nuevo actualiza el mismo elemento de Drive (con las comprobaciones normales de tamaño y MD5) en
+  vez de borrar y crear otro; si no vuelve, se aplica la política de la carpeta.
+- **Política por carpeta**: en el menú ⋮ de cada carpeta sincronizada se puede elegir **Mover a la
+  papelera de Drive** (predeterminada) o **Conservar en Drive**, que mantiene la copia remota
+  cuando el archivo desaparece de la computadora y la reconcilia si el camino vuelve.
+- **Aviso de borrado masivo con opciones y pausa**: los umbrales son más sensibles (más de 1000,
+  al menos 10 y la mitad o más, o al menos 50 y más de un cuarto). El aviso ofrece **Mover a la
+  papelera**, **Conservar en Drive** y **Pausar**; **Pausar/Reanudar sincronización** también está
+  en el menú ⋮ de cada carpeta, sin tocar los archivos de ninguno de los dos lados.
+- **Preset de reglas de exclusión**: el botón **Agregar carpetas generadas comunes** añade
+  `node_modules/`, `dist/`, `build/`, `target/`, `.next/`, `__pycache__/`, `.venv/`, `coverage/`
+  y `.cache/`.
+- **Traducciones y documentación**: los textos nuevos se tradujeron en los 12 idiomas; se
+  actualizaron la ayuda, la paridad y las pruebas de store, sincronización, D-Bus, UI y e2e.
+
+### Dependencias
+
+- `cargo update` a las versiones más recientes compatibles con Rust 1.99: `async-trait 0.1.95`,
+  `cc 1.16.0`, `flate2 1.2.0`, `proc-macro2 1.0.113`, `syn 3.0.12`, `thiserror 2.0.27`,
+  `tokio 1.55.1`, `zbus 5.19.1`/`6.9.0`, `zbus_macros`, `wasm-bindgen`/`web-sys 0.3.108` y
+  otros 20 paquetes del lockfile.
+
 ## [1.4.29] - 2026-12-24
 
 ### Correcciones

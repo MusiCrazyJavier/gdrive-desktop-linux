@@ -5,6 +5,34 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.30] - 2026-12-28
+
+### Proteção contra exclusões em massa
+
+- **Janela de graça nas exclusões locais**: antes de mandar um caminho para a lixeira do Drive, a
+  pasta espera 2 minutos. Se o mesmo caminho voltar nesse intervalo, o conteúdo novo atualiza o
+  mesmo item do Drive (com as verificações normais de tamanho e MD5) em vez de apagar e criar
+  outro; se não voltar, vale a política da pasta.
+- **Política por pasta**: no menu ⋮ de cada pasta sincronizada é possível escolher **Mover para a
+  lixeira do Drive** (padrão) ou **Conservar no Drive**, que mantém a cópia remota quando o
+  arquivo some do computador e a reconcilia se o caminho voltar.
+- **Aviso de exclusão em massa com opções e pausa**: os limites ficaram mais sensíveis (mais de
+  1000, pelo menos 10 e metade ou mais, ou pelo menos 50 e mais de um quarto). O aviso oferece
+  **Mover para a lixeira**, **Conservar no Drive** e **Pausar**; **Pausar/Retomar sincronização**
+  também está no menu ⋮ de cada pasta, sem tocar nos arquivos dos dois lados.
+- **Preset de regras de exclusão**: o botão **Adicionar pastas geradas comuns** acrescenta
+  `node_modules/`, `dist/`, `build/`, `target/`, `.next/`, `__pycache__/`, `.venv/`, `coverage/`
+  e `.cache/`.
+- **Traduções e documentação**: os textos novos foram traduzidos nos 12 idiomas; ajuda, paridade
+  e testes de store, sincronização, D-Bus, UI e e2e foram atualizados.
+
+### Dependências
+
+- `cargo update` para as versões mais recentes compatíveis com Rust 1.99: `async-trait 0.1.95`,
+  `cc 1.16.0`, `flate2 1.2.0`, `proc-macro2 1.0.113`, `syn 3.0.12`, `thiserror 2.0.27`,
+  `tokio 1.55.1`, `zbus 5.19.1`/`6.9.0`, `zbus_macros`, `wasm-bindgen`/`web-sys 0.3.108` e
+  outros 20 pacotes do lockfile.
+
 ## [1.4.29] - 2026-12-24
 
 ### Correções
