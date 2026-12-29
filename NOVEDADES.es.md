@@ -1,5 +1,25 @@
 # Novedades
 
+## [1.4.31] - 2026-12-29
+
+### Interfaz
+
+- **Menús desplegables**: un segundo clic en el mismo botón (Más opciones, cuenta del usuario y
+  menús de fila) cierra el menú en lugar de reabrirlo.
+- **Más opciones más limpio**: se quitaron las entradas que ya cubre la ventana de Preferencias
+  (archivos sin conexión, lista de errores, preferencias de notificaciones, administrar unidades
+  compartidas y desconectar cuenta); **Acerca de** se mantiene como acceso directo.
+- **Pausa/Reanudar con iconos**: el botón de la barra superior usa los iconos de pausa y play en
+  lugar de texto, conserva el nombre accesible y muestra un arco animado alrededor mientras hay
+  archivos sincronizándose.
+- **Exclusiones desde el menú contextual**: en una subcarpeta de una carpeta sincronizada, el
+  administrador de archivos ofrece **Agregar carpeta a exclusiones**, que la añade a
+  `ExcludedFolders` al instante. Textos traducidos en los 12 idiomas y documentación actualizada.
+
+### Dependencias
+
+- `cargo update`: `bitflags 2.13.3` y `zocket 0.2.3`.
+
 ## [1.4.30] - 2026-12-28
 
 ### Protección contra borrados masivos

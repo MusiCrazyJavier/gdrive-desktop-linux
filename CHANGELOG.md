@@ -5,6 +5,26 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.31] - 2026-12-29
+
+### Interface
+
+- **Menus suspensos**: um segundo clique no mesmo botão (Mais opções, conta do usuário e menus
+  de linha) fecha o menu em vez de reabri-lo.
+- **Mais opções mais limpo**: saíram as entradas já cobertas pela janela de Preferências
+  (arquivos off-line, lista de erros, notificações, drives compartilhados e desconectar conta);
+  **Sobre** continua como atalho.
+- **Pausa/Retomar com ícones**: o botão da barra superior usa os ícones de pausa e play no lugar
+  do texto, mantém o nome acessível e mostra um arco animado ao redor enquanto há arquivos
+  sincronizando.
+- **Exclusões pelo menu de contexto**: numa subpasta de uma pasta sincronizada, o gerenciador de
+  arquivos oferece **Adicionar pasta às exclusões**, que a acrescenta a `ExcludedFolders` na hora.
+  Textos traduzidos nos 12 idiomas e documentação atualizada.
+
+### Dependências
+
+- `cargo update`: `bitflags 2.13.3` e `zocket 0.2.3`.
+
 ## [1.4.30] - 2026-12-28
 
 ### Proteção contra exclusões em massa
