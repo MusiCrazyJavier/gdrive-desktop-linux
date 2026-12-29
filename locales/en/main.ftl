@@ -283,6 +283,7 @@ menu-trash = View items in trash
 menu-new-shared-drive = New shared drive
 menu-manage-shared-drives = Manage shared drives
 menu-sync-folder = Add to Synced Folders
+menu-exclude-folder = Add folder to exclusions
 new-document-name = Untitled document
 new-spreadsheet-name = Untitled spreadsheet
 new-presentation-name = Untitled presentation

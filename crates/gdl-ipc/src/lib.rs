@@ -853,8 +853,8 @@ pub trait Service {
         keep: bool,
     ) -> Result<(), ServiceError>;
     /// O menu do botão direito para os caminhos (também nas pastas sincronizadas locais); vazio
-    /// sem conta. Uma pasta fora do Drive oferece só "Adicionar a Carpetas Sincronizadas".
-    /// do computador que pode ser sincronizada tem só `sync-folder`.
+    /// sem conta. Uma pasta fora do Drive que pode ser sincronizada oferece só `sync-folder`; uma
+    /// subpasta de uma pasta sincronizada oferece `exclude-folder`.
     fn menu(&self, paths: &[&str]) -> Result<Vec<MenuEntry>, ServiceError>;
     /// O emblema de cada caminho dentro de uma pasta sincronizada (`offline`, `syncing` ou
     /// `conflict`), vazio fora delas.

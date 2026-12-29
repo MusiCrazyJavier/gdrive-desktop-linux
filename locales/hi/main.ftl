@@ -283,6 +283,7 @@ menu-trash = ट्रैश में आइटम देखें
 menu-new-shared-drive = नया साझा Drive
 menu-manage-shared-drives = साझा Drive प्रबंधित करें
 menu-sync-folder = सिंक किए गए फ़ोल्डर में जोड़ें
+menu-exclude-folder = फ़ोल्डर को बहिष्करण में जोड़ें
 new-document-name = शीर्षकहीन दस्तावेज़
 new-spreadsheet-name = शीर्षकहीन स्प्रेडशीट
 new-presentation-name = शीर्षकहीन प्रस्तुति

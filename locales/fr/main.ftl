@@ -283,6 +283,7 @@ menu-trash = Voir les éléments dans la corbeille
 menu-new-shared-drive = Nouveau drive partagé
 menu-manage-shared-drives = Gérer les drives partagés
 menu-sync-folder = Ajouter aux dossiers synchronisés
+menu-exclude-folder = Ajouter le dossier aux exclusions
 new-document-name = Document sans titre
 new-spreadsheet-name = Feuille de calcul sans titre
 new-presentation-name = Présentation sans titre

@@ -283,6 +283,7 @@ menu-trash = عرض العناصر في سلة المحذوفات
 menu-new-shared-drive = مجلد مشترك جديد
 menu-manage-shared-drives = إدارة المجلدات المشتركة
 menu-sync-folder = إضافة إلى المجلدات المتزامنة
+menu-exclude-folder = إضافة المجلد إلى الاستثناءات
 new-document-name = مستند بدون عنوان
 new-spreadsheet-name = جدول بيانات بدون عنوان
 new-presentation-name = عرض تقديمي بدون عنوان

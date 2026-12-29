@@ -93,7 +93,12 @@ export function confirmDialog({ title, body, confirm, cancel, danger = false, re
 // fora ou com Esc.
 let closeOpenMenu = null;
 export function popupMenu(anchor, items) {
-  closeOpenMenu?.();
+  // Clicar de novo no mesmo botão fecha o menu em vez de reabrir.
+  if (closeOpenMenu?.anchor === anchor) {
+    closeOpenMenu.close();
+    return;
+  }
+  closeOpenMenu?.close();
   const menu = el('div', { class: 'menu', role: 'menu' });
   // Recalcula a posição quando o conteúdo muda de tamanho (o menu da conta alarga quando chegam
   // a foto e o nome): senão ele sai pela borda da janela.
@@ -108,15 +113,17 @@ export function popupMenu(anchor, items) {
     menu.style.top = `${top}px`;
   };
   const resized = new ResizeObserver(place);
-  const close = () => {
-    if (closeOpenMenu === close) closeOpenMenu = null;
+  const opened = { anchor, close };
+  function close() {
+    if (closeOpenMenu === opened) closeOpenMenu = null;
     resized.disconnect();
     menu.remove();
     document.removeEventListener('pointerdown', outside, true);
     document.removeEventListener('keydown', escape, true);
-  };
+  }
   const outside = (e) => {
-    if (!menu.contains(e.target)) close();
+    // O próprio botão alterna no clique; o `pointerdown` nele não fecha antes.
+    if (!menu.contains(e.target) && !anchor.contains(e.target)) close();
   };
   const escape = (e) => {
     if (e.key === 'Escape') close();
@@ -138,7 +145,7 @@ export function popupMenu(anchor, items) {
     menu.append(button);
   }
   document.body.append(menu);
-  closeOpenMenu = close;
+  closeOpenMenu = opened;
   place();
   resized.observe(menu);
   document.addEventListener('pointerdown', outside, true);

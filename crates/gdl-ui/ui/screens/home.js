@@ -73,7 +73,7 @@ export async function render(root, ctx) {
 function layout({ api, t }) {
   ui.title = el('h1', { class: 'header-title' });
   ui.subtitle = el('p', { class: 'header-subtitle' });
-  ui.pause = el('button', { class: 'header-pause tonal', onclick: togglePause });
+  ui.pause = el('button', { class: 'header-pause tonal icon-button', hidden: true, onclick: togglePause });
   ui.signIn = el('button', {
     class: 'header-sign-in filled',
     hidden: true,
@@ -233,7 +233,13 @@ function updateHeader() {
   ui.title.textContent = t(...header.title);
   ui.subtitle.textContent = header.subtitle ? t(...header.subtitle) : '';
   ui.pause.hidden = !header.pause;
-  if (header.pause) ui.pause.textContent = t(header.pause);
+  ui.pause.classList.toggle('syncing', status.state === 'syncing' && !status.paused);
+  if (header.pause) {
+    const label = t(header.pause);
+    ui.pause.replaceChildren(icon(status.paused ? 'play_arrow' : 'pause'));
+    ui.pause.setAttribute('aria-label', label);
+    ui.pause.title = label;
+  }
   ui.signIn.hidden = !header.signIn;
   ui.nav.hidden = withoutAccount(status.state);
   ui.sidebarToggle.hidden = withoutAccount(status.state);
