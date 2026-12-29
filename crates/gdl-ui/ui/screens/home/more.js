@@ -1,23 +1,17 @@
 // Menu "Mais opções".
 
 import { attempt, confirmDialog, popupMenu, toast } from '../../components.js';
-import { disconnect, disconnectAll } from './disconnect.js';
+import { disconnectAll } from './disconnect.js';
 import { splitArg, withoutAccount } from './model.js';
-import { currentAccount } from '../../state.js';
 import { HOME_TOUR } from '../../tour/model.js';
 import { startTour } from '../../tour/tour.js';
 
 export async function moreMenu(anchor, ctx) {
   const { api, t, home } = ctx;
-  const errors = home.status?.errors ?? 0;
   const signedIn = home.status && !withoutAccount(home.status.state);
   const verbose = await api.call('verbose_logging').catch(() => false);
+  // O que já vive nas Preferências não se repete aqui; "Acerca de" fica como atalho.
   popupMenu(anchor, [
-    { id: 'offline', label: t('view-offline'), action: () => api.openScreen('preferences', 'offline'), disabled: !signedIn },
-    { id: 'errors', label: t('more-errors', { count: errors }), action: () => api.openScreen('preferences', 'errors'), disabled: !signedIn },
-    { id: 'notification-settings', label: t('more-notification-settings'), action: () => api.openScreen('preferences', 'notification-settings') },
-    { id: 'shared-drives', label: t('more-shared-drives'), action: () => api.openScreen('preferences', `shared-drives:${currentAccount()}`), disabled: !signedIn },
-    '-',
     { id: 'feedback', label: t('more-feedback'), action: () => api.openScreen('feedback') },
     { id: 'diagnostics', label: t('more-diagnostics'), action: () => attempt(api.call('generate_diagnostics'), () => toast(t('diagnostics-done'))) },
     {
@@ -28,7 +22,6 @@ export async function moreMenu(anchor, ctx) {
     '-',
     { id: 'reset', label: t('more-reset'), action: () => reset(ctx) },
     { id: 'reset-local', label: t('more-reset-local'), action: () => resetLocal(ctx), disabled: !signedIn },
-    { id: 'disconnect', label: t('account-disconnect'), action: () => disconnect(ctx), disabled: !signedIn },
     { id: 'disconnect-all', label: t('account-disconnect-all'), action: () => disconnectAll(ctx), disabled: !signedIn },
     '-',
     { id: 'preferences', label: t('more-preferences'), action: () => api.openScreen('preferences') },

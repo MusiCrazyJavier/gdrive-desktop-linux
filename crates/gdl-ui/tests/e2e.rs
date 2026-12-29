@@ -468,11 +468,24 @@ async fn account_menu_switches_and_adds_accounts() {
     session.post("window", json!({ "handle": home })).await;
 
     until("a conta nova na lista", async || {
-        session.click(".account-button").await;
+        let open = session
+            .eval("return !!document.querySelector('.menu')")
+            .await
+            == json!(true);
+        if !open {
+            session.click(".account-button").await;
+        }
         let rows = session
             .eval("return document.querySelectorAll('.menu .account-row').length")
             .await;
-        (rows == json!(1)).then_some(())
+        if rows == json!(1) {
+            return Some(());
+        }
+        if open {
+            // O menu aberto guarda o status da abertura: fecha para reler no próximo giro.
+            session.click(".account-button").await;
+        }
+        None
     })
     .await;
     let row = session.text(".menu .account-row").await;
@@ -481,9 +494,21 @@ async fn account_menu_switches_and_adds_accounts() {
         .await;
     // A janela inteira passa a mostrar a conta escolhida: o cartão do menu é dela.
     until("o cartão da conta escolhida", async || {
-        session.click(".account-button").await;
+        let open = session
+            .eval("return !!document.querySelector('.menu')")
+            .await
+            == json!(true);
+        if !open {
+            session.click(".account-button").await;
+        }
         let card = session.text(".menu .account-card").await;
-        card.contains(ANA).then_some(())
+        if card.contains(ANA) {
+            return Some(());
+        }
+        if open {
+            session.click(".account-button").await;
+        }
+        None
     })
     .await;
     // De volta à primeira (que passa a ser "outra" na lista).
@@ -551,19 +576,90 @@ async fn uninstall_screen_shows_why_it_could_not_uninstall() {
 async fn pause_button_toggles() {
     let service = service().await;
     let session = Session::open("home").await;
-    session.wait_text(".header-pause", "Pausar").await;
+    let pause_icon = || async {
+        session
+            .eval(
+                "const b=document.querySelector('.header-pause'); return b && !b.hidden \
+                 ? [b.getAttribute('aria-label'), b.querySelector('use')?.getAttribute('href')] : null",
+            )
+            .await
+    };
+    until("botão de pausa com ícone Pausar", async || {
+        (pause_icon().await == json!(["Pausar", "icons/sprite.svg#pause"])).then_some(())
+    })
+    .await;
 
     session.click(".header-pause").await;
     session.click("[data-view='activity']").await;
     session
         .wait_text(".header-title", "Sincronização pausada")
         .await;
+    until("botão com ícone Retomar", async || {
+        (pause_icon().await == json!(["Retomar", "icons/sprite.svg#play_arrow"])).then_some(())
+    })
+    .await;
     let paused = service.status("").await.unwrap().paused;
     session.click(".header-pause").await;
-    session.wait_text(".header-pause", "Pausar").await;
+    until("botão de pausa de volta", async || {
+        (pause_icon().await == json!(["Pausar", "icons/sprite.svg#pause"])).then_some(())
+    })
+    .await;
 
     assert!(paused);
     assert!(!service.status("").await.unwrap().paused);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "precisa do scripts/e2e.sh"]
+async fn more_and_account_menus_toggle_on_second_click() {
+    let session = Session::open("home").await;
+    session.wait_text(".cards", "Pastas conectadas").await;
+
+    session.click(".more-button").await;
+    session.find(".menu [data-action='preferences']").await;
+    let ids = session
+        .eval("return [...document.querySelectorAll('.menu [data-action]')].map((b) => b.dataset.action)")
+        .await;
+    let ids: Vec<&str> = ids
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|v| v.as_str())
+        .collect();
+    assert!(ids.contains(&"about"), "{ids:?}");
+    for gone in [
+        "offline",
+        "errors",
+        "notification-settings",
+        "shared-drives",
+        "disconnect",
+    ] {
+        assert!(
+            !ids.contains(&gone),
+            "{gone} não deveria estar no menu: {ids:?}"
+        );
+    }
+    session.click(".more-button").await;
+    until("menu de mais opções fechado", async || {
+        (session
+            .eval("return !document.querySelector('.menu')")
+            .await
+            == json!(true))
+        .then_some(())
+    })
+    .await;
+
+    session.click(".account-button").await;
+    session.find(".menu .account-card").await;
+    session.click(".account-button").await;
+    until("menu da conta fechado", async || {
+        (session
+            .eval("return !document.querySelector('.menu')")
+            .await
+            == json!(true))
+        .then_some(())
+    })
+    .await;
 }
 
 // O aviso com ação fica com o texto acima e os botões numa linha própria (sem empalmar); ao
@@ -752,7 +848,7 @@ async fn opens_in_under_1500ms() {
     let handle = session.new_window().await;
     session.post("window", json!({ "handle": handle })).await;
     // A barra superior e os cartões do Início: o que o usuário espera ver.
-    let bar = session.text(".topbar").await;
+    let bar = session.find(".topbar").await;
     let cards = session.text(".view .cards").await;
     let elapsed = start.elapsed();
 
@@ -1005,7 +1101,7 @@ async fn disconnect_after_sync_reports_when_done() {
     session.show_account(ANA).await;
     session.wait_text(".cards", "Pastas conectadas").await;
 
-    session.click(".more-button").await;
+    session.click(".account-button").await;
     session.click("[data-action='disconnect']").await;
     session.find("dialog[open] input[value='finish']").await;
     session.click("dialog[open] .actions .filled").await;
@@ -1802,7 +1898,7 @@ async fn screenshots_for_the_readme() {
 }
 
 // Da bandeja, "Redefinir as preferências" abre a janela com a confirmação; nada muda sem ela.
-// "Mais opções" leva a "Gerenciar drives compartilhados".
+// O menu "Mais opções" não repete o que já vive nas Preferências (exceto "Acerca de").
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "precisa do scripts/e2e.sh"]
 async fn home_arg_reset_preferences_asks_first() {
@@ -1812,7 +1908,12 @@ async fn home_arg_reset_preferences_asks_first() {
     assert!(!question.is_empty());
 
     session.click(".more-button").await;
-    session.find("[data-action='shared-drives']").await;
+    session.find("[data-action='preferences']").await;
+    session.find("[data-action='about']").await;
+    let shared = session
+        .eval("return !!document.querySelector(\"[data-action='shared-drives']\")")
+        .await;
+    assert_eq!(shared, json!(false));
 }
 
 // O cartão "Drives compartilhados" do Início leva à seção "Unidades compartilhadas" das

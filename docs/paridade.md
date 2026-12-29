@@ -147,7 +147,7 @@ Frontend: `crates/gdl-ui/ui/` (JS puro). Bandeja: `crates/gdl-tray/src/{model,ma
 |---|---|---|
 | Encabezado: estado (completada, incompleta/error, sincronizando N + tiempo restante, sin internet, almacenamiento lleno) | HECHO | `home/model.js` `headerFor` (TITLES, `header-remaining`, `-error-detail`, `-offline-detail`, `-quota-detail`) |
 | "Última sincronización hace…" | HECHO | `home/model.js` `lastSync` |
-| Botón Pausar/Reanudar | HECHO | `home.js` `togglePause` |
+| Botón Pausar/Reanudar | HECHO | `home.js` `togglePause`; iconos `pause`/`play_arrow` con `aria-label` y arco animado `.syncing` en `home.css` |
 | Campo "Buscar en Google Drive" | HECHO | `home.js` + `home/inline-search.js` (lista desplegable en la misma ventana; `search` sigue siendo la búsqueda rápida flotante de la bandeja) |
 | Menú de la cuenta: foto + uso de almacenamiento | HECHO | `home/account.js` `accountMenu` (avatar, nombre, correo, uso/total) |
 | Agregar cuenta / cambiar de cuenta | HECHO | `home/account.js` (lista con foto, correo y estado; cambiar; agregar); e2e `account_menu_switches_and_adds_accounts` |
@@ -169,8 +169,7 @@ Frontend: `crates/gdl-ui/ui/` (JS puro). Bandeja: `crates/gdl-tray/src/{model,ma
 | Vista Unidades compartidas | HECHO | sección `drives` de Preferencias con dos pestañas: lista (`home/drives.js`, abrir la carpeta o en la web) y "Administrar unidades compartidas" (`shared-drives.js`) |
 | Notificaciones con contador de no leídas | HECHO | `home/notifications.js`, `home.js` `setUnread` / `updateBadge` |
 | Vínculos rápidos (Drive web, FAQ, ayuda sin conexión) | HECHO | al final de la sección `about` de Preferencias (`screens/about.js`) |
-| Más opciones: Archivos sin conexión, Lista de errores (conteo), Preferencias, Acerca de | HECHO | `home/more.js` `moreMenu` |
-| Más opciones: Administrar unidades compartidas | HECHO | Elemento del menú Más opciones (`more.js`) |
+| Más opciones: Preferencias, Acerca de, Salir, comentarios, diagnóstico, registro detallado y restablecimientos | HECHO | `home/more.js` `moreMenu`; lo que ya vive en Preferencias (offline, errores, notificaciones, unidades compartidas, desconectar) ya no se repite en el menú; pulsarlo dos veces cierra el menú (`components.js` `popupMenu`) |
 | Más opciones: Enviar comentarios | HECHO | `more.js` → pantalla `feedback` |
 | Más opciones: registro detallado activar/desactivar | HECHO | `more.js` `verbose` (`set_verbose_logging`) |
 | Más opciones: generar información de diagnóstico | HECHO | `more.js` `diagnostics` (`generate_diagnostics`) |
@@ -267,6 +266,7 @@ Leyenda: HECHO / PARCIAL / FALTA. Rutas relativas a la raíz del repositorio.
 | Ver papelera | HECHO | `Action::Trash` (`menu.rs`). |
 | Actualizar carpeta | HECHO | `Action::Refresh`. |
 | Enviar o sincronizar esta carpeta (fuera del montaje) | HECHO | `Action::SyncFolder` abre el configurador; emblemas en las carpetas sincronizadas (`FolderStates`), con `error` en el archivo que falló en la última comparación (`FolderSync::has_failed`, prueba `folder_states_show_errors_inside_a_pair`). |
+| Agregar carpeta a exclusiones desde el menú contextual | HECHO | `Action::ExcludeFolder` en `menu.rs` y `daemon.rs` (`exclusion_candidate`), visible en una subcarpeta de una carpeta sincronizada; prueba `menu_excludes_a_folder_inside_a_synced_pair`. |
 | Agregar a la réplica de la cuenta 1–4 | FALTA | Sirve a la Réplica de carpetas elegidas, que no existe en Linux; registrado en "Diferencias inevitables". |
 | Administrar / Crear unidad compartida | HECHO | `menu.rs` `NewSharedDrive`/`ManageSharedDrives` en la carpeta "Unidades compartidas" |
 | Crear nuevo documento, hoja de cálculo, presentación | HECHO | `Action::NewDocument/NewSpreadsheet/NewPresentation` (`menu.rs`). |

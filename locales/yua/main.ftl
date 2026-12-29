@@ -283,6 +283,7 @@ menu-trash = Il elemento'obo' ti' papelera
 menu-new-shared-drive = Túumben drive compartido
 menu-manage-shared-drives = Controlar drive'obo' compartido'obo'
 menu-sync-folder = Ts'áa ti' Carpeta'obo' sincronizada'obo'
+menu-exclude-folder = Ts'áa carpeta ti' le exclusiones'obo'
 new-document-name = Documento sin título
 new-spreadsheet-name = Hoja de cálculo sin título
 new-presentation-name = Presentación sin título

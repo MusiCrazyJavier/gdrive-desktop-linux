@@ -283,6 +283,7 @@ menu-trash = Ver itens na lixeira
 menu-new-shared-drive = Novo Drive compartilhado
 menu-manage-shared-drives = Gerenciar drives compartilhados
 menu-sync-folder = Adicionar a Pastas Sincronizadas
+menu-exclude-folder = Adicionar pasta às exclusões
 new-document-name = Documento sem título
 new-spreadsheet-name = Planilha sem título
 new-presentation-name = Apresentação sem título

@@ -32,6 +32,8 @@ pub enum Action {
     ManageSharedDrives,
     /// Só numa pasta do computador que pode ser sincronizada: abre o configurador dela.
     SyncFolder,
+    /// Só numa pasta dentro de uma pasta sincronizada: acrescenta-a a `ExcludedFolders`.
+    ExcludeFolder,
 }
 
 /// Um documento Google vazio de "Novo …": o tipo e a chave da tradução do nome.
@@ -41,7 +43,7 @@ pub struct NewFile {
 }
 
 impl Action {
-    pub const ALL: [Action; 18] = [
+    pub const ALL: [Action; 19] = [
         Action::OpenWeb,
         Action::OpenDocs,
         Action::OpenSheets,
@@ -60,6 +62,7 @@ impl Action {
         Action::ManageSharedDrives,
         Action::AddShortcut,
         Action::SyncFolder,
+        Action::ExcludeFolder,
     ];
 
     /// A tela que a ação abre para o item escolhido (`<tela>:<conta>/<id>`), se abrir uma.
@@ -93,6 +96,7 @@ impl Action {
             Action::NewSharedDrive => ("new-shared-drive", "menu-new-shared-drive"),
             Action::ManageSharedDrives => ("manage-shared-drives", "menu-manage-shared-drives"),
             Action::SyncFolder => ("sync-folder", "menu-sync-folder"),
+            Action::ExcludeFolder => ("exclude-folder", "menu-exclude-folder"),
         }
     }
 

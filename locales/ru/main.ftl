@@ -283,6 +283,7 @@ menu-trash = Просмотреть элементы в корзине
 menu-new-shared-drive = Новый общий диск
 menu-manage-shared-drives = Управление общими дисками
 menu-sync-folder = Добавить в синхронизируемые папки
+menu-exclude-folder = Добавить папку в исключения
 new-document-name = Документ без названия
 new-spreadsheet-name = Таблица без названия
 new-presentation-name = Презентация без названия

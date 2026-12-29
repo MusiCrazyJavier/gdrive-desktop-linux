@@ -283,6 +283,7 @@ menu-trash = Xiquitta elementos itech basura
 menu-new-shared-drive = Yancuic Drive compartido
 menu-manage-shared-drives = Xicadministra in Drives compartidos
 menu-sync-folder = Xictlali itech Carpetas sincronizadas
+menu-exclude-folder = Xictlali carpeta itech exclusiones
 new-document-name = Documento sin título
 new-spreadsheet-name = Hoja de cálculo sin título
 new-presentation-name = Presentación sin título

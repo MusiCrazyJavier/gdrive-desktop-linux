@@ -283,6 +283,7 @@ menu-trash = Nde'e elementos nuu papelera
 menu-new-shared-drive = Unidad compartida nueva
 menu-manage-shared-drives = Administrar unidades compartidas
 menu-sync-folder = Agregar nuu Carpetas sincronizadas
+menu-exclude-folder = Agregar carpeta nuu exclusiones
 new-document-name = Documento sin título
 new-spreadsheet-name = Hoja de cálculo sin título
 new-presentation-name = Presentación sin título

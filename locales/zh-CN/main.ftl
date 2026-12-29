@@ -283,6 +283,7 @@ menu-trash = 查看回收站中的项目
 menu-new-shared-drive = 新建共享云端硬盘
 menu-manage-shared-drives = 管理共享云端硬盘
 menu-sync-folder = 添加到同步文件夹
+menu-exclude-folder = 将文件夹添加到排除项
 new-document-name = 无标题文档
 new-spreadsheet-name = 无标题表格
 new-presentation-name = 无标题演示文稿

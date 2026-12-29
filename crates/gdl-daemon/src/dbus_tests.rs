@@ -4634,12 +4634,79 @@ async fn menu_offers_to_sync_a_folder_outside_the_drive() {
     );
     assert!(!synced.contains(&"sync-folder".into()));
     let inner = local_folder(&h, "Documentos/Notas");
-    assert!(ids(h.proxy.menu(&[inner.to_str().unwrap()]).await.unwrap()).is_empty());
+    assert_eq!(
+        ids(h.proxy.menu(&[inner.to_str().unwrap()]).await.unwrap()),
+        ["exclude-folder"],
+        "uma pasta dentro da pasta sincronizada pode ir para as exclusões"
+    );
     let drive = h.drive().display().to_string();
     assert!(
         h.proxy.menu_action("sync-folder", &[&drive]).await.is_err(),
         "a montagem não vira pasta sincronizada"
     );
+}
+
+/// Uma pasta dentro de uma pasta sincronizada ganha "Adicionar pasta às exclusões"; a raiz do
+/// par não.
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn menu_excludes_a_folder_inside_a_synced_pair() {
+    let h = Harness::new().await;
+    h.logged_in().await;
+    let project = local_folder(&h, "Projeto");
+    let generated = project.join("dist");
+    std::fs::create_dir(&generated).unwrap();
+    std::fs::write(generated.join("bundle.js"), b"x").unwrap();
+    let root = project.display().to_string();
+    let generated_text = generated.display().to_string();
+    h.proxy.add_local_folder("", &root, false).await.unwrap();
+
+    let menu = h.proxy.menu(&[&generated_text]).await.unwrap();
+    assert!(
+        menu.iter()
+            .any(|e| e.id == "exclude-folder" && e.label == "Adicionar pasta às exclusões"),
+        "{menu:?}"
+    );
+    let root_menu = h.proxy.menu(&[&root]).await.unwrap();
+    assert!(
+        !root_menu.iter().any(|e| e.id == "exclude-folder"),
+        "a raiz do par não se exclui: {root_menu:?}"
+    );
+    let file = generated.join("bundle.js").display().to_string();
+    let file_menu = h.proxy.menu(&[&file]).await.unwrap();
+    assert!(
+        !file_menu.iter().any(|e| e.id == "exclude-folder"),
+        "arquivo não é pasta: {file_menu:?}"
+    );
+
+    h.proxy
+        .menu_action("exclude-folder", &[&generated_text])
+        .await
+        .unwrap();
+    let prefs = h.proxy.preferences().await.unwrap();
+    let excluded: Vec<String> = serde_json::from_str(
+        &prefs
+            .iter()
+            .find(|p| p.key == "ExcludedFolders")
+            .unwrap()
+            .value,
+    )
+    .unwrap();
+    assert_eq!(
+        excluded,
+        [generated.canonicalize().unwrap().display().to_string()]
+    );
+    let after = h.proxy.menu(&[&generated_text]).await.unwrap();
+    assert!(
+        !after.iter().any(|e| e.id == "exclude-folder"),
+        "já excluída não oferece de novo: {after:?}"
+    );
+    let err = h
+        .proxy
+        .menu_action("exclude-folder", &[&generated_text])
+        .await
+        .unwrap_err();
+    assert_eq!(err.short_name(), "InvalidArgs");
 }
 
 /// Arquivo já sincronizado de uma pasta do computador também ganha o menu "Google Drive", mesmo

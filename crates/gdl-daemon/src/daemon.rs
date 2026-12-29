@@ -2511,17 +2511,25 @@ impl Daemon {
     }
 
     /// O menu do botão direito para `paths`: itens do Meu Drive (na montagem ou nas pastas
-    /// sincronizadas locais), a pasta "Drives compartilhados" ou uma pasta fora do Drive (só
-    /// "Adicionar a Carpetas Sincronizadas"). Sem conta ou com uma seleção inválida, vazio.
+    /// sincronizadas locais), a pasta "Drives compartilhados", uma pasta fora do Drive
+    /// ("Adicionar a Carpetas Sincronizadas") ou uma pasta dentro de uma pasta sincronizada
+    /// ("Agregar carpeta a exclusiones"). Sem conta ou com uma seleção inválida, vazio.
     pub async fn menu(&self, paths: &[String]) -> Vec<MenuEntry> {
-        let entries = if self.shared_drives_folder(paths).await.is_some() {
+        let shared = self.shared_drives_folder(paths).await.is_some();
+        let exclude = if shared {
+            None
+        } else {
+            self.exclusion_candidate(paths).await
+        };
+        let entries = if shared {
             menu::SHARED_DRIVES.map(|a| (Some(a), "")).into()
         } else {
-            match self.picked_entries(paths).await {
+            match self.picked_entries(paths, exclude.is_some()).await {
                 Some(entries) => entries,
                 None if self.folder_to_sync(paths).await.is_some() => {
                     vec![(Some(Action::SyncFolder), "")]
                 }
+                None if exclude.is_some() => vec![(Some(Action::ExcludeFolder), "")],
                 None => return Vec::new(),
             }
         };
@@ -2544,6 +2552,7 @@ impl Daemon {
     async fn picked_entries(
         &self,
         paths: &[String],
+        can_exclude: bool,
     ) -> Option<Vec<(Option<Action>, &'static str)>> {
         let selection = self.selection(paths).await.ok()?;
         let office = self.prefs().open_office_files_in_docs;
@@ -2551,7 +2560,56 @@ impl Daemon {
             .iter()
             .map(|(engine, item)| picked(engine, item, office))
             .collect();
-        Some(menu::entries(&picked.ok()?))
+        let mut entries = menu::entries(&picked.ok()?);
+        if can_exclude {
+            // Junto das outras operações da pasta, antes do separador que antecede a lixeira.
+            let at = entries
+                .iter()
+                .rposition(|(action, _)| action.is_none())
+                .unwrap_or(entries.len());
+            entries.insert(at, (Some(Action::ExcludeFolder), ""));
+        }
+        Some(entries)
+    }
+
+    /// Uma única pasta dentro de uma pasta sincronizada (nem a raiz do par) que ainda não está
+    /// coberta por `ExcludedFolders`: é o caminho que a ação "Agregar carpeta a exclusiones"
+    /// acrescenta às preferências.
+    async fn exclusion_candidate(&self, paths: &[String]) -> Option<PathBuf> {
+        let [only] = paths else {
+            return None;
+        };
+        let folder = Path::new(only).canonicalize().ok()?;
+        if !folder.is_dir() {
+            return None;
+        }
+        let prefs = self.prefs();
+        let mut inside = false;
+        for root in self.folder_roots().await {
+            let root = Path::new(&root);
+            let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+            let Ok(rel) = folder.strip_prefix(&root) else {
+                continue;
+            };
+            if rel.as_os_str().is_empty() {
+                continue;
+            }
+            let covered = prefs.excluded_folders.iter().any(|ex| {
+                let ex = Path::new(ex);
+                let abs = if ex.is_absolute() {
+                    ex.to_path_buf()
+                } else {
+                    root.join(ex)
+                };
+                let abs = abs.canonicalize().unwrap_or(abs);
+                folder == abs || folder.starts_with(&abs)
+            });
+            if covered {
+                return None;
+            }
+            inside = true;
+        }
+        inside.then_some(folder)
     }
 
     /// Faz a ação `action` do menu nos `paths`; devolve o link em `copy-link` e vazio nas outras.
@@ -2565,6 +2623,18 @@ impl Daemon {
         if action == Action::SyncFolder {
             let path = self.folder_to_sync(paths).await.ok_or_else(invalid)?;
             self.open_screen(format!("preferences:folder:{}", path.display()));
+            return Ok(String::new());
+        }
+        if action == Action::ExcludeFolder {
+            let folder = self.exclusion_candidate(paths).await.ok_or_else(invalid)?;
+            let mut excluded = self.prefs().excluded_folders.clone();
+            let text = folder.to_string_lossy().into_owned();
+            if !excluded.contains(&text) {
+                excluded.push(text);
+            }
+            let value = serde_json::to_string(&excluded).map_err(failed)?;
+            self.set_preferences(vec![("ExcludedFolders".into(), value)])
+                .await?;
             return Ok(String::new());
         }
         if let Some(screen) = action.shared_drives_screen() {
@@ -2621,8 +2691,11 @@ impl Daemon {
                     .map_err(|e| engine_error(e, &item.id.0))?;
                 }
             }
-            Action::NewSharedDrive | Action::ManageSharedDrives | Action::SyncFolder => {
-                unreachable!("tratadas acima (`shared_drives_screen` e `folder_to_sync`)")
+            Action::NewSharedDrive
+            | Action::ManageSharedDrives
+            | Action::SyncFolder
+            | Action::ExcludeFolder => {
+                unreachable!("tratadas acima (`shared_drives_screen`, `folder_to_sync` e exclusão)")
             }
             Action::Refresh => folder()?.0.refresh().await,
             Action::Trash => self.open(DRIVE_TRASH.into()),

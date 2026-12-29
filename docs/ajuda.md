@@ -75,9 +75,11 @@ En el primer uso, el paso **Carpetas de la computadora** ofrece elegir esas subc
 antes de sincronizar: se guardan antes de agregar las carpetas, así que el primer escaneo ya las
 deja fuera y nunca se suben a Drive.
 Los archivos de una carpeta excluida quedan intactos en la computadora; si esa carpeta ya estaba en
-Drive, se mueve a la papelera de Drive (recuperable por 30 días). Quitar la exclusión vuelve a
-sincronizar la carpeta desde cero. Si una carpeta conectada o excluida se borra por fuera de la app,
-la app lo comprueba y deja de mostrarla en las listas (los archivos de Drive se conservan).
+Drive, se mueve a la papelera de Drive (recuperable por 30 días). También se puede excluir una
+subcarpeta de una carpeta sincronizada desde el menú contextual del administrador de archivos:
+**Google Drive › Agregar carpeta a exclusiones**. Quitar la exclusión vuelve a sincronizar la
+carpeta desde cero. Si una carpeta conectada o excluida se borra por fuera de la app, la app lo
+comprueba y deja de mostrarla en las listas (los archivos de Drive se conservan).
 
 ## Papelera
 
@@ -97,7 +99,8 @@ que el dispositivo se conecte, ignorarlo o desactivar la pregunta.
 ## La ventana principal
 
 - **Barra superior:** búsqueda en línea (muestra los archivos mientras escribes, sin abrir otra
-  ventana), botón Pausar/Reanudar, Más opciones y el menú de la cuenta.
+  ventana), botón de pausa/reanudar con icono (y un arco animado mientras se sincronizan archivos),
+  Más opciones y el menú de la cuenta.
 - **Inicio:** lo que requiere atención, los archivos sin conexión, las carpetas conectadas, los
   compartidos contigo, las unidades compartidas y Gemini.
 - **Actividad de sincronización:** el estado actual de la cola arriba y una lista única con filtros
@@ -295,7 +298,9 @@ copiar el vínculo (el aviso dice quién puede abrir), **Disponible sin conexió
 conservar para siempre), **Agregar acceso directo a Drive** (eligiendo la carpeta) y, en los archivos
 de Office, abrir en Documentos, Hojas de cálculo o Presentaciones. En una carpeta que aún no se
 sincroniza, el submenú muestra solo **Agregar a Carpetas Sincronizadas**; al sincronizarla, el menú
-completo aparece en cuanto el archivo queda en el Drive. En Dolphin, Nautilus,
+completo aparece en cuanto el archivo queda en el Drive. En una carpeta dentro de una carpeta
+sincronizada también aparece **Agregar carpeta a exclusiones**, que la añade a la lista de
+exclusiones de Preferencias. En Dolphin, Nautilus,
 Nemo y Caja, cada archivo muestra también una insignia: en la nube, descargado (en caché, por haber
 sido abierto), sin conexión (fijado), sincronizando, en conflicto o con error (el «!» desaparece
 cuando la subida sale bien).
