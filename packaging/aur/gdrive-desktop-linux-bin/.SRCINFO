@@ -1,0 +1,21 @@
+pkgbase = gdrive-desktop-linux-bin
+	pkgdesc = Cliente no oficial de Google Drive para Linux (fork en español con integración GTK)
+	pkgver = 1.4.31
+	pkgrel = 1
+	url = https://github.com/MusiCrazyJavier/gdrive-desktop-linux
+	arch = x86_64
+	license = GPL-3.0-only
+	depends = fuse3
+	depends = webkit2gtk-4.1
+	depends = dbus
+	optdepends = kio: menú contextual y emblemas en Dolphin
+	optdepends = python-gobject: extensiones para Nautilus, Nemo, Caja y Thunar
+	provides = gdrive-desktop-linux
+	conflicts = gdrive-desktop-linux
+	noextract = gdrive-desktop-linux-1.4.31-1-x86_64.pkg.tar.zst
+	options = !strip
+	options = !debug
+	source = https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/download/v1.4.31/gdrive-desktop-linux-1.4.31-1-x86_64.pkg.tar.zst
+	sha256sums = b5a8b3d041ed83d6843012b8dc3454d7756ab8a8aa559b00d8dade9e16246297
+
+pkgname = gdrive-desktop-linux-bin

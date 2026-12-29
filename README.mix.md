@@ -8,6 +8,9 @@
 ![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Lenguaje](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+[![CI](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MusiCrazyJavier/gdrive-desktop-linux?label=release)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MusiCrazyJavier/gdrive-desktop-linux/total?label=downloads)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases)
 
 **Tu'un:** [Español](README.md) · [Português (Brasil)](README.pt-BR.md) · [English](README.en.md) · [中文（简体）](README.zh-CN.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Náhuat](README.nah.md) · [Maya](README.yua.md) · [Mixteco](README.mix.md) · [Tsotsil](README.tzo.md)
 
@@ -74,7 +77,7 @@ Lista completa te detallada yó'o nuu especificación nuu [`docs/`](docs/).
 | **Iniciar sesión (primer uso)** | **Búsqueda en línea** |
 | ![Guía ID de cliente nuu primer uso](docs/imagens/mix/primeiro-uso.png) | ![Resultados desplegables búsqueda nuu barra superior](docs/imagens/mix/pesquisa.png) |
 | **Menú cuenta** | **Menú más opciones (engrane)** |
-| ![Menú cuenta ndi foto, uso espacio te «Agregar otra cuenta»](docs/imagens/mix/menu-da-conta.png) | ![Menú más opciones ndi Preferencias, lista errores, notificaciones te demás](docs/imagens/mix/mais-opcoes.png) |
+| ![Menú cuenta ndi foto, uso espacio te «Agregar otra cuenta»](docs/imagens/mix/menu-da-conta.png) | ![Menú más opciones ndi comentarios, diagnóstico, Preferencias te Acerca de](docs/imagens/mix/mais-opcoes.png) |
 | **Preferencias › Google Drive** | **Preferencias › Configuración** |
 | ![Sección Google Drive Preferencias ndi menú lateral unificado](docs/imagens/mix/preferencias.png) | ![Sección Configuración Preferencias ndi menú lateral unificado](docs/imagens/mix/configuracoes.png) |
 | **Preferencias › Mi computadora** | **Preferencias › Archivos sin conexión** |

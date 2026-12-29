@@ -8,6 +8,9 @@
 ![स्थिति](https://img.shields.io/badge/estado-estable-brightgreen)
 ![लाइसेंस](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![भाषा](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+[![CI](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MusiCrazyJavier/gdrive-desktop-linux?label=release)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MusiCrazyJavier/gdrive-desktop-linux/total?label=downloads)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases)
 
 **भाषाएँ:** [Español](README.md) · [Português (Brasil)](README.pt-BR.md) · [English](README.en.md) · [中文（简体）](README.zh-CN.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Náhuat](README.nah.md) · [Maya](README.yua.md) · [Mixteco](README.mix.md) · [Tsotsil](README.tzo.md)
 
@@ -72,7 +75,7 @@ Google कंप्यूटर के लिए Google Drive केवल Windo
 | **साइन इन (पहली बार उपयोग)** | **इनलाइन खोज** |
 | ![पहली बार उपयोग में Client ID गाइड](docs/imagens/hi/primeiro-uso.png) | ![ऊपरी बार में खोज के ड्रॉपडाउन परिणाम](docs/imagens/hi/pesquisa.png) |
 | **खाता मेनू** | **अधिक विकल्प मेनू (गियर)** |
-| ![फ़ोटो, स्टोरेज उपयोग और "दूसरा खाता जोड़ें" वाला खाता मेनू](docs/imagens/hi/menu-da-conta.png) | ![प्राथमिकताएँ, त्रुटि सूची, सूचनाएँ और अन्य विकल्पों वाला अधिक विकल्प मेनू](docs/imagens/hi/mais-opcoes.png) |
+| ![फ़ोटो, स्टोरेज उपयोग और "दूसरा खाता जोड़ें" वाला खाता मेनू](docs/imagens/hi/menu-da-conta.png) | ![फ़ीडबैक, निदान, प्राथमिकताएँ और ऐप के बारे में वाला अधिक विकल्प मेनू](docs/imagens/hi/mais-opcoes.png) |
 | **प्राथमिकताएँ › Google Drive** | **प्राथमिकताएँ › सेटिंग्स** |
 | ![एकीकृत साइड मेनू वाला प्राथमिकताओं का Google Drive अनुभाग](docs/imagens/hi/preferencias.png) | ![एकीकृत साइड मेनू वाला प्राथमिकताओं का सेटिंग्स अनुभाग](docs/imagens/hi/configuracoes.png) |
 | **प्राथमिकताएँ › मेरा कंप्यूटर** | **प्राथमिकताएँ › ऑफ़लाइन फ़ाइलें** |

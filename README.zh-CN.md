@@ -8,6 +8,9 @@
 ![状态](https://img.shields.io/badge/estado-estable-brightgreen)
 ![许可证](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![语言](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+[![CI](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MusiCrazyJavier/gdrive-desktop-linux?label=release)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MusiCrazyJavier/gdrive-desktop-linux/total?label=downloads)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases)
 
 **语言：** [Español](README.md) · [Português (Brasil)](README.pt-BR.md) · [English](README.en.md) · [中文（简体）](README.zh-CN.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Náhuat](README.nah.md) · [Maya](README.yua.md) · [Mixteco](README.mix.md) · [Tsotsil](README.tzo.md)
 
@@ -68,7 +71,7 @@ Google 仅为 Windows 和 macOS 提供 Google Drive 桌面版。在 Linux 上，
 | **登录（首次使用）** | **在线搜索** |
 | ![首次使用时的 Client ID 指南](docs/imagens/zh-CN/primeiro-uso.png) | ![顶部栏中可展开的搜索结果](docs/imagens/zh-CN/pesquisa.png) |
 | **账户菜单** | **更多选项菜单（齿轮）** |
-| ![账户菜单：含头像、存储空间用量和“添加其他账户”](docs/imagens/zh-CN/menu-da-conta.png) | ![更多选项菜单：含首选项、错误列表、通知等](docs/imagens/zh-CN/mais-opcoes.png) |
+| ![账户菜单：含头像、存储空间用量和“添加其他账户”](docs/imagens/zh-CN/menu-da-conta.png) | ![更多选项菜单：含反馈、诊断、首选项和关于](docs/imagens/zh-CN/mais-opcoes.png) |
 | **首选项 › Google Drive** | **首选项 › 设置** |
 | ![首选项的 Google Drive 部分及统一的侧边栏菜单](docs/imagens/zh-CN/preferencias.png) | ![首选项的设置部分及统一的侧边栏菜单](docs/imagens/zh-CN/configuracoes.png) |
 | **首选项 › 我的计算机** | **首选项 › 离线文件** |

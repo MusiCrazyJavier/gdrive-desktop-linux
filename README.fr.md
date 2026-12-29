@@ -8,6 +8,9 @@
 ![État](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licence](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Langage](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+[![CI](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MusiCrazyJavier/gdrive-desktop-linux?label=release)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MusiCrazyJavier/gdrive-desktop-linux/total?label=downloads)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases)
 
 **Langues :** [Español](README.md) · [Português (Brasil)](README.pt-BR.md) · [English](README.en.md) · [中文（简体）](README.zh-CN.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Náhuat](README.nah.md) · [Maya](README.yua.md) · [Mixteco](README.mix.md) · [Tsotsil](README.tzo.md)
 
@@ -75,7 +78,7 @@ La liste complète et détaillée se trouve dans la spécification sous [`docs/`
 | **Connexion (première utilisation)** | **Recherche en ligne** |
 | ![Guide de l'ID client lors de la première utilisation](docs/imagens/fr/primeiro-uso.png) | ![Résultats déroulants de la recherche dans la barre supérieure](docs/imagens/fr/pesquisa.png) |
 | **Menu du compte** | **Menu Plus d'options (engrenage)** |
-| ![Menu du compte avec la photo, l'utilisation de l'espace et « Ajouter un autre compte »](docs/imagens/fr/menu-da-conta.png) | ![Menu Plus d'options avec Préférences, liste des erreurs, notifications et le reste](docs/imagens/fr/mais-opcoes.png) |
+| ![Menu du compte avec la photo, l'utilisation de l'espace et « Ajouter un autre compte »](docs/imagens/fr/menu-da-conta.png) | ![Menu Plus d'options avec commentaires, diagnostic, Préférences et À propos](docs/imagens/fr/mais-opcoes.png) |
 | **Préférences › Google Drive** | **Préférences › Paramètres** |
 | ![Section Google Drive des Préférences avec le menu latéral unifié](docs/imagens/fr/preferencias.png) | ![Section Paramètres des Préférences avec le menu latéral unifié](docs/imagens/fr/configuracoes.png) |
 | **Préférences › Mon ordinateur** | **Préférences › Fichiers hors ligne** |
