@@ -4,7 +4,7 @@
 
 # gdrive-desktop-linux
 
-![Versão](https://img.shields.io/badge/versi%C3%B3n-1.4.30-blue)
+![Versão](https://img.shields.io/badge/versi%C3%B3n-1.4.31-blue)
 ![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licença](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Linguagem](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
