@@ -8,6 +8,9 @@
 ![Состояние](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Лицензия](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Язык](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+[![CI](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MusiCrazyJavier/gdrive-desktop-linux?label=release)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MusiCrazyJavier/gdrive-desktop-linux/total?label=downloads)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases)
 
 **Языки:** [Español](README.md) · [Português (Brasil)](README.pt-BR.md) · [English](README.en.md) · [中文（简体）](README.zh-CN.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Náhuat](README.nah.md) · [Maya](README.yua.md) · [Mixteco](README.mix.md) · [Tsotsil](README.tzo.md)
 
@@ -74,7 +77,7 @@ Google предлагает Google Drive для компьютера тольк�
 | **Вход (первый запуск)** | **Поиск в верхней панели** |
 | ![Руководство по Client ID при первом запуске](docs/imagens/ru/primeiro-uso.png) | ![Выпадающие результаты поиска в верхней панели](docs/imagens/ru/pesquisa.png) |
 | **Меню аккаунта** | **Меню «Дополнительно» (шестерёнка)** |
-| ![Меню аккаунта с фото, использованием хранилища и пунктом «Добавить ещё один аккаунт»](docs/imagens/ru/menu-da-conta.png) | ![Меню «Дополнительно» с настройками, списком ошибок, уведомлениями и остальным](docs/imagens/ru/mais-opcoes.png) |
+| ![Меню аккаунта с фото, использованием хранилища и пунктом «Добавить ещё один аккаунт»](docs/imagens/ru/menu-da-conta.png) | ![Меню «Дополнительно» с отзывами, диагностикой, настройками и пунктом «О программе»](docs/imagens/ru/mais-opcoes.png) |
 | **Настройки › Google Drive** | **Настройки › Параметры** |
 | ![Раздел Google Drive в настройках с единым боковым меню](docs/imagens/ru/preferencias.png) | ![Раздел «Параметры» в настройках с единым боковым меню](docs/imagens/ru/configuracoes.png) |
 | **Настройки › Мой компьютер** | **Настройки › Файлы офлайн** |

@@ -8,6 +8,9 @@
 ![الحالة](https://img.shields.io/badge/estado-estable-brightgreen)
 ![الترخيص](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![اللغة](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+[![CI](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MusiCrazyJavier/gdrive-desktop-linux?label=release)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MusiCrazyJavier/gdrive-desktop-linux/total?label=downloads)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases)
 
 **اللغات:** [الإسبانية](README.md) · [البرتغالية (البرازيل)](README.pt-BR.md) · [الإنجليزية](README.en.md) · [الصينية (المبسطة)](README.zh-CN.md) · [الهندية](README.hi.md) · [العربية](README.ar.md) · [الفرنسية](README.fr.md) · [الروسية](README.ru.md) · [الناهواتل](README.nah.md) · [المايا](README.yua.md) · [الميكستيك](README.mix.md) · [التسوتسيل](README.tzo.md)
 
@@ -71,7 +74,7 @@
 | **تسجيل الدخول (الاستخدام الأول)** | **البحث المباشر** |
 | ![دليل Client ID في الاستخدام الأول](docs/imagens/ar/primeiro-uso.png) | ![نتائج البحث المنسدلة في الشريط العلوي](docs/imagens/ar/pesquisa.png) |
 | **قائمة الحساب** | **قائمة المزيد من الخيارات (الترس)** |
-| ![قائمة الحساب مع الصورة واستخدام المساحة و«إضافة حساب آخر»](docs/imagens/ar/menu-da-conta.png) | ![قائمة المزيد من الخيارات مع التفضيلات وقائمة الأخطاء والإشعارات وغيرها](docs/imagens/ar/mais-opcoes.png) |
+| ![قائمة الحساب مع الصورة واستخدام المساحة و«إضافة حساب آخر»](docs/imagens/ar/menu-da-conta.png) | ![قائمة المزيد من الخيارات مع الملاحظات والتشخيص والتفضيلات وحول التطبيق](docs/imagens/ar/mais-opcoes.png) |
 | **التفضيلات › Google Drive** | **التفضيلات › الإعدادات** |
 | ![قسم Google Drive في التفضيلات مع القائمة الجانبية الموحّدة](docs/imagens/ar/preferencias.png) | ![قسم الإعدادات في التفضيلات مع القائمة الجانبية الموحّدة](docs/imagens/ar/configuracoes.png) |
 | **التفضيلات › جهاز الكمبيوتر** | **التفضيلات › الملفات المتاحة دون اتصال** |

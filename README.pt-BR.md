@@ -8,6 +8,9 @@
 ![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licença](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Linguagem](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+[![CI](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MusiCrazyJavier/gdrive-desktop-linux?label=release)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MusiCrazyJavier/gdrive-desktop-linux/total?label=downloads)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases)
 
 **Idiomas:** [Espanhol](README.md) · [Português (Brasil)](README.pt-BR.md) · [Inglês](README.en.md) · [Chinês (Simplificado)](README.zh-CN.md) · [Hindi](README.hi.md) · [Árabe](README.ar.md) · [Francês](README.fr.md) · [Russo](README.ru.md) · [Náhuat](README.nah.md) · [Maya](README.yua.md) · [Mixteco](README.mix.md) · [Tsotsil](README.tzo.md)
 
@@ -74,7 +77,7 @@ A lista completa e detalhada está na especificação em [`docs/`](docs/).
 | **Login (primeiro uso)** | **Busca on-line** |
 | ![Guia do ID de cliente no primeiro uso](docs/imagens/pt-BR/primeiro-uso.png) | ![Resultados expansíveis da busca na barra superior](docs/imagens/pt-BR/pesquisa.png) |
 | **Menu da conta** | **Menu de mais opções (engrenagem)** |
-| ![Menu da conta com a foto, o uso do espaço e «Adicionar outra conta»](docs/imagens/pt-BR/menu-da-conta.png) | ![Menu de mais opções com Preferências, lista de erros, notificações e afins](docs/imagens/pt-BR/mais-opcoes.png) |
+| ![Menu da conta com a foto, o uso do espaço e «Adicionar outra conta»](docs/imagens/pt-BR/menu-da-conta.png) | ![Menu de mais opções com comentários, diagnóstico, Preferências e Sobre](docs/imagens/pt-BR/mais-opcoes.png) |
 | **Preferências › Google Drive** | **Preferências › Configurações** |
 | ![Seção Google Drive das Preferências com o menu lateral unificado](docs/imagens/pt-BR/preferencias.png) | ![Seção Configurações das Preferências com o menu lateral unificado](docs/imagens/pt-BR/configuracoes.png) |
 | **Preferências › Meu computador** | **Preferências › Arquivos off-line** |

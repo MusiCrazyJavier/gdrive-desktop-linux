@@ -8,6 +8,9 @@
 ![Status](https://img.shields.io/badge/estado-estable-brightgreen)
 ![License](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Language](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+[![CI](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MusiCrazyJavier/gdrive-desktop-linux?label=release)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MusiCrazyJavier/gdrive-desktop-linux/total?label=downloads)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases)
 
 **Languages:** [Spanish](README.md) · [Portuguese (Brazil)](README.pt-BR.md) · [English](README.en.md) · [Chinese (Simplified)](README.zh-CN.md) · [Hindi](README.hi.md) · [Arabic](README.ar.md) · [French](README.fr.md) · [Russian](README.ru.md) · [Náhuat](README.nah.md) · [Maya](README.yua.md) · [Mixtec](README.mix.md) · [Tsotsil](README.tzo.md)
 
@@ -73,7 +76,7 @@ The complete and detailed list is in the specification in [`docs/`](docs/).
 | **Sign-in (first use)** | **Online search** |
 | ![Client ID guide on first use](docs/imagens/en/primeiro-uso.png) | ![Expandable results of the search in the top bar](docs/imagens/en/pesquisa.png) |
 | **Account menu** | **More options menu (gear)** |
-| ![Account menu with photo, storage usage, and "Add another account"](docs/imagens/en/menu-da-conta.png) | ![More options menu with Preferences, error list, notifications, and others](docs/imagens/en/mais-opcoes.png) |
+| ![Account menu with photo, storage usage, and "Add another account"](docs/imagens/en/menu-da-conta.png) | ![More options menu with feedback, diagnostics, Preferences, and About](docs/imagens/en/mais-opcoes.png) |
 | **Preferences › Google Drive** | **Preferences › Settings** |
 | ![Google Drive section of Preferences with the unified sidebar](docs/imagens/en/preferencias.png) | ![Settings section of Preferences with the unified sidebar](docs/imagens/en/configuracoes.png) |
 | **Preferences › My computer** | **Preferences › Offline files** |

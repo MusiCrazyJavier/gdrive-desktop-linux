@@ -8,6 +8,9 @@
 ![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Lenguaje](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+[![CI](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MusiCrazyJavier/gdrive-desktop-linux?label=release)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MusiCrazyJavier/gdrive-desktop-linux/total?label=downloads)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases)
 
 **Idiomas:** [Español](README.md) · [Português (Brasil)](README.pt-BR.md) · [English](README.en.md) · [中文（简体）](README.zh-CN.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Náhuat](README.nah.md) · [Maya](README.yua.md) · [Mixteco](README.mix.md) · [Tsotsil](README.tzo.md)
 
@@ -74,7 +77,7 @@ La lista completa y detallada está en la especificación en [`docs/`](docs/).
 | **Inicio de sesión (primer uso)** | **Búsqueda en línea** |
 | ![Guía del ID de cliente en el primer uso](docs/imagens/primeiro-uso.png) | ![Resultados desplegables de la búsqueda en la barra superior](docs/imagens/pesquisa.png) |
 | **Menú de la cuenta** | **Menú de más opciones (engrane)** |
-| ![Menú de la cuenta con la foto, el uso del espacio y «Agregar otra cuenta»](docs/imagens/menu-da-conta.png) | ![Menú de más opciones con Preferencias, lista de errores, notificaciones y demás](docs/imagens/mais-opcoes.png) |
+| ![Menú de la cuenta con la foto, el uso del espacio y «Agregar otra cuenta»](docs/imagens/menu-da-conta.png) | ![Menú de más opciones con comentarios, diagnóstico, Preferencias y Acerca de](docs/imagens/mais-opcoes.png) |
 | **Preferencias › Google Drive** | **Preferencias › Configuración** |
 | ![Sección Google Drive de las Preferencias con el menú lateral unificado](docs/imagens/preferencias.png) | ![Sección Configuración de las Preferencias con el menú lateral unificado](docs/imagens/configuracoes.png) |
 | **Preferencias › Mi computadora** | **Preferencias › Archivos sin conexión** |

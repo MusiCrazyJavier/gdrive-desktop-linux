@@ -8,6 +8,9 @@
 ![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Lenguaje](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+[![CI](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MusiCrazyJavier/gdrive-desktop-linux?label=release)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MusiCrazyJavier/gdrive-desktop-linux/total?label=downloads)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases)
 
 **K'opetik:** [Español](README.md) · [Português (Brasil)](README.pt-BR.md) · [English](README.en.md) · [中文（简体）](README.zh-CN.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Náhuat](README.nah.md) · [Maya](README.yua.md) · [Mixteco](README.mix.md) · [Tsotsil](README.tzo.md)
 
@@ -74,7 +77,7 @@ Li lista completa xchi'uk detallada oy ta especificación ta [`docs/`](docs/).
 | **Och ta cuenta (primer uso)** | **Búsqueda en línea** |
 | ![Guía del Client ID ta primer uso](docs/imagens/tzo/primeiro-uso.png) | ![Resultados xu' x-jev de búsqueda ta barra de arriba](docs/imagens/tzo/pesquisa.png) |
 | **Menú de cuenta** | **Menú de mas opciones (engrane)** |
-| ![Menú de cuenta xchi'uk foto, uso del espacio xchi'uk «Agregar otra cuenta»](docs/imagens/tzo/menu-da-conta.png) | ![Menú de mas opciones xchi'uk Preferencias, lista de errores, notificaciones xchi'uk yan](docs/imagens/tzo/mais-opcoes.png) |
+| ![Menú de cuenta xchi'uk foto, uso del espacio xchi'uk «Agregar otra cuenta»](docs/imagens/tzo/menu-da-conta.png) | ![Menú de mas opciones xchi'uk comentarios, diagnóstico, Preferencias xchi'uk Acerca de](docs/imagens/tzo/mais-opcoes.png) |
 | **Preferencias › Google Drive** | **Preferencias › Ajustes** |
 | ![Sección Google Drive de Preferencias xchi'uk menú lateral unificado](docs/imagens/tzo/preferencias.png) | ![Sección Ajustes de Preferencias xchi'uk menú lateral unificado](docs/imagens/tzo/configuracoes.png) |
 | **Preferencias › Mi computadora** | **Preferencias › Archivos sin internet** |

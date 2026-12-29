@@ -8,6 +8,9 @@
 ![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Lenguaje](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+[![CI](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MusiCrazyJavier/gdrive-desktop-linux?label=release)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MusiCrazyJavier/gdrive-desktop-linux/total?label=downloads)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases)
 
 **Tlahtolli:** [Español](README.md) · [Português (Brasil)](README.pt-BR.md) · [English](README.en.md) · [中文（简体）](README.zh-CN.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Náhuat](README.nah.md) · [Maya](README.yua.md) · [Mixteco](README.mix.md) · [Tsotsil](README.tzo.md)
 
@@ -74,7 +77,7 @@ In lista completo huan detallado catqui itech especificación itech [`docs/`](do
 | **Inicio de sesión (achto uso)** | **Búsqueda en línea** |
 | ![Guía de Client ID itech achto uso](docs/imagens/nah/primeiro-uso.png) | ![Resultados desplegables de búsqueda itech barra superior](docs/imagens/nah/pesquisa.png) |
 | **Menú de cuenta** | **Menú de oc miac opciones (engrane)** |
-| ![Menú de cuenta ica foto, uso de espacio huan «Agregar otra cuenta»](docs/imagens/nah/menu-da-conta.png) | ![Menú de oc miac opciones ica Preferencias, lista de errores, notificaciones huan occequeh](docs/imagens/nah/mais-opcoes.png) |
+| ![Menú de cuenta ica foto, uso de espacio huan «Agregar otra cuenta»](docs/imagens/nah/menu-da-conta.png) | ![Menú de oc miac opciones ica comentarios, diagnóstico, Preferencias huan Acerca de](docs/imagens/nah/mais-opcoes.png) |
 | **Preferencias › Google Drive** | **Preferencias › Configuración** |
 | ![Sección Google Drive de Preferencias ica menú lateral unificado](docs/imagens/nah/preferencias.png) | ![Sección Configuración de Preferencias ica menú lateral unificado](docs/imagens/nah/configuracoes.png) |
 | **Preferencias › Mi computadora** | **Preferencias › Archivos sin conexión** |

@@ -31,20 +31,23 @@ mismo creas en tu proyecto de Google Cloud (y, una vez al día, pregunta a GitHu
 versión de la app; si pides actualizar, descarga de ahí el paquete nuevo). El proyecto no tiene
 servidores y no recibe ningún dato tuyo. No tiene relación con Google ni cuenta con su aprobación.
 
-## Dos variantes para descargar
+## Descargas e instalación
 
-Los [releases del proyecto original](https://github.com/junior9283/gdrive-desktop-linux/releases/latest)
-traen dos variantes de la misma app; elige la tuya (también conviven en la misma computadora). Las
-compilaciones de este fork se publican en las
-[releases del fork](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases) con la
-variante `gdrive-desktop-linux`:
+Las compilaciones de este fork se publican en las
+[releases del fork](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases) para Linux
+x86_64:
 
-- **gdrive-desktop-linux** (archivos `gdrive-desktop-linux*`): usas un ID de cliente creado en tu
-  propio proyecto de Google Cloud, como siempre.
-- **GeraSync** (archivos `gerasync*`): instala e inicia sesión, con el ID de cliente oficial del
-  proyecto incluido. Tiene carpeta (`~/GeraSync`), icono y [sitio propios](https://gerasync.solusapp.net/).
-  Está en verificación por Google; hasta que termine, el inicio de sesión muestra el aviso de app no
-  verificada.
+- **gdrive-desktop-linux** (archivos `gdrive-desktop-linux*`): usa un ID de cliente creado en tu
+  propio proyecto de Google Cloud. Incluye el código del proyecto original, la traducción es-MX,
+  el navegador de nube, la protección contra borrados masivos y la actualización firmada. Se
+  publica como `.deb`, `.rpm`, `.pkg.tar.zst` y `.tar.gz`, con `SHA256SUMS` y firma minisign.
+- **Proyecto original**: el proyecto en portugués
+  ([`junior9283/gdrive-desktop-linux`](https://github.com/junior9283/gdrive-desktop-linux)) mantiene
+  la variante **GeraSync** y sus propios releases.
+
+Para instalar, descarga el archivo de tu distribución en la
+[página de releases del fork](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+y sigue las instrucciones del `README.md` del repositorio.
 
 - [Código fuente e instalación](https://github.com/MusiCrazyJavier/gdrive-desktop-linux)
 - [Política de Privacidad](politica-de-privacidade.md)

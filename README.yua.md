@@ -8,6 +8,9 @@
 ![Estado](https://img.shields.io/badge/estado-estable-brightgreen)
 ![Licencia](https://img.shields.io/badge/licencia-GPL--3.0-green)
 ![Lenguaje](https://img.shields.io/badge/Rust-%E2%9C%93-b7410e)
+[![CI](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/MusiCrazyJavier/gdrive-desktop-linux?label=release)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/MusiCrazyJavier/gdrive-desktop-linux/total?label=downloads)](https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases)
 
 **T'aan'obo':** [Español](README.md) · [Português (Brasil)](README.pt-BR.md) · [English](README.en.md) · [中文（简体）](README.zh-CN.md) · [हिन्दी](README.hi.md) · [العربية](README.ar.md) · [Français](README.fr.md) · [Русский](README.ru.md) · [Náhuat](README.nah.md) · [Maya](README.yua.md) · [Mixteco](README.mix.md) · [Tsotsil](README.tzo.md)
 
@@ -74,7 +77,7 @@ Le lista completa yéetel detallada yaan ich le especificación ich [`docs/`](do
 | **Inicio de sesión (yáax uso)** | **Búsqueda en línea** |
 | ![Guía ti' le Client ID ti' le yáax uso](docs/imagens/yua/primeiro-uso.png) | ![Resultado'obo' desplegable'obo' ti' le búsqueda ich le barra superior](docs/imagens/yua/pesquisa.png) |
 | **Menú ti' le cuenta** | **Menú ti' ya'ab opciones (engrane)** |
-| ![Menú ti' le cuenta yéetel le foto, le uso ti' le espacio yéetel «Ts'áa ula'ak cuenta»](docs/imagens/yua/menu-da-conta.png) | ![Menú ti' ya'ab opciones yéetel Preferencias, lista de error'obo', notificacion'obo' yéetel le ula'ak'obo'](docs/imagens/yua/mais-opcoes.png) |
+| ![Menú ti' le cuenta yéetel le foto, le uso ti' le espacio yéetel «Ts'áa ula'ak cuenta»](docs/imagens/yua/menu-da-conta.png) | ![Menú ti' ya'ab opciones yéetel comentarios, diagnóstico, Preferencias yéetel Acerca de](docs/imagens/yua/mais-opcoes.png) |
 | **Preferencias › Google Drive** | **Preferencias › Configuración** |
 | ![Sección Google Drive ti' le Preferencias yéetel le menú lateral unificado](docs/imagens/yua/preferencias.png) | ![Sección Configuración ti' le Preferencias yéetel le menú lateral unificado](docs/imagens/yua/configuracoes.png) |
 | **Preferencias › In computadora** | **Preferencias › Archivo'obo' sin conexión** |
