@@ -24,11 +24,6 @@ cd packaging/aur/gdrive-desktop-linux-bin
 makepkg --printsrcinfo > .SRCINFO
 ```
 
-> La release **v1.4.33** todavía no está publicada: `sha256sums` queda como
-> `PENDING_RELEASE_SHA256` a propósito. Al publicar la release, sustituye ese valor por el
-> SHA-256 real del `.pkg.tar.zst` en `SHA256SUMS`, regenera `.SRCINFO` y solo entonces sube el
-> paquete al AUR.
-
 ## Publicar en el AUR
 
 El AUR es un repositorio Git por paquete y requiere una cuenta con clave SSH registrada:
