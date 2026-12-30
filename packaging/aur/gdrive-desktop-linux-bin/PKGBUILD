@@ -20,9 +20,7 @@ options=('!strip' '!debug')
 _pkgfile="${_pkgname}-${pkgver}-1-x86_64.pkg.tar.zst"
 source=("${url}/releases/download/v${pkgver}/${_pkgfile}")
 noextract=("${_pkgfile}")
-# Replace with the SHA-256 of the v1.4.33 .pkg.tar.zst from the release SHA256SUMS
-# before publishing to the AUR.
-sha256sums=('PENDING_RELEASE_SHA256')
+sha256sums=('d19d79391fc472be33588f65ae2abfd3517a87d2cd1d5e53b925b42f87dfeadd')
 
 package() {
   bsdtar -xf "$srcdir/${_pkgfile}" -C "$pkgdir" \

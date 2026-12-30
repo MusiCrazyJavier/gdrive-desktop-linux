@@ -16,6 +16,6 @@ pkgbase = gdrive-desktop-linux-bin
 	options = !strip
 	options = !debug
 	source = https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/download/v1.4.33/gdrive-desktop-linux-1.4.33-1-x86_64.pkg.tar.zst
-	sha256sums = PENDING_RELEASE_SHA256
+	sha256sums = d19d79391fc472be33588f65ae2abfd3517a87d2cd1d5e53b925b42f87dfeadd
 
 pkgname = gdrive-desktop-linux-bin
