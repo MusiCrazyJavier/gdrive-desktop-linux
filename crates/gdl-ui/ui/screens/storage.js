@@ -25,6 +25,9 @@ const screen = {
   ctx: null, ui: null, overview: null, trash: null, heavy: null, heavyLoaded: false,
   trashPage: 1, asked: 0,
 };
+// Itens que acabaram de sair da lixeira: ficam escondidos até a listagem do Drive refletir a
+// mudança (evita o item reaparecer no redesenho enquanto o Drive ainda responde a lista antiga).
+const hiddenTrash = new Set();
 
 export async function renderSection(ctx) {
   const css = stylesheet('screens/storage.css');
@@ -119,11 +122,16 @@ async function refresh() {
       api.call('storage_overview'), api.call('trash_list'),
     ]);
     if (asked !== screen.asked || screen.ui !== ui) return false;
+    const present = new Set(trash.map((item) => item.id));
+    for (const id of [...hiddenTrash]) {
+      if (!present.has(id)) hiddenTrash.delete(id);
+    }
+    const visibleTrash = trash.filter((item) => !hiddenTrash.has(item.id));
     screen.overview = overview;
-    screen.trash = trash;
+    screen.trash = visibleTrash;
     ui.notice.hidden = true;
     drawOverview(overview);
-    drawTrash(trash);
+    drawTrash(visibleTrash);
     if (screen.heavyLoaded) {
       try {
         const heavy = await api.call('storage_heavy');
@@ -182,7 +190,9 @@ function drawTrash(items) {
   const { t, locale } = screen.ctx;
   const ui = screen.ui;
   // O total autoritativo é o da cota (inclui os filhos das pastas na lixeira).
-  const bytes = Math.max(screen.overview?.trash_used ?? 0, totalBytes(items));
+  const bytes = items.length
+    ? Math.max(screen.overview?.trash_used ?? 0, totalBytes(items))
+    : 0;
   ui.trashSummary.textContent =
     `${t('storage-trash-count', { count: items.length })} · ${formatSize(bytes, locale)}`;
   ui.emptyButton.disabled = items.length === 0;
@@ -261,9 +271,17 @@ async function loadHeavy() {
   }
 }
 
+// Tira o item (ou a lixeira inteira) da lista na hora; a releitura seguinte confirma no Drive.
+function removeFromTrashList(ids) {
+  for (const id of ids) hiddenTrash.add(id);
+  screen.trash = (screen.trash ?? []).filter((item) => !hiddenTrash.has(item.id));
+  if (screen.ui) drawTrash(screen.trash);
+}
+
 function restoreTrash(item) {
   const { api, t } = screen.ctx;
   attempt(api.call('trash_restore', { item_id: item.id }), async () => {
+    removeFromTrashList([item.id]);
     toast(t('storage-trash-restored'));
     await refresh();
   });
@@ -300,6 +318,7 @@ async function deleteTrash(item) {
   });
   if (!ok) return;
   attempt(api.call('trash_delete', { item_id: item.id }), async () => {
+    removeFromTrashList([item.id]);
     toast(t('storage-trash-deleted'));
     await refresh();
   });
@@ -324,6 +343,7 @@ async function emptyTrash() {
   const ui = screen.ui;
   if (ui) ui.emptyButton.disabled = true;
   attempt(api.call('empty_trash'), async () => {
+    removeFromTrashList((screen.trash ?? []).map((entry) => entry.id));
     toast(t('storage-trash-emptied'));
     await refresh();
   }).finally(() => {
