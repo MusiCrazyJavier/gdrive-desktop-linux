@@ -82,7 +82,7 @@ export function accountMenu(anchor, ctx) {
       : []),
     ...(menu.canAdd ? [{ id: 'add-account', label: t('account-add'), action: () => api.openScreen('onboarding', 'add') }] : []),
     '-',
-    { id: 'storage', label: t('storage-manage'), action: () => api.openLink('storage') },
+    { id: 'storage', label: t('storage-manage'), action: () => api.openScreen('preferences', 'storage') },
     { id: 'disconnect', label: t('account-disconnect'), action: () => disconnect(ctx) },
     '-',
     { id: 'privacy', label: t('link-privacy'), action: () => api.openLink('privacy') },

@@ -254,6 +254,43 @@ onboarding-slow-title = Is sign-in taking too long?
 onboarding-slow-text = If the Google page closed or showed an error, generate a new link and try again.
 onboarding-regenerate-link = Generate link again
 storage-manage = Manage storage
+storage-title = Storage
+storage-quota-title = Storage usage
+storage-quota-summary = { $used } of { $total } used
+storage-quota-unlimited = { $used } used · Unlimited storage
+storage-quota-bar = Storage usage breakdown
+storage-drive = Drive files
+storage-trash = Trash
+storage-other = Other Google services
+storage-free = Free
+storage-loading = Loading…
+storage-load-failed = Could not load storage data.
+storage-trash-count = { $count ->
+    [one] 1 item
+   *[other] { $count } items
+}
+storage-trash-empty = The trash is empty.
+storage-trash-hint = Items in the trash of My Drive. The trash of shared drives is managed separately in Google Drive on the web.
+storage-empty-trash = Empty trash
+storage-trash-restore = Restore
+storage-trash-delete = Delete permanently
+storage-trash-restored = Restored to Drive
+storage-trash-deleted = Deleted permanently
+storage-trash-emptied = Trash emptied
+storage-delete-title = Delete permanently?
+storage-delete-body = "{ $name }" ({ $size }) will be deleted forever. This can't be undone.
+storage-empty-title = Empty the trash?
+storage-empty-body = Everything in the trash will be deleted forever. This can't be undone.
+storage-confirm-label = Confirmation code
+storage-confirm-hint = Type the code { $code } to confirm.
+storage-heavy-title = Largest files
+storage-heavy-text = The largest files in your Drive. The preview uses Google's thumbnail and does not download the whole file.
+storage-heavy-load = Show largest files
+storage-heavy-empty = No files to show.
+storage-heavy-open = Open in Drive
+storage-preview = Preview
+storage-preview-loading = Loading preview…
+storage-preview-unavailable = No preview available for this file.
 
 more-errors = { $count ->
     [0] Error list

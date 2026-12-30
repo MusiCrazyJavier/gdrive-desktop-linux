@@ -296,6 +296,33 @@ pub struct AccountInfo {
     pub quota_total: i64,
 }
 
+/// Resposta de `StorageOverview`: a cota da conta e o uso do Drive e da lixeira.
+#[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
+pub struct StorageOverview {
+    /// Armazenamento usado em todos os serviços Google da conta.
+    pub quota_used: u64,
+    /// -1: armazenamento ilimitado.
+    pub quota_total: i64,
+    /// Uso de todos os arquivos do Google Drive (inclusive a lixeira).
+    pub drive_used: u64,
+    /// Uso dos arquivos na lixeira do Google Drive.
+    pub trash_used: u64,
+}
+
+/// Um item das listas de armazenamento (lixeira ou arquivos mais pesados).
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct StorageItem {
+    pub id: String,
+    pub name: String,
+    /// Tipo MIME do arquivo no Drive.
+    pub mime: String,
+    pub size: u64,
+    pub modified_ms: i64,
+    pub is_folder: bool,
+    /// O Google tem uma miniatura: a vista prévia não precisa baixar o arquivo.
+    pub has_thumbnail: bool,
+}
+
 /// Resposta de `OfflineSummary`: o espaço dos arquivos off-line e do cache.
 #[derive(Debug, Default, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct OfflineSummary {
@@ -631,6 +658,20 @@ pub trait Service {
     ) -> Result<String, ServiceError>;
     fn status(&self, account: &str) -> Result<Status, ServiceError>;
     fn account_info(&self, account: &str) -> Result<AccountInfo, ServiceError>;
+    /// A cota da conta e o uso do Drive e da lixeira.
+    fn storage_overview(&self, account: &str) -> Result<StorageOverview, ServiceError>;
+    /// Os itens na lixeira do Meu Drive, do mais recente para o mais antigo.
+    fn trash_list(&self, account: &str) -> Result<Vec<StorageItem>, ServiceError>;
+    /// Os arquivos mais pesados do Meu Drive, do maior para o menor.
+    fn storage_heavy(&self, account: &str) -> Result<Vec<StorageItem>, ServiceError>;
+    /// A miniatura do item em PNG, sem baixar o arquivo; vazia se o Google não tiver uma.
+    fn storage_preview(&self, account: &str, item_id: &str) -> Result<Vec<u8>, ServiceError>;
+    /// Tira o item da lixeira.
+    fn trash_restore(&self, account: &str, item_id: &str) -> Result<(), ServiceError>;
+    /// Apaga de vez um item da lixeira; recusa com `Refused` (`not-trashed`) fora dela.
+    fn trash_delete(&self, account: &str, item_id: &str) -> Result<(), ServiceError>;
+    /// Esvazia a lixeira do Meu Drive.
+    fn empty_trash(&self, account: &str) -> Result<(), ServiceError>;
     /// A atividade de sincronização, a mais recente primeiro (até 500 itens).
     fn activity(&self, account: &str) -> Result<Vec<ActivityItem>, ServiceError>;
     /// Os últimos 50 itens sincronizados e os últimos 50 eliminados, mais recentes primeiro.

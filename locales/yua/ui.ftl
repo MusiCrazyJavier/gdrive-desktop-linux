@@ -254,6 +254,43 @@ onboarding-slow-title = ¿Táan u tomar demasiado tiempo le inicio de sesión?
 onboarding-slow-text = Wa ts'apa'an le página de Google wala' ts'áa ye'es jump'éel error, generar jump'éel túumben enlace yéetel beet xan.
 onboarding-regenerate-link = Generar enlace xan
 storage-manage = Controlar almacenamiento
+storage-title = Almacenamiento
+storage-quota-title = Uso ti' almacenamiento
+storage-quota-summary = { $used } ti' { $total } ts'o'ok u meyaj
+storage-quota-unlimited = { $used } ts'o'ok u meyaj · Ma' k'a'an límite ti' almacenamiento
+storage-quota-bar = Desglose uso almacenamiento
+storage-drive = Archivo'obo' ti' Drive
+storage-trash = Papelera
+storage-other = Uláak' servicios Google
+storage-free = Libre
+storage-loading = Táan u cargar…
+storage-load-failed = Ma' tu páajta'al u cargar le datos ti' almacenamiento.
+storage-trash-count = { $count ->
+    [one] 1 elemento
+   *[other] { $count } elemento'obo'
+}
+storage-trash-empty = Le papelera'a' ma' yaan ba'ax ichil.
+storage-trash-hint = Le ba'alo'obo' yaan ti' le papelera ti' In Drive. Le papelera ti' le Drive compartido'obo' ku administrar tu láak' tu Google Drive ich internet.
+storage-empty-trash = Vaciar le papelera'a'
+storage-trash-restore = Restaurar
+storage-trash-delete = Eliminar para siempre
+storage-trash-restored = Restaurado ti' Drive
+storage-trash-deleted = Eliminado para siempre
+storage-trash-emptied = Papelera vaciada
+storage-delete-title = ¿Eliminar para siempre?
+storage-delete-body = "{ $name }" ({ $size }) ken u eliminar para siempre. Ma' tu páajta'al u sutul.
+storage-empty-title = ¿Vaciar le papelera'a'?
+storage-empty-body = Tuláakal ba'ax yaan ti' papelera ken u eliminar para siempre. Ma' tu páajta'al u sutul.
+storage-confirm-label = Código ti' confirmación
+storage-confirm-hint = Ts'íib le código { $code } utia'al confirmar.
+storage-heavy-title = Archivo'obo' asab k'áana'
+storage-heavy-text = Le archivo'obo' asab k'áana' ti' a Drive. Le vista previa'a' ku meyaj yéetel miniatura Google yéetel ma' tu descargar tuláakal le archivo.
+storage-heavy-load = Ts'áa u ye'il archivo'obo' asab k'áana'
+storage-heavy-empty = Ma' yaan archivo'obo' utia'al u ye'il.
+storage-heavy-open = Je'e ti' Drive
+storage-preview = Vista previa
+storage-preview-loading = Táan u cargar vista previa…
+storage-preview-unavailable = Ma' yaan vista previa ti' le archivo'a'.
 
 more-errors = { $count ->
     [0] Lista de error'obo'

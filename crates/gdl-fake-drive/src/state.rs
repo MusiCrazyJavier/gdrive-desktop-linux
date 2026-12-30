@@ -444,6 +444,28 @@ impl State {
         self.changes.push((self.change_seq, id.to_string()));
     }
 
+    /// Apaga o item e todos os que estão dentro dele, como o Drive faz ao apagar de vez.
+    pub(crate) fn delete_tree(&mut self, id: &str) {
+        let mut victims = vec![id.to_string()];
+        let mut next = 0;
+        while next < victims.len() {
+            let current = victims[next].clone();
+            let children: Vec<String> = self
+                .files
+                .values()
+                .filter(|f| f.parents.contains(&current))
+                .map(|f| f.id.clone())
+                .collect();
+            victims.extend(children);
+            next += 1;
+        }
+        for victim in victims {
+            if self.files.remove(&victim).is_some() {
+                self.record_change(&victim);
+            }
+        }
+    }
+
     pub(crate) fn add(
         &mut self,
         parent: &str,
@@ -633,6 +655,7 @@ impl State {
         if !f.app_properties.is_empty() {
             v["appProperties"] = json!(f.app_properties);
         }
+        v["quotaBytesUsed"] = f.content.len().to_string().into();
         if f.has_content() {
             v["size"] = f.content.len().to_string().into();
             v["md5Checksum"] = f.md5.clone().into();

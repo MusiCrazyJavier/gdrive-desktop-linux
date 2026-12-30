@@ -254,6 +254,43 @@ onboarding-slow-title = ¿El inicio de sesión tarda demasiado?
 onboarding-slow-text = Si la página de Google se cerró o mostró un error, genera un vínculo nuevo y vuelve a intentarlo.
 onboarding-regenerate-link = Generar vínculo de nuevo
 storage-manage = Administrar almacenamiento
+storage-title = Almacenamiento
+storage-quota-title = Uso del almacenamiento
+storage-quota-summary = { $used } de { $total } en uso
+storage-quota-unlimited = { $used } en uso · Almacenamiento ilimitado
+storage-quota-bar = Desglose del uso del almacenamiento
+storage-drive = Archivos de Drive
+storage-trash = Papelera
+storage-other = Otros servicios de Google
+storage-free = Libre
+storage-loading = Cargando…
+storage-load-failed = No se pudieron cargar los datos de almacenamiento.
+storage-trash-count = { $count ->
+    [one] 1 elemento
+   *[other] { $count } elementos
+}
+storage-trash-empty = La papelera está vacía.
+storage-trash-hint = Elementos en la papelera de Mi unidad. La papelera de las unidades compartidas se administra por separado en Google Drive en la web.
+storage-empty-trash = Vaciar papelera
+storage-trash-restore = Restaurar
+storage-trash-delete = Eliminar permanentemente
+storage-trash-restored = Restaurado en Drive
+storage-trash-deleted = Eliminado permanentemente
+storage-trash-emptied = Papelera vaciada
+storage-delete-title = ¿Eliminar permanentemente?
+storage-delete-body = «{ $name }» ({ $size }) se eliminará para siempre. Esta acción no se puede deshacer.
+storage-empty-title = ¿Vaciar la papelera?
+storage-empty-body = Todo lo que está en la papelera se eliminará para siempre. Esta acción no se puede deshacer.
+storage-confirm-label = Código de confirmación
+storage-confirm-hint = Escribe el código { $code } para confirmar.
+storage-heavy-title = Archivos más pesados
+storage-heavy-text = Los archivos más pesados de tu Drive. La vista previa usa la miniatura de Google y no descarga el archivo completo.
+storage-heavy-load = Mostrar archivos más pesados
+storage-heavy-empty = No hay archivos para mostrar.
+storage-heavy-open = Abrir en Drive
+storage-preview = Vista previa
+storage-preview-loading = Cargando vista previa…
+storage-preview-unavailable = No hay vista previa disponible para este archivo.
 
 more-errors = { $count ->
     [0] Lista de errores

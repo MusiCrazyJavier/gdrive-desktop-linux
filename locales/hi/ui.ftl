@@ -254,6 +254,43 @@ onboarding-slow-title = क्या साइन इन में बहुत 
 onboarding-slow-text = अगर Google पेज बंद हो गया या उसमें त्रुटि दिखी, तो नया लिंक बनाकर फिर से प्रयास करें।
 onboarding-regenerate-link = लिंक फिर से बनाएँ
 storage-manage = स्टोरेज प्रबंधित करें
+storage-title = संग्रहण
+storage-quota-title = संग्रहण का उपयोग
+storage-quota-summary = { $total } में से { $used } इस्तेमाल हुआ
+storage-quota-unlimited = { $used } इस्तेमाल हुआ · असीमित संग्रहण
+storage-quota-bar = संग्रहण उपयोग का विवरण
+storage-drive = Drive की फ़ाइलें
+storage-trash = ट्रैश
+storage-other = अन्य Google सेवाएँ
+storage-free = खाली
+storage-loading = लोड हो रहा है…
+storage-load-failed = संग्रहण डेटा लोड नहीं हो सका।
+storage-trash-count = { $count ->
+    [one] 1 आइटम
+   *[other] { $count } आइटम
+}
+storage-trash-empty = ट्रैश खाली है।
+storage-trash-hint = मेरे Drive के ट्रैश में मौजूद आइटम। साझा Drive के ट्रैश को Google Drive वेब पर अलग से प्रबंधित किया जाता है।
+storage-empty-trash = ट्रैश खाली करें
+storage-trash-restore = बहाल करें
+storage-trash-delete = हमेशा के लिए हटाएँ
+storage-trash-restored = Drive में बहाल किया गया
+storage-trash-deleted = हमेशा के लिए हटाया गया
+storage-trash-emptied = ट्रैश खाली हुआ
+storage-delete-title = हमेशा के लिए हटाएँ?
+storage-delete-body = "{ $name }" ({ $size }) हमेशा के लिए हटा दिया जाएगा। इसे वापस नहीं लाया जा सकता।
+storage-empty-title = ट्रैश खाली करें?
+storage-empty-body = ट्रैश की हर चीज़ हमेशा के लिए हटा दी जाएगी। इसे वापस नहीं लाया जा सकता।
+storage-confirm-label = पुष्टि कोड
+storage-confirm-hint = पुष्टि करने के लिए कोड { $code } टाइप करें।
+storage-heavy-title = सबसे बड़ी फ़ाइलें
+storage-heavy-text = आपके Drive की सबसे बड़ी फ़ाइलें। पूर्वावलोकन Google की थंबनेल का उपयोग करता है और पूरी फ़ाइल डाउनलोड नहीं करता।
+storage-heavy-load = सबसे बड़ी फ़ाइलें दिखाएँ
+storage-heavy-empty = दिखाने के लिए कोई फ़ाइल नहीं।
+storage-heavy-open = Drive में खोलें
+storage-preview = पूर्वावलोकन
+storage-preview-loading = पूर्वावलोकन लोड हो रहा है…
+storage-preview-unavailable = इस फ़ाइल के लिए कोई पूर्वावलोकन उपलब्ध नहीं है।
 
 more-errors = { $count ->
     [0] त्रुटि सूची

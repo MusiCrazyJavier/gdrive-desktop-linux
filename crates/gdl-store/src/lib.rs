@@ -322,6 +322,18 @@ impl Store {
         self.query_items(select_items!("WHERE trashed = 1 ORDER BY local_name"), [])
     }
 
+    /// `id` e todos os itens abaixo dele, fora ou dentro da lixeira.
+    pub fn subtree_ids(&self, id: &ItemId) -> Result<Vec<ItemId>> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare_cached(
+            "WITH RECURSIVE down(id) AS ( \
+                 SELECT ?1 UNION SELECT i.id FROM items i JOIN down ON i.parent = down.id) \
+             SELECT id FROM down",
+        )?;
+        let rows = stmt.query_map([&id.0], |r| Ok(ItemId(r.get(0)?)))?;
+        Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
+    }
+
     /// Item da lixeira pelo nome local.
     pub fn lookup_trashed(&self, local_name: &str) -> Result<Option<Item>> {
         self.query_item(

@@ -43,6 +43,7 @@ test('toda chave usada nas telas existe nos três idiomas', () => {
   for (const id of TROUBLES) used.add(`onboarding-trouble-${id}`).add(`onboarding-trouble-${id}-fix`);
   for (const category of CATEGORIES) used.add(`error-category-${category}`).add(`error-category-${category}-text`);
   for (const part of ['offline', 'cache', 'free']) used.add(`offline-usage-${part}`);
+  for (const part of ['drive', 'trash', 'other', 'free']) used.add(`storage-${part}`);
   for (const role of [...ROLES, 'owner', 'remove']) used.add(`share-role-${role}`);
   for (const kind of generalKinds('x')) used.add(`share-general-${kind}`).add(`share-general-${kind}-text`);
   for (const action of ['download', 'restore', 'keep', 'unkeep']) used.add(`versions-${action}`);

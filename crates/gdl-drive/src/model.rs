@@ -111,6 +111,23 @@ pub struct About {
     /// `None` quando o armazenamento é ilimitado.
     pub quota_total: Option<u64>,
     pub quota_used: u64,
+    /// Uso de todos os arquivos do Google Drive (inclusive a lixeira).
+    pub quota_drive_used: u64,
+    /// Uso dos arquivos na lixeira do Google Drive.
+    pub quota_trash_used: u64,
+}
+
+/// Um item das listas de armazenamento (lixeira ou arquivos mais pesados).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StorageRemote {
+    pub id: String,
+    pub name: String,
+    pub mime_type: String,
+    pub size: u64,
+    pub modified_ms: i64,
+    pub is_folder: bool,
+    /// O Google tem uma miniatura pronta para a vista prévia.
+    pub has_thumbnail: bool,
 }
 
 /// Uma permissão de acesso a um item (`permissions`).

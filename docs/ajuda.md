@@ -88,6 +88,19 @@ La carpeta `.Papelera de Drive` muestra lo que hay ahí, solo lectura; para rest
 elemento a una carpeta de Drive (si ya existe uno con el mismo nombre, se quedan los dos). La
 papelera de Dolphin también restaura lo que se mandó por ella.
 
+En **Preferencias › Almacenamiento** se ve la cuota de la cuenta (archivos de Drive, papelera, otros
+servicios de Google y espacio libre), la papelera de Mi unidad y los archivos más pesados del Drive.
+Desde la papelera se puede **Restaurar**, **Eliminar permanentemente** un elemento o **Vaciar
+papelera**; las dos últimas acciones piden escribir un código aleatorio de cuatro dígitos para
+evitar borrados accidentales y muestran antes el nombre o el tamaño de lo que se va a borrar. La
+papelera de las unidades compartidas se administra por separado en Google Drive en la web. En
+**Archivos más pesados** se pueden abrir los archivos en Drive, moverlos a la papelera o ver una
+**Vista previa** con la miniatura que ya genera Google, sin descargar el archivo completo; si un
+archivo no tiene miniatura, la vista previa no está disponible.
+
+El menú de la cuenta y la tarjeta de aviso por almacenamiento lleno llevan a **Preferencias ›
+Almacenamiento**, sin salir de la app.
+
 ## Memorias USB y tarjetas de memoria
 
 Cuando se conecta una memoria USB, tarjeta o cámara, la app pregunta si quieres respaldarla. El
@@ -115,11 +128,11 @@ que el dispositivo se conecte, ignorarlo o desactivar la pregunta.
 - **Más opciones:** archivos sin conexión, lista de errores, preferencias de notificaciones,
   administrar unidades compartidas, preferencias, desconectar todas las cuentas y salir.
 - **Preferencias:** una sola ventana con menú lateral: **Mi computadora**, **Google Drive**,
-  **Configuración**, **Archivos sin conexión**, **Compartidos conmigo**, **Unidades compartidas**
-  (con las pestañas lista y **Administrar unidades compartidas**), **Lista de errores**,
-  **Preferencias de notificaciones** y **Acerca de** (con los vínculos centrados al final, sin
-  leyenda). Las ventanas y accesos anteriores (bandeja, menús de la app, CLI) abren la sección
-  correspondiente.
+  **Configuración**, **Almacenamiento**, **Archivos sin conexión**, **Compartidos conmigo**,
+  **Unidades compartidas** (con las pestañas lista y **Administrar unidades compartidas**),
+  **Lista de errores**, **Preferencias de notificaciones** y **Acerca de** (con los vínculos
+  centrados al final, sin leyenda). Las ventanas y accesos anteriores (bandeja, menús de la app,
+  CLI) abren la sección correspondiente.
 - **Notificaciones:** los avisos con acciones muestran el texto arriba y los botones en una línea
   propia; al atender una acción (o «No volver a mostrar», «Descartar»), el aviso desaparece de la
   lista y del historial.

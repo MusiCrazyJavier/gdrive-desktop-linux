@@ -298,7 +298,7 @@ impl Daemon {
     pub async fn cloud_trash(&self, account: &str, item_id: &str) -> Result<(), ServiceError> {
         let engine = self.account_engine(account).await?;
         engine
-            .trash(&ItemId(item_id.to_string()))
+            .trash_from_storage(&ItemId(item_id.to_string()))
             .await
             .map_err(|e| engine_error(e, item_id))
     }

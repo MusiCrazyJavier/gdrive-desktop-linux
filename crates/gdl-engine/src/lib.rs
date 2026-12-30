@@ -19,6 +19,7 @@ pub mod ransomware;
 pub mod recovery;
 pub mod search;
 pub mod sharing;
+pub mod storage;
 #[cfg(test)]
 mod testutil;
 pub mod thumbs;

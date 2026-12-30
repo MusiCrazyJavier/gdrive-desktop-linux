@@ -288,6 +288,22 @@ async fn until<T>(what: &str, mut probe: impl AsyncFnMut() -> Option<T>) -> T {
     panic!("esperando: {what}");
 }
 
+/// Espera algum aviso curto da janela conter `wanted`.
+async fn wait_toast(session: &Session, wanted: &str) {
+    until(wanted, async || {
+        let text = session
+            .eval(
+                "return [...document.querySelectorAll('.toast')]\
+                 .map((toast) => toast.textContent).join(' | ')",
+            )
+            .await;
+        text.as_str()
+            .is_some_and(|t| t.contains(wanted))
+            .then_some(())
+    })
+    .await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 #[ignore = "precisa do scripts/e2e.sh"]
 async fn home_shows_synced_and_activity() {
@@ -1997,6 +2013,7 @@ async fn preferences_has_sidebar_sections() {
             "computer",
             "drive",
             "settings",
+            "storage",
             "offline",
             "shared",
             "drives",
@@ -2500,4 +2517,121 @@ async fn language_menu_lists_automatic_and_all_offered_languages() {
         .find(|p| p.key == "Language")
         .unwrap();
     assert_eq!(pref.value, "null");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+#[ignore = "precisa do scripts/e2e.sh"]
+async fn storage_section_shows_quota_trash_and_preview() {
+    let service = service().await;
+    let root = service
+        .cloud_roots("")
+        .await
+        .unwrap()
+        .into_iter()
+        .find(|r| r.kind == "my-drive")
+        .unwrap()
+        .id;
+    let folder = service.cloud_create("", &root, "folder").await.unwrap();
+    service.cloud_trash("", &folder.id).await.unwrap();
+    let session = Session::open("preferences:storage").await;
+
+    let quota = session.wait_text(".storage-quota", "em uso").await;
+    assert!(quota.contains("Lixeira"), "{quota}");
+    session.wait_text(".storage-trash-list", &folder.name).await;
+
+    let restore = format!(
+        ".storage-trash-list li[data-id='{}'] .storage-restore",
+        folder.id
+    );
+    session.click(&restore).await;
+    until("o item sair da lixeira", async || {
+        let trash = service.trash_list("").await.ok()?;
+        trash.iter().all(|item| item.id != folder.id).then_some(())
+    })
+    .await;
+    wait_toast(&session, "Restaurado").await;
+
+    service.cloud_trash("", &folder.id).await.unwrap();
+    session.click(".storage-refresh").await;
+    session.wait_text(".storage-trash-list", &folder.name).await;
+    let delete = format!(
+        ".storage-trash-list li[data-id='{}'] .storage-delete",
+        folder.id
+    );
+    session.click(&delete).await;
+    let hint = session.wait_text(".storage-confirm-hint", "código").await;
+    let code: String = hint.chars().filter(char::is_ascii_digit).collect();
+    assert_eq!(code.len(), 4, "código no aviso: {hint}");
+    let disabled = session
+        .eval("return document.querySelector('.dialog .filled').disabled")
+        .await;
+    assert_eq!(disabled, json!(true));
+    let wrong = if code == "0000" { "1111" } else { "0000" };
+    session.fill(".storage-code-input", wrong).await;
+    let disabled = session
+        .eval("return document.querySelector('.dialog .filled').disabled")
+        .await;
+    assert_eq!(disabled, json!(true));
+    session.fill(".storage-code-input", &code).await;
+    until("o botão de confirmar habilitar", async || {
+        let disabled = session
+            .eval("return document.querySelector('.dialog .filled').disabled")
+            .await;
+        (disabled == json!(false)).then_some(())
+    })
+    .await;
+    session.click(".dialog .filled").await;
+    until("o item apagar de vez", async || {
+        let trash = service.trash_list("").await.ok()?;
+        trash.iter().all(|item| item.id != folder.id).then_some(())
+    })
+    .await;
+    wait_toast(&session, "Excluído permanentemente").await;
+
+    let a = service.cloud_create("", &root, "folder").await.unwrap();
+    let b = service.cloud_create("", &root, "folder").await.unwrap();
+    service.cloud_trash("", &a.id).await.unwrap();
+    service.cloud_trash("", &b.id).await.unwrap();
+    session.click(".storage-refresh").await;
+    session.wait_text(".storage-trash-list", &a.name).await;
+    session.wait_text(".storage-trash-list", &b.name).await;
+    session.click(".storage-empty-trash").await;
+    let hint = session.wait_text(".storage-confirm-hint", "código").await;
+    let code: String = hint.chars().filter(char::is_ascii_digit).collect();
+    assert_eq!(code.len(), 4, "código no aviso: {hint}");
+    session.fill(".storage-code-input", &code).await;
+    until("o botão de confirmar habilitar", async || {
+        let disabled = session
+            .eval("return document.querySelector('.dialog .filled').disabled")
+            .await;
+        (disabled == json!(false)).then_some(())
+    })
+    .await;
+    session.click(".dialog .filled").await;
+    until("a lixeira esvaziar", async || {
+        let trash = service.trash_list("").await.ok()?;
+        trash.is_empty().then_some(())
+    })
+    .await;
+    wait_toast(&session, "Lixeira esvaziada").await;
+
+    session.click(".storage-heavy-load").await;
+    session.wait_text(".storage-heavy-list", "foto.png").await;
+    session
+        .eval(
+            "const row=[...document.querySelectorAll('.storage-heavy-list li')].find((li) => \
+             li.querySelector('.name')?.textContent === 'foto.png'); \
+             row.querySelector('.storage-preview-open').click(); return true",
+        )
+        .await;
+    let src = session
+        .eval(
+            "return new Promise((resolve) => { \
+               const check = () => { const img = document.querySelector('.storage-preview-img'); \
+                 if (img) resolve(img.src); else setTimeout(check, 50); }; check(); })",
+        )
+        .await;
+    let src = src.as_str().unwrap_or("");
+    assert!(src.starts_with("data:image/png;base64,"), "prévia: {src}");
+    session.click(".storage-preview-dialog .filled").await;
 }

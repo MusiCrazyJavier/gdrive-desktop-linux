@@ -1,7 +1,7 @@
 //! Cliente da Drive API v3: metadados, download por intervalo, upload multipart ou retomável,
 //! lixeira e mudanças. Toda chamada passa pelo recuo exponencial e renova o token após um 401.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -196,6 +196,38 @@ fn image_host_allowed(url: &Url, api_base: &Url) -> bool {
     google || url.origin() == api_base.origin()
 }
 
+/// Forma crua dos itens das listas de armazenamento.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawStorage {
+    id: String,
+    #[serde(default)]
+    name: String,
+    #[serde(default)]
+    mime_type: String,
+    size: Option<String>,
+    quota_bytes_used: Option<String>,
+    modified_time: Option<String>,
+    #[serde(default)]
+    parents: Vec<String>,
+    thumbnail_link: Option<String>,
+}
+
+fn storage_item(raw: RawStorage) -> StorageRemote {
+    let is_folder = raw.mime_type == FOLDER_MIME;
+    StorageRemote {
+        size: parse_u64(raw.size.as_deref())
+            .or_else(|| parse_u64(raw.quota_bytes_used.as_deref()))
+            .unwrap_or(0),
+        modified_ms: parse_ms(raw.modified_time.as_deref()),
+        has_thumbnail: raw.thumbnail_link.is_some(),
+        id: raw.id,
+        name: raw.name,
+        mime_type: raw.mime_type,
+        is_folder,
+    }
+}
+
 impl DriveClient {
     pub fn new(base: Url, upload_base: Url, tokens: Arc<dyn AccessTokenProvider>) -> DriveClient {
         let http = crate::http_builder()
@@ -338,24 +370,33 @@ impl DriveClient {
             photo_link: String,
         }
         #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
         struct Quota {
             limit: Option<String>,
             usage: Option<String>,
+            usage_in_drive: Option<String>,
+            usage_in_drive_trash: Option<String>,
         }
         let raw: Raw = self
             .json(|| {
                 self.http.get(self.api("about")).query(&[(
                     "fields",
-                    "user(emailAddress,displayName,photoLink),storageQuota(limit,usage)",
+                    "user(emailAddress,displayName,photoLink),storageQuota\
+                     (limit,usage,usageInDrive,usageInDriveTrash)",
                 )])
             })
             .await?;
+        let quota_used = parse_u64(raw.storage_quota.usage.as_deref()).unwrap_or(0);
         Ok(About {
             email: raw.user.email_address,
             display_name: raw.user.display_name,
             photo_link: raw.user.photo_link,
             quota_total: parse_u64(raw.storage_quota.limit.as_deref()),
-            quota_used: parse_u64(raw.storage_quota.usage.as_deref()).unwrap_or(0),
+            quota_used,
+            quota_drive_used: parse_u64(raw.storage_quota.usage_in_drive.as_deref())
+                .unwrap_or(quota_used),
+            quota_trash_used: parse_u64(raw.storage_quota.usage_in_drive_trash.as_deref())
+                .unwrap_or(0),
         })
     }
 
@@ -492,11 +533,102 @@ impl DriveClient {
         Ok(shared)
     }
 
+    /// Os itens na lixeira do Meu Drive, do mais recente para o mais antigo. Itens que estão
+    /// dentro de outra pasta também na lixeira ficam de fora (a restauração ou exclusão da pasta
+    /// já cuida deles).
+    pub async fn list_trash(&self) -> Result<Vec<StorageRemote>> {
+        let fields = "id,name,mimeType,size,quotaBytesUsed,modifiedTime,parents,thumbnailLink";
+        let mut raw = Vec::new();
+        self.list(
+            &Corpus::MyDrive,
+            "trashed = true",
+            fields,
+            1000,
+            |items: Vec<RawStorage>| {
+                raw.extend(items);
+                Ok::<_, DriveError>(true)
+            },
+        )
+        .await?;
+        let trashed: HashSet<String> = raw.iter().map(|item| item.id.clone()).collect();
+        let mut items: Vec<StorageRemote> = raw
+            .into_iter()
+            .filter(|item| {
+                !item
+                    .parents
+                    .iter()
+                    .any(|parent| trashed.contains(parent.as_str()))
+            })
+            .map(storage_item)
+            .collect();
+        items.sort_by(|a, b| {
+            b.modified_ms
+                .cmp(&a.modified_ms)
+                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
+        });
+        Ok(items)
+    }
+
+    /// Os `limit` arquivos que mais ocupam espaço no Meu Drive, do maior para o menor.
+    pub async fn heavy_files(&self, limit: usize) -> Result<Vec<StorageRemote>> {
+        let fields = "id,name,mimeType,size,quotaBytesUsed,modifiedTime,thumbnailLink";
+        let mut items = Vec::new();
+        self.list_with(
+            &Corpus::MyDrive,
+            "trashed = false and mimeType != 'application/vnd.google-apps.folder' \
+             and 'me' in owners",
+            Some("quotaBytesUsed desc"),
+            fields,
+            limit.clamp(1, 1000),
+            |page: Vec<RawStorage>| {
+                items = page.into_iter().map(storage_item).collect();
+                Ok::<_, DriveError>(false)
+            },
+        )
+        .await?;
+        Ok(items)
+    }
+
+    /// A miniatura do item em `size` pixels, se o Google tiver uma; nunca baixa o conteúdo do
+    /// arquivo.
+    pub async fn item_thumbnail(&self, id: &str, size: u32) -> Result<Option<Bytes>> {
+        #[derive(Deserialize)]
+        #[serde(rename_all = "camelCase")]
+        struct Raw {
+            thumbnail_link: Option<String>,
+        }
+        let url = self.file_api(id);
+        let raw: Raw = self
+            .json(|| {
+                self.http
+                    .get(url.clone())
+                    .query(&[("fields", "thumbnailLink")])
+            })
+            .await?;
+        match raw.thumbnail_link {
+            Some(link) => Ok(Some(self.fetch_thumbnail(&link, size).await?)),
+            None => Ok(None),
+        }
+    }
+
     /// `files.list` de `corpus` com `q`, página a página, enquanto `page` devolver `true`.
     async fn list<T: DeserializeOwned, E: From<DriveError>>(
         &self,
         corpus: &Corpus,
         q: &str,
+        file_fields: &str,
+        page_size: usize,
+        page: impl FnMut(Vec<T>) -> std::result::Result<bool, E>,
+    ) -> std::result::Result<(), E> {
+        self.list_with(corpus, q, None, file_fields, page_size, page)
+            .await
+    }
+
+    async fn list_with<T: DeserializeOwned, E: From<DriveError>>(
+        &self,
+        corpus: &Corpus,
+        q: &str,
+        order_by: Option<&str>,
         file_fields: &str,
         page_size: usize,
         mut page: impl FnMut(Vec<T>) -> std::result::Result<bool, E>,
@@ -517,6 +649,9 @@ impl DriveClient {
             ("pageSize", &page_size),
             ("fields", &fields),
         ];
+        if let Some(order) = order_by {
+            params.push(("orderBy", order));
+        }
         match corpus {
             Corpus::MyDrive => params.push(("corpora", "user")),
             Corpus::Drive(id) => params.extend([("corpora", "drive"), ("driveId", id)]),
@@ -792,6 +927,32 @@ impl DriveClient {
     pub async fn set_trashed(&self, id: &str, trashed: bool) -> Result<RemoteFile> {
         self.patch_meta(id, &json!({ "trashed": trashed }), &[])
             .await
+    }
+
+    /// Apaga o item de vez (`files.delete`). Só deve ser usado em itens da lixeira.
+    pub async fn delete_permanent(&self, id: &str) -> Result<()> {
+        let url = self.file_api(id);
+        self.call(
+            || self.http.delete(url.clone()),
+            |resp| async move {
+                let _ = resp.bytes().await?;
+                Ok(())
+            },
+        )
+        .await
+    }
+
+    /// Esvazia a lixeira do Meu Drive (`files.emptyTrash`).
+    pub async fn empty_trash(&self) -> Result<()> {
+        let url = self.api("files/trash");
+        self.call(
+            || self.http.delete(url.clone()),
+            |resp| async move {
+                let _ = resp.bytes().await?;
+                Ok(())
+            },
+        )
+        .await
     }
 
     /// Os Drives compartilhados de que a conta é membro.
@@ -1407,7 +1568,112 @@ mod tests {
         let about = client(&fake).about().await.unwrap();
         assert_eq!(about.email, fake.email());
         assert_eq!(about.quota_used, 10);
+        assert_eq!(about.quota_drive_used, 10);
+        assert_eq!(about.quota_trash_used, 0);
         assert!(about.quota_total.is_some());
+    }
+
+    #[tokio::test]
+    async fn about_reports_drive_and_trash_usage() {
+        let fake = FakeDrive::start().await;
+        let root = fake.root_id();
+        fake.add_file(&root, "a", vec![0; 10]);
+        let gone = fake.add_file(&root, "b", vec![0; 4]);
+        fake.trash_remote(&gone);
+
+        let about = client(&fake).about().await.unwrap();
+
+        assert_eq!(about.quota_used, 14);
+        assert_eq!(about.quota_drive_used, 14);
+        assert_eq!(about.quota_trash_used, 4);
+    }
+
+    #[tokio::test]
+    async fn list_trash_returns_only_top_level_trashed_items() {
+        let fake = FakeDrive::start().await;
+        let root = fake.root_id();
+        let folder = fake.add_folder(&root, "Pasta");
+        let child = fake.add_file(&folder, "dentro.txt", b"x".to_vec());
+        let file = fake.add_file(&root, "fora.txt", b"y".to_vec());
+        fake.add_file(&root, "vivo.txt", b"z".to_vec());
+        fake.trash_remote(&folder);
+        fake.trash_remote(&child);
+        fake.trash_remote(&file);
+
+        let items = client(&fake).list_trash().await.unwrap();
+
+        assert_eq!(items.len(), 2, "{items:?}");
+        let folder_item = items.iter().find(|i| i.id == folder).unwrap();
+        assert!(folder_item.is_folder);
+        assert_eq!(folder_item.size, 0);
+        assert!(
+            items
+                .iter()
+                .any(|i| i.id == file && i.name == "fora.txt" && i.size == 1)
+        );
+        assert!(items.iter().all(|i| i.id != child));
+    }
+
+    #[tokio::test]
+    async fn heavy_files_are_sorted_by_size_without_folders_or_trash() {
+        let fake = FakeDrive::start().await;
+        let root = fake.root_id();
+        let small = fake.add_file(&root, "pequeno.bin", vec![1; 10]);
+        let big = fake.add_file(&root, "grande.bin", vec![1; 300]);
+        let mid = fake.add_file(&root, "medio.bin", vec![1; 100]);
+        let gone = fake.add_file(&root, "apagado.bin", vec![1; 1000]);
+        fake.add_folder(&root, "Pasta");
+        fake.trash_remote(&gone);
+        let c = client(&fake);
+
+        let all = c.heavy_files(10).await.unwrap();
+        assert_eq!(
+            all.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(),
+            [big.as_str(), mid.as_str(), small.as_str()]
+        );
+        assert_eq!(all[0].size, 300);
+        assert_eq!(c.heavy_files(2).await.unwrap().len(), 2);
+        assert_eq!(fake.requests("/drive/v3/about"), 0);
+    }
+
+    #[tokio::test]
+    async fn item_thumbnail_uses_google_thumbnail_without_downloading_the_file() {
+        let fake = FakeDrive::start().await;
+        let root = fake.root_id();
+        let photo = fake.add_file_with_mime(&root, "foto.png", "image/png", vec![9; 40_000]);
+        let note = fake.add_file_with_mime(&root, "nota.txt", "text/plain", b"oi".to_vec());
+        let c = client(&fake);
+
+        let bytes = c.item_thumbnail(&photo, 512).await.unwrap().unwrap();
+        assert!(bytes.starts_with(b"\x89PNG"));
+        assert_eq!(fake.requests(&format!("/thumb/{photo}=s512")), 1);
+        assert_eq!(fake.downloaded_bytes(), 0, "não baixou o arquivo");
+        assert!(c.item_thumbnail(&note, 512).await.unwrap().is_none());
+        assert_eq!(fake.downloaded_bytes(), 0);
+    }
+
+    #[tokio::test]
+    async fn delete_permanent_and_empty_trash_remove_from_drive() {
+        let fake = FakeDrive::start().await;
+        let root = fake.root_id();
+        let a = fake.add_file(&root, "a.txt", b"1".to_vec());
+        let b = fake.add_file(&root, "b.txt", b"2".to_vec());
+        let live = fake.add_file(&root, "vivo.txt", b"3".to_vec());
+        fake.trash_remote(&a);
+        fake.trash_remote(&b);
+        let c = client(&fake);
+
+        c.delete_permanent(&a).await.unwrap();
+        assert!(!fake.exists(&a));
+        assert!(matches!(
+            c.delete_permanent(&a).await,
+            Err(DriveError::NotFound)
+        ));
+        c.empty_trash().await.unwrap();
+
+        assert!(!fake.exists(&b));
+        assert!(fake.exists(&live));
+        assert!(c.list_trash().await.unwrap().is_empty());
     }
 
     #[tokio::test]

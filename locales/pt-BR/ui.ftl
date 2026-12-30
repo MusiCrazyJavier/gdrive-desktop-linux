@@ -254,6 +254,43 @@ onboarding-slow-title = O login está demorando?
 onboarding-slow-text = Se a página do Google fechou ou deu erro, gere um link de novo e tente outra vez.
 onboarding-regenerate-link = Gerar link de novo
 storage-manage = Gerenciar armazenamento
+storage-title = Armazenamento
+storage-quota-title = Uso do armazenamento
+storage-quota-summary = { $used } de { $total } em uso
+storage-quota-unlimited = { $used } em uso · Armazenamento ilimitado
+storage-quota-bar = Detalhamento do uso do armazenamento
+storage-drive = Arquivos do Drive
+storage-trash = Lixeira
+storage-other = Outros serviços Google
+storage-free = Livre
+storage-loading = Carregando…
+storage-load-failed = Não foi possível carregar os dados de armazenamento.
+storage-trash-count = { $count ->
+    [one] 1 item
+   *[other] { $count } itens
+}
+storage-trash-empty = A lixeira está vazia.
+storage-trash-hint = Itens na lixeira do Meu Drive. A lixeira dos Drives compartilhados é gerenciada separadamente no Google Drive na web.
+storage-empty-trash = Esvaziar lixeira
+storage-trash-restore = Restaurar
+storage-trash-delete = Excluir permanentemente
+storage-trash-restored = Restaurado no Drive
+storage-trash-deleted = Excluído permanentemente
+storage-trash-emptied = Lixeira esvaziada
+storage-delete-title = Excluir permanentemente?
+storage-delete-body = "{ $name }" ({ $size }) será excluído para sempre. Isso não pode ser desfeito.
+storage-empty-title = Esvaziar a lixeira?
+storage-empty-body = Tudo na lixeira será excluído para sempre. Isso não pode ser desfeito.
+storage-confirm-label = Código de confirmação
+storage-confirm-hint = Digite o código { $code } para confirmar.
+storage-heavy-title = Arquivos mais pesados
+storage-heavy-text = Os arquivos mais pesados do seu Drive. A pré-visualização usa a miniatura do Google e não baixa o arquivo inteiro.
+storage-heavy-load = Mostrar arquivos mais pesados
+storage-heavy-empty = Nenhum arquivo para mostrar.
+storage-heavy-open = Abrir no Drive
+storage-preview = Pré-visualizar
+storage-preview-loading = Carregando pré-visualização…
+storage-preview-unavailable = Nenhuma pré-visualização disponível para este arquivo.
 
 more-errors = { $count ->
     [0] Lista de erros

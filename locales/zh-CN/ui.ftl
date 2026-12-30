@@ -254,6 +254,43 @@ onboarding-slow-title = 登录耗时过长？
 onboarding-slow-text = 如果 Google 页面已关闭或显示错误，请生成新链接后重试。
 onboarding-regenerate-link = 重新生成链接
 storage-manage = 管理存储空间
+storage-title = 存储空间
+storage-quota-title = 存储空间使用情况
+storage-quota-summary = 已使用 { $used }，共 { $total }
+storage-quota-unlimited = 已使用 { $used } · 存储空间无限制
+storage-quota-bar = 存储空间使用明细
+storage-drive = 云端硬盘文件
+storage-trash = 回收站
+storage-other = 其他 Google 服务
+storage-free = 可用空间
+storage-loading = 正在加载…
+storage-load-failed = 无法加载存储空间数据。
+storage-trash-count = { $count ->
+    [one] 1 个项目
+   *[other] { $count } 个项目
+}
+storage-trash-empty = 回收站为空。
+storage-trash-hint = 我的云端硬盘回收站中的项目。共享云端硬盘的回收站需在 Google Drive 网页版中单独管理。
+storage-empty-trash = 清空回收站
+storage-trash-restore = 恢复
+storage-trash-delete = 永久删除
+storage-trash-restored = 已恢复到云端硬盘
+storage-trash-deleted = 已永久删除
+storage-trash-emptied = 回收站已清空
+storage-delete-title = 永久删除？
+storage-delete-body = “{ $name }”（{ $size }）将被永久删除。此操作无法撤销。
+storage-empty-title = 清空回收站？
+storage-empty-body = 回收站中的所有内容将被永久删除。此操作无法撤销。
+storage-confirm-label = 确认码
+storage-confirm-hint = 输入代码 { $code } 以确认。
+storage-heavy-title = 最大的文件
+storage-heavy-text = 你的云端硬盘中最大的文件。预览使用 Google 生成的缩略图，不会下载整个文件。
+storage-heavy-load = 显示最大的文件
+storage-heavy-empty = 没有可显示的文件。
+storage-heavy-open = 在云端硬盘中打开
+storage-preview = 预览
+storage-preview-loading = 正在加载预览…
+storage-preview-unavailable = 此文件没有可用的预览。
 
 more-errors = { $count ->
     [0] 错误列表
