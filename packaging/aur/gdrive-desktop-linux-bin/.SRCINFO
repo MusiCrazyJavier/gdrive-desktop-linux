@@ -1,6 +1,6 @@
 pkgbase = gdrive-desktop-linux-bin
 	pkgdesc = Unofficial Google Drive desktop client for Linux written in Rust
-	pkgver = 1.4.33
+	pkgver = 1.4.34
 	pkgrel = 1
 	url = https://github.com/MusiCrazyJavier/gdrive-desktop-linux
 	arch = x86_64
@@ -12,10 +12,10 @@ pkgbase = gdrive-desktop-linux-bin
 	optdepends = python-gobject: extensions for Nautilus, Nemo, Caja, and Thunar
 	provides = gdrive-desktop-linux
 	conflicts = gdrive-desktop-linux
-	noextract = gdrive-desktop-linux-1.4.33-1-x86_64.pkg.tar.zst
+	noextract = gdrive-desktop-linux-1.4.34-1-x86_64.pkg.tar.zst
 	options = !strip
 	options = !debug
-	source = https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/download/v1.4.33/gdrive-desktop-linux-1.4.33-1-x86_64.pkg.tar.zst
-	sha256sums = d19d79391fc472be33588f65ae2abfd3517a87d2cd1d5e53b925b42f87dfeadd
+	source = https://github.com/MusiCrazyJavier/gdrive-desktop-linux/releases/download/v1.4.34/gdrive-desktop-linux-1.4.34-1-x86_64.pkg.tar.zst
+	sha256sums = PENDING_RELEASE_SHA256
 
 pkgname = gdrive-desktop-linux-bin
