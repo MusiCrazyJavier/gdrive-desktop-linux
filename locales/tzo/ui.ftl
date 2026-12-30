@@ -273,6 +273,7 @@ storage-trash-count = { $count ->
 storage-trash-empty = Mu'yuk k'usi ta basura.
 storage-trash-hint = Li k'usi oy ta basura Mi Drive. Li basura drives compartidos ta x-administrar sok ta Google Drive ta internet.
 storage-empty-trash = X-vaciar basura
+storage-emptying = Ta x-vaciar basura…
 storage-trash-restore = Restaurar
 storage-trash-delete = X-borrar para siempre
 storage-trash-restored = Restaurado ta Drive

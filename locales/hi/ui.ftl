@@ -273,6 +273,7 @@ storage-trash-count = { $count ->
 storage-trash-empty = ट्रैश खाली है।
 storage-trash-hint = मेरे Drive के ट्रैश में मौजूद आइटम। साझा Drive के ट्रैश को Google Drive वेब पर अलग से प्रबंधित किया जाता है।
 storage-empty-trash = ट्रैश खाली करें
+storage-emptying = ट्रैश खाली हो रहा है…
 storage-trash-restore = बहाल करें
 storage-trash-delete = हमेशा के लिए हटाएँ
 storage-trash-restored = Drive में बहाल किया गया

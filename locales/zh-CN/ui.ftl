@@ -273,6 +273,7 @@ storage-trash-count = { $count ->
 storage-trash-empty = 回收站为空。
 storage-trash-hint = 我的云端硬盘回收站中的项目。共享云端硬盘的回收站需在 Google Drive 网页版中单独管理。
 storage-empty-trash = 清空回收站
+storage-emptying = 正在清空回收站…
 storage-trash-restore = 恢复
 storage-trash-delete = 永久删除
 storage-trash-restored = 已恢复到云端硬盘

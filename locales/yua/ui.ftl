@@ -273,6 +273,7 @@ storage-trash-count = { $count ->
 storage-trash-empty = Le papelera'a' ma' yaan ba'ax ichil.
 storage-trash-hint = Le ba'alo'obo' yaan ti' le papelera ti' In Drive. Le papelera ti' le Drive compartido'obo' ku administrar tu láak' tu Google Drive ich internet.
 storage-empty-trash = Vaciar le papelera'a'
+storage-emptying = Táan u vaciar le papelera’a’…
 storage-trash-restore = Restaurar
 storage-trash-delete = Eliminar para siempre
 storage-trash-restored = Restaurado ti' Drive

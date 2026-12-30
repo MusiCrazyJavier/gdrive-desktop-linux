@@ -273,6 +273,7 @@ storage-trash-count = { $count ->
 storage-trash-empty = La corbeille est vide.
 storage-trash-hint = Éléments de la corbeille de Mon Drive. La corbeille des Drives partagés se gère séparément dans Google Drive sur le Web.
 storage-empty-trash = Vider la corbeille
+storage-emptying = Vidage de la corbeille…
 storage-trash-restore = Restaurer
 storage-trash-delete = Supprimer définitivement
 storage-trash-restored = Restauré dans Drive

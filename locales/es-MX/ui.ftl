@@ -273,6 +273,7 @@ storage-trash-count = { $count ->
 storage-trash-empty = La papelera está vacía.
 storage-trash-hint = Elementos en la papelera de Mi unidad. La papelera de las unidades compartidas se administra por separado en Google Drive en la web.
 storage-empty-trash = Vaciar papelera
+storage-emptying = Vaciando papelera…
 storage-trash-restore = Restaurar
 storage-trash-delete = Eliminar permanentemente
 storage-trash-restored = Restaurado en Drive

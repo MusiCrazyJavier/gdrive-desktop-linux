@@ -273,6 +273,7 @@ storage-trash-count = { $count ->
 storage-trash-empty = Ndá'a yó'o nuu lixeira.
 storage-trash-hint = Elementos núu lixeira Mi Drive. Lixeira drives compartidos kuu administrar aparte nuu Google Drive nuu navegador.
 storage-empty-trash = Vaciar lixeira
+storage-emptying = Ta vaciar lixeira…
 storage-trash-restore = Restaurar
 storage-trash-delete = Borrar para siempre
 storage-trash-restored = Restaurado nuu Drive

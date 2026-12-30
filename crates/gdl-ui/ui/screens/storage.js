@@ -28,6 +28,9 @@ const screen = {
 // Itens que acabaram de sair da lixeira: ficam escondidos até a listagem do Drive refletir a
 // mudança (evita o item reaparecer no redesenho enquanto o Drive ainda responde a lista antiga).
 const hiddenTrash = new Set();
+// A operação de esvaziar a lixeira sobrevive à troca de seção nas Preferências: o estado fica
+// aqui e a barra de progresso reaparece se o usuário voltar para Armazenamento.
+const emptyingState = { active: false, ids: [] };
 
 export async function renderSection(ctx) {
   const css = stylesheet('screens/storage.css');
@@ -53,13 +56,22 @@ export async function renderSection(ctx) {
     class: 'tonal storage-heavy-load', onclick: () => loadHeavy(),
   }, t('storage-heavy-load'));
   const notice = el('p', { class: 'empty storage-notice', role: 'alert', hidden: true });
+  const emptying = el('div', {
+    class: 'storage-emptying',
+    role: 'status',
+    'aria-live': 'polite',
+    hidden: !emptyingState.active,
+  },
+  el('span', { class: 'storage-emptying-label' }, t('storage-emptying')),
+  el('div', { class: 'storage-emptying-track' },
+    el('div', { class: 'storage-emptying-fill' })));
   const refreshButton = el('button', {
     class: 'tonal storage-refresh', disabled: true, onclick: () => refresh(),
   }, t('cloud-refresh'));
 
   const ui = {
     quotaBody, trashSummary, trashList, trashPager, trashEmpty, emptyButton,
-    heavyList, heavyEmpty, heavyButton, notice, refreshButton,
+    heavyList, heavyEmpty, heavyButton, notice, emptying, refreshButton,
   };
   screen.ui = ui;
   const loadingText = el('p', { class: 'meta storage-loading-text' }, t('storage-loading'));
@@ -72,6 +84,7 @@ export async function renderSection(ctx) {
     el('div', { class: 'storage-head' },
       el('h1', {}, t('storage-title')),
       refreshButton),
+    emptying,
     notice,
     el('section', { class: 'storage-card storage-quota' },
       el('h2', {}, t('storage-quota-title')),
@@ -94,6 +107,7 @@ export async function renderSection(ctx) {
       heavyEmpty,
       heavyList),
   );
+  screen.node = node;
   await css;
   // A consulta ao Drive pode demorar (lixeira grande ou rede lenta): o painel já aparece com
   // "Carregando…" e, se passar de alguns segundos, avisa que está demorando mais que o normal.
@@ -195,17 +209,21 @@ function drawTrash(items) {
     : 0;
   ui.trashSummary.textContent =
     `${t('storage-trash-count', { count: items.length })} · ${formatSize(bytes, locale)}`;
-  ui.emptyButton.disabled = items.length === 0;
+  ui.emptying.hidden = !emptyingState.active;
+  ui.trashList.setAttribute('aria-busy', String(emptyingState.active));
+  ui.emptyButton.disabled = emptyingState.active || items.length === 0;
   ui.trashEmpty.textContent = t('storage-trash-empty');
   ui.trashEmpty.hidden = items.length > 0;
   const page = paginate(items, screen.trashPage, TRASH_PAGE_SIZE);
   screen.trashPage = page.page;
   ui.trashList.replaceChildren(...page.rows.map((item) => storageRow(item, [
     el('button', {
-      class: 'text storage-restore', onclick: () => restoreTrash(item),
+      class: 'text storage-restore', disabled: emptyingState.active,
+      onclick: () => restoreTrash(item),
     }, t('storage-trash-restore')),
     el('button', {
-      class: 'text storage-danger storage-delete', onclick: () => deleteTrash(item),
+      class: 'text storage-danger storage-delete', disabled: emptyingState.active,
+      onclick: () => deleteTrash(item),
     }, t('storage-trash-delete')),
   ])));
   ui.trashPager.replaceChildren(...(page.pages > 1
@@ -269,6 +287,16 @@ async function loadHeavy() {
   } finally {
     ui.heavyButton.disabled = false;
   }
+}
+
+const isStorageVisible = () => screen.node?.isConnected === true;
+
+function updateEmptyingUI() {
+  const ui = screen.ui;
+  if (!ui) return;
+  ui.emptying.hidden = !emptyingState.active;
+  if (screen.trash) drawTrash(screen.trash);
+  else if (emptyingState.active) ui.emptyButton.disabled = true;
 }
 
 // Tira o item (ou a lixeira inteira) da lista na hora; a releitura seguinte confirma no Drive.
@@ -339,17 +367,24 @@ async function emptyTrash() {
       el('p', {}, t('storage-empty-body'))),
     confirm: t('storage-empty-trash'),
   });
-  if (!ok) return;
-  const ui = screen.ui;
-  if (ui) ui.emptyButton.disabled = true;
-  attempt(api.call('empty_trash'), async () => {
-    removeFromTrashList((screen.trash ?? []).map((entry) => entry.id));
+  if (!ok || emptyingState.active) return;
+  const ids = items.map((entry) => entry.id);
+  emptyingState.active = true;
+  emptyingState.ids = ids;
+  updateEmptyingUI();
+  api.call('empty_trash').then(async () => {
+    emptyingState.active = false;
+    emptyingState.ids = [];
+    removeFromTrashList(ids);
+    updateEmptyingUI();
     toast(t('storage-trash-emptied'));
-    await refresh();
-  }).finally(() => {
-    if (screen.ui === ui && (screen.trash?.length ?? 0) > 0) {
-      ui.emptyButton.disabled = false;
-    }
+    if (isStorageVisible()) await refresh();
+  }).catch((error) => {
+    emptyingState.active = false;
+    emptyingState.ids = [];
+    updateEmptyingUI();
+    toastError(error);
+    if (isStorageVisible()) refresh();
   });
 }
 

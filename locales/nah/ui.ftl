@@ -273,6 +273,7 @@ storage-trash-count = { $count ->
 storage-trash-empty = Amo onca tlen ipan lixeira.
 storage-trash-hint = Tlen onca ipan lixeira Mi Drive. In lixeira Drives compartidos moixnamiqui ocsé ipan Google Drive ipan navegador.
 storage-empty-trash = Xicxaxa lixeira
+storage-emptying = Moxaxa lixeira…
 storage-trash-restore = Xicrestaurar
 storage-trash-delete = Xicpolo nochipa
 storage-trash-restored = Orestauraroc ipan Drive
