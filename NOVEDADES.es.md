@@ -1,5 +1,19 @@
 # Novedades
 
+## [1.4.33] - 2026-12-30
+
+### Correcciones
+
+- **Almacenamiento sin pantalla en blanco**: la sección aparece de inmediato con el aviso
+  **Cargando…** y, si la consulta tarda más de lo normal, avisa de que está tardando más.
+- **Confirmación inmediata al vaciar la papelera**: el diálogo con el código aleatorio de
+  4 dígitos se abre al instante; no se borra nada antes de escribir el código y confirmar.
+- **Lista de la papelera actualizada al instante**: eliminar permanentemente, restaurar y vaciar
+  quitan los elementos de la lista de inmediato, sin esperar a que la listación de Drive refleje
+  el cambio.
+- **Manejo de errores**: si la carga inicial falla, la papelera también muestra el aviso de error
+  en lugar de quedarse cargando.
+
 ## [1.4.32] - 2026-12-30
 
 ### Almacenamiento
