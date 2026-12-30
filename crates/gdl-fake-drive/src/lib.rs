@@ -306,6 +306,11 @@ impl FakeDrive {
             .unwrap_or_else(|| panic!("arquivo {id} não existe no Drive simulado"))
     }
 
+    /// O item ainda existe no Drive simulado (mesmo que esteja na lixeira).
+    pub fn exists(&self, id: &str) -> bool {
+        self.shared.state().files.contains_key(id)
+    }
+
     pub fn inject(&self, fault: Fault) {
         match fault {
             Fault::RateLimit403 { times } => self.inject(Fault::Reason {

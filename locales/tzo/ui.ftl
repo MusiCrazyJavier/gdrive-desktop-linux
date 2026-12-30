@@ -254,6 +254,43 @@ onboarding-slow-title = ¿Ta x-pas mucho tiempo li inicio de sesión?
 onboarding-slow-text = Mi la x-ts'ap li página de Google o la x-mostrar jun error, genera jun nuevo enlace sok prueba otra vez.
 onboarding-regenerate-link = Generar enlace otra vez
 storage-manage = Administrar almacenamiento
+storage-title = Almacenamiento
+storage-quota-title = Uso almacenamiento
+storage-quota-summary = { $used } ta { $total } ta x-mey
+storage-quota-unlimited = { $used } ta x-mey · Mu'yuk límite almacenamiento
+storage-quota-bar = Desglose uso almacenamiento
+storage-drive = Archivos Drive
+storage-trash = Basura
+storage-other = Otras servicios Google
+storage-free = Libre
+storage-loading = Ta x-cargar…
+storage-load-failed = Mu x-kom ta x-cargar datos almacenamiento.
+storage-trash-count = { $count ->
+    [one] 1 elemento
+   *[other] { $count } elementos
+}
+storage-trash-empty = Mu'yuk k'usi ta basura.
+storage-trash-hint = Li k'usi oy ta basura Mi Drive. Li basura drives compartidos ta x-administrar sok ta Google Drive ta internet.
+storage-empty-trash = X-vaciar basura
+storage-trash-restore = Restaurar
+storage-trash-delete = X-borrar para siempre
+storage-trash-restored = Restaurado ta Drive
+storage-trash-deleted = Borrado para siempre
+storage-trash-emptied = Basura vaciada
+storage-delete-title = ¿X-borrar para siempre?
+storage-delete-body = "{ $name }" ({ $size }) ta x-borrar para siempre. Mu x-kom ta x-su.
+storage-empty-title = ¿X-vaciar basura?
+storage-empty-body = Skotol k'usi oy ta basura ta x-borrar para siempre. Mu x-kom ta x-su.
+storage-confirm-label = Código confirmación
+storage-confirm-hint = X-ts'iba código { $code } para confirmar.
+storage-heavy-title = Archivos más pesados
+storage-heavy-text = Li archivos más pesados ta a Drive. Vista previa ta x-mey sok miniatura Google sok mu ta x-descargar skotol archivo.
+storage-heavy-load = X-melol archivos más pesados
+storage-heavy-empty = Mu'yuk archivos para x-melol.
+storage-heavy-open = X-lok' ta Drive
+storage-preview = Vista previa
+storage-preview-loading = Ta x-cargar vista previa…
+storage-preview-unavailable = Mu'yuk vista previa para archivo li'e.
 
 more-errors = { $count ->
     [0] Lista de errores

@@ -14,6 +14,7 @@ import { mirrorConfirm, suggestedMirror } from './preferences/mirror.js';
 import * as errorsSection from './errors.js';
 import * as notificationSettingsSection from './notification-settings.js';
 import * as offlineSection from './offline.js';
+import * as storageSection from './storage.js';
 import * as sharedSection from './home/shared.js';
 import * as drivesSection from './home/drives.js';
 import * as aboutSection from './about.js';
@@ -65,6 +66,7 @@ const SECTIONS = [
   { id: 'drive', icon: 'cloud', label: 'pref-tab-drive' },
   { id: 'settings', icon: 'settings', label: 'pref-tab-settings' },
   '-',
+  { id: 'storage', icon: 'cloud', label: 'storage-title' },
   { id: 'offline', icon: 'cloud_off', label: 'view-offline' },
   { id: 'shared', icon: 'public', label: 'view-shared' },
   { id: 'drives', icon: 'domain', label: 'view-drives' },
@@ -256,7 +258,8 @@ async function showSection(section) {
   else if (section === 'settings') page = settingsPage();
   else {
     ui.content.replaceChildren();
-    if (section === 'offline') page = await offlineSection.renderSection(screen.ctx);
+    if (section === 'storage') page = await storageSection.renderSection(screen.ctx);
+    else if (section === 'offline') page = await offlineSection.renderSection(screen.ctx);
     else if (section === 'shared') page = await sharedSection.render(screen.ctx);
     else if (section === 'drives') page = await drivesPage();
     else if (section === 'errors') page = await errorsSection.renderSection(screen.ctx);

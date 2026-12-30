@@ -48,7 +48,7 @@ function attention({ status, t, api }) {
   const title = t('card-attention');
   if (status.suspicious) return suspiciousCard({ status, t, api });
   if (status.state === 'quota-full') {
-    return card(title, el('p', {}, t('header-quota-detail')), t('storage-manage'), () => api.openLink('storage'));
+    return card(title, el('p', {}, t('header-quota-detail')), t('storage-manage'), () => api.openScreen('preferences', 'storage'));
   }
   if (status.errors > 0) {
     return card(title, el('p', {}, t('card-attention-errors', { count: status.errors })),

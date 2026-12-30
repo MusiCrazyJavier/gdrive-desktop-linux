@@ -82,6 +82,7 @@ Leyenda: HECHO, PARCIAL, FALTA. Rutas relativas a `crates/`. Resumen general: ha
 | Caché: `MinFreeDiskSpaceKBytes` (500 MB), deja de escribir y avisa | HECHO | `config.rs` (512000 KB), `cache.rs` `check_disk`, `notify-disk-low` |
 | Caché: eliminación por uso menos reciente | HECHO | `cache.rs` `evict_if_needed`, `store.touch_access` |
 | Pantalla de archivos sin conexión / almacenamiento | HECHO | `ui/screens/offline.js` (barra segmentada, breadcrumb, quitar, Limpiar caché, Limpiar sin conexión, acceso directo a la configuración). Uso "por cuenta" = cuenta única |
+| Visor de almacenamiento de Drive | HECHO | Sección **Almacenamiento** de Preferencias (`ui/screens/storage.js` + `storage/model.js`): barra de cuota con Drive, papelera, otros servicios Google y libre (`storage_overview`), lista de la papelera con restaurar, eliminar permanentemente y vaciar (`trash_list`, `trash_restore`, `trash_delete`, `empty_trash`), confirmación con código aleatorio de 4 dígitos para las acciones irreversibles, archivos más pesados (`storage_heavy`) con vista previa por miniatura remota sin descargar el contenido (`storage_preview`) y acciones para abrir en Drive o mover a la papelera. La papelera de unidades compartidas se administra aparte en la web. Pruebas de Drive, D-Bus, modelo JS y e2e `storage_section_shows_quota_trash_and_preview` |
 | Sin internet: accede a caché/fijados, EIO claro, notificación "Sin conexión", ediciones en cola | HECHO | `cache.rs` prueba `offline_with_missing_block_is_offline_error_but_cached_block_still_reads`; `notify-offline-*` |
 | Pausar y reanudar (bandeja y ventana) | HECHO | `engine.rs set_paused`, `tray-pause`/`action-pause` |
 | Pausar en conexión limitada (NetworkManager) | HECHO | `gdl-daemon/src/metered.rs`, `daemon.rs` `watch_metered` |
@@ -152,7 +153,7 @@ Frontend: `crates/gdl-ui/ui/` (JS puro). Bandeja: `crates/gdl-tray/src/{model,ma
 | Menú de la cuenta: foto + uso de almacenamiento | HECHO | `home/account.js` `accountMenu` (avatar, nombre, correo, uso/total) |
 | Agregar cuenta / cambiar de cuenta | HECHO | `home/account.js` (lista con foto, correo y estado; cambiar; agregar); e2e `account_menu_switches_and_adds_accounts` |
 | Desconectar | HECHO | `home/disconnect.js` (con opciones para las pendientes; "Terminar de sincronizar" solo dice que desconectó después de la última subida, prueba e2e `disconnect_after_sync_reports_when_done`) |
-| Administrar almacenamiento, Privacidad, Términos | HECHO | `account.js` (`openLink('storage'/'privacy'/'terms')`) |
+| Administrar almacenamiento, Privacidad, Términos | HECHO | `account.js` y la tarjeta de cuota llena de `home/start.js` abren `preferences:storage` (**Preferencias › Almacenamiento**); Privacidad y Términos siguen con `openLink('privacy'/'terms')` |
 | Inicio: tarjeta Necesita atención | HECHO | `home/start.js` `attention` |
 | Inicio: Archivos sin conexión, Compartidos conmigo, Gemini | HECHO | `home/start.js` `render`; las tarjetas abren la sección correspondiente de Preferencias |
 | Inicio: Unidades compartidas | HECHO | Tarjeta de Unidades compartidas en Inicio (`home/model.js` `drivesCard`) |
@@ -221,6 +222,7 @@ Frontend: `crates/gdl-ui/ui/` (JS puro). Bandeja: `crates/gdl-tray/src/{model,ma
 | Ubicación de la transmisión + mostrar en Lugares del administrador de archivos | HECHO | `DefaultMountPoint`, `ShowMountPointInSidebar` |
 | Carpeta de caché (Cambiar/Restablecer) + límite (1 hasta máximo) | HECHO | `folder('ContentCachePath')` (aplica al guardar, sin reiniciar), `cacheLimit` (máx. = caché + libre) |
 | Ver almacenamiento de la caché | HECHO | botón `pref-cache-storage` -> pantalla `offline` |
+| Sección Almacenamiento (cuota, papelera y archivos más pesados) | HECHO | `ui/screens/storage.js` y `storage/model.js`; D-Bus `StorageOverview`, `TrashList`, `TrashRestore`, `TrashDelete`, `EmptyTrash`, `StorageHeavy` y `StoragePreview` (`gdl-ipc`, `gdl-daemon/src/daemon/storage.rs`); confirmaciones con código aleatorio de 4 dígitos; vista previa por `thumbnailLink` sin descargar el archivo |
 | Iniciar al iniciar sesión | HECHO | `AutoStartOnLogin` |
 | Proxy automático / directo / manual | HECHO | `proxy()`, `proxyMode`/`proxyPatch` |
 | Límites de ancho de banda de descarga/subida KB/s | HECHO | `limit('BandwidthRxKBPS'/'BandwidthTxKBPS')` |

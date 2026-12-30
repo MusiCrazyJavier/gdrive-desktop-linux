@@ -254,6 +254,43 @@ onboarding-slow-title = هل يستغرق تسجيل الدخول وقتًا أ�
 onboarding-slow-text = إذا أُغلقت صفحة Google أو ظهر خطأ، فأنشئ رابطًا جديدًا وحاول مرة أخرى.
 onboarding-regenerate-link = إنشاء الرابط مرة أخرى
 storage-manage = إدارة مساحة التخزين
+storage-title = مساحة التخزين
+storage-quota-title = استخدام مساحة التخزين
+storage-quota-summary = تم استخدام { $used } من { $total }
+storage-quota-unlimited = تم استخدام { $used } · مساحة تخزين غير محدودة
+storage-quota-bar = تفصيل استخدام مساحة التخزين
+storage-drive = ملفات Drive
+storage-trash = سلة المحذوفات
+storage-other = خدمات Google الأخرى
+storage-free = مساحة متاحة
+storage-loading = جارٍ التحميل…
+storage-load-failed = تعذّر تحميل بيانات مساحة التخزين.
+storage-trash-count = { $count ->
+    [one] عنصر واحد
+   *[other] { $count } عنصرًا
+}
+storage-trash-empty = سلة المحذوفات فارغة.
+storage-trash-hint = العناصر الموجودة في سلة محذوفات "My Drive". تتم إدارة سلة محذوفات Drives المشتركة بشكل منفصل في Google Drive على الويب.
+storage-empty-trash = إفراغ سلة المحذوفات
+storage-trash-restore = استعادة
+storage-trash-delete = حذف نهائي
+storage-trash-restored = تمت الاستعادة إلى Drive
+storage-trash-deleted = تم الحذف نهائيًا
+storage-trash-emptied = تم إفراغ سلة المحذوفات
+storage-delete-title = حذف نهائي؟
+storage-delete-body = سيتم حذف "{ $name }" ({ $size }) نهائيًا. لا يمكن التراجع عن هذا الإجراء.
+storage-empty-title = إفراغ سلة المحذوفات؟
+storage-empty-body = سيتم حذف كل ما في سلة المحذوفات نهائيًا. لا يمكن التراجع عن هذا الإجراء.
+storage-confirm-label = رمز التأكيد
+storage-confirm-hint = اكتب الرمز { $code } للتأكيد.
+storage-heavy-title = الملفات الأكبر
+storage-heavy-text = الملفات الأكبر في Drive. تستخدم المعاينة الصورة المصغرة من Google ولا تنزّل الملف كاملًا.
+storage-heavy-load = عرض الملفات الأكبر
+storage-heavy-empty = لا توجد ملفات لعرضها.
+storage-heavy-open = الفتح في Drive
+storage-preview = معاينة
+storage-preview-loading = جارٍ تحميل المعاينة…
+storage-preview-unavailable = لا تتوفر معاينة لهذا الملف.
 
 more-errors = { $count ->
     [0] قائمة الأخطاء

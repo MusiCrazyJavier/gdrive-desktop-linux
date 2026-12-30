@@ -172,6 +172,7 @@ mod lost_found;
 mod mcp;
 mod mirror;
 pub(crate) mod releases;
+mod storage;
 pub use releases::UpdateStep;
 mod sharing;
 

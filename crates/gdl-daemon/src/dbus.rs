@@ -7,8 +7,8 @@ use gdl_ipc::{
     AccountInfo, ActivityItem, CloudEntry, CloudListing, CloudRoot, DeviceItem, FolderCheck,
     FolderItem, LanStatus, LocalFolder, LocaleStrings, MenuEntry, MirrorCheck, NotificationItem,
     NotificationSetting, OfflineEntry, OfflineSummary, PathStatus, Pref, SearchResult,
-    ServiceError, SharedDriveItem, SharedItem, Sharing, Status, SyncErrorItem, SyncHistory,
-    UpdateInfo, Versions,
+    ServiceError, SharedDriveItem, SharedItem, Sharing, Status, StorageItem, StorageOverview,
+    SyncErrorItem, SyncHistory, UpdateInfo, Versions,
 };
 use zbus::object_server::SignalEmitter;
 
@@ -59,6 +59,34 @@ impl Service {
 
     async fn account_info(&self, account: &str) -> Result<AccountInfo, ServiceError> {
         self.daemon.account_info(account).await
+    }
+
+    async fn storage_overview(&self, account: &str) -> Result<StorageOverview, ServiceError> {
+        self.daemon.storage_overview(account).await
+    }
+
+    async fn trash_list(&self, account: &str) -> Result<Vec<StorageItem>, ServiceError> {
+        self.daemon.trash_list(account).await
+    }
+
+    async fn storage_heavy(&self, account: &str) -> Result<Vec<StorageItem>, ServiceError> {
+        self.daemon.storage_heavy(account).await
+    }
+
+    async fn storage_preview(&self, account: &str, item_id: &str) -> Result<Vec<u8>, ServiceError> {
+        self.daemon.storage_preview(account, item_id).await
+    }
+
+    async fn trash_restore(&self, account: &str, item_id: &str) -> Result<(), ServiceError> {
+        self.daemon.trash_restore(account, item_id).await
+    }
+
+    async fn trash_delete(&self, account: &str, item_id: &str) -> Result<(), ServiceError> {
+        self.daemon.trash_delete(account, item_id).await
+    }
+
+    async fn empty_trash(&self, account: &str) -> Result<(), ServiceError> {
+        self.daemon.empty_trash(account).await
     }
 
     async fn activity(&self, account: &str) -> Result<Vec<ActivityItem>, ServiceError> {

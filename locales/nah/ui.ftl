@@ -254,6 +254,43 @@ onboarding-slow-title = ¿Mochiya miac tiempo in inicio de sesión?
 onboarding-slow-text = Intla página de Google otzatzac noso onextia ce error, xicchihua ce yancuic enlace huan ocsepa xicyehyeco.
 onboarding-regenerate-link = Xicchihua yancuic enlace
 storage-manage = Xicadministra almacenamiento
+storage-title = Almacenamiento
+storage-quota-title = Uso del almacenamiento
+storage-quota-summary = { $used } de { $total } omotlaitlan
+storage-quota-unlimited = { $used } omotlaitlan · Amo onca límite almacenamiento
+storage-quota-bar = Desglose uso almacenamiento
+storage-drive = Archivos Drive
+storage-trash = Lixeira
+storage-other = Occe servicios Google
+storage-free = Libre
+storage-loading = Mocarga…
+storage-load-failed = Amo huel omocargar datos almacenamiento.
+storage-trash-count = { $count ->
+    [one] 1 elemento
+   *[other] { $count } elementos
+}
+storage-trash-empty = Amo onca tlen ipan lixeira.
+storage-trash-hint = Tlen onca ipan lixeira Mi Drive. In lixeira Drives compartidos moixnamiqui ocsé ipan Google Drive ipan navegador.
+storage-empty-trash = Xicxaxa lixeira
+storage-trash-restore = Xicrestaurar
+storage-trash-delete = Xicpolo nochipa
+storage-trash-restored = Orestauraroc ipan Drive
+storage-trash-deleted = Opoloc nochipa
+storage-trash-emptied = Oxaxa lixeira
+storage-delete-title = ¿Xicpolo nochipa?
+storage-delete-body = "{ $name }" ({ $size }) mopoloz nochipa. Amo huel mocuepaz.
+storage-empty-title = ¿Xicxaxa lixeira?
+storage-empty-body = Nochi tlen onca ipan lixeira mopoloz nochipa. Amo huel mocuepaz.
+storage-confirm-label = Código confirmación
+storage-confirm-hint = Xicijcuilo código { $code } para confirmar.
+storage-heavy-title = Archivos mas pesados
+storage-heavy-text = In archivos mas pesados ipan mo Drive. In vista previa quicui miniatura Google huan amo quitemoa nochi archivo.
+storage-heavy-load = Xicnechnextili archivos mas pesados
+storage-heavy-empty = Amo onca archivos para nextiliz.
+storage-heavy-open = Xictlapi ipan Drive
+storage-preview = Vista previa
+storage-preview-loading = Mocarga vista previa…
+storage-preview-unavailable = Amo onca vista previa para inin archivo.
 
 more-errors = { $count ->
     [0] Lista de errores

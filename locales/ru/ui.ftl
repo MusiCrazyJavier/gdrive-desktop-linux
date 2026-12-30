@@ -254,6 +254,43 @@ onboarding-slow-title = Вход занимает слишком много вр
 onboarding-slow-text = Если страница Google закрылась или показала ошибку, создайте новую ссылку и попробуйте снова.
 onboarding-regenerate-link = Создать ссылку снова
 storage-manage = Управление хранилищем
+storage-title = Хранилище
+storage-quota-title = Использование хранилища
+storage-quota-summary = используется { $used } из { $total }
+storage-quota-unlimited = используется { $used } · Хранилище без ограничений
+storage-quota-bar = Структура использования хранилища
+storage-drive = Файлы Диска
+storage-trash = Корзина
+storage-other = Другие сервисы Google
+storage-free = Свободно
+storage-loading = Загрузка…
+storage-load-failed = Не удалось загрузить данные о хранилище.
+storage-trash-count = { $count ->
+    [one] 1 элемент
+   *[other] { $count } элементов
+}
+storage-trash-empty = Корзина пуста.
+storage-trash-hint = Элементы из корзины «Моего диска». Корзиной общих дисков управляют отдельно в Google Диске в Интернете.
+storage-empty-trash = Очистить корзину
+storage-trash-restore = Восстановить
+storage-trash-delete = Удалить навсегда
+storage-trash-restored = Восстановлено на Диске
+storage-trash-deleted = Удалено навсегда
+storage-trash-emptied = Корзина очищена
+storage-delete-title = Удалить навсегда?
+storage-delete-body = «{ $name }» ({ $size }) будет удалён навсегда. Это действие нельзя отменить.
+storage-empty-title = Очистить корзину?
+storage-empty-body = Всё содержимое корзины будет удалено навсегда. Это действие нельзя отменить.
+storage-confirm-label = Код подтверждения
+storage-confirm-hint = Введите код { $code } для подтверждения.
+storage-heavy-title = Самые большие файлы
+storage-heavy-text = Самые большие файлы на вашем Диске. Для предпросмотра используется миниатюра Google, файл целиком не скачивается.
+storage-heavy-load = Показать самые большие файлы
+storage-heavy-empty = Нет файлов для показа.
+storage-heavy-open = Открыть в Диске
+storage-preview = Предпросмотр
+storage-preview-loading = Загрузка предпросмотра…
+storage-preview-unavailable = Предпросмотр для этого файла недоступен.
 
 more-errors = { $count ->
     [0] Список ошибок

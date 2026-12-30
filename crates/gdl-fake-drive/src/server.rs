@@ -10,7 +10,7 @@ use axum::extract::{Extension, Path, Query, Request, State};
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Json, Redirect, Response};
-use axum::routing::{get, patch, post, put};
+use axum::routing::{delete, get, patch, post, put};
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 
@@ -30,7 +30,11 @@ pub(crate) fn router(shared: Arc<Shared>) -> Router {
         .route("/drive/v3/about", get(about))
         .route("/drive/v3/files", get(list).post(create))
         .route("/drive/v3/files/generateIds", get(generate_ids))
-        .route("/drive/v3/files/{id}", get(get_file).patch(update))
+        .route("/drive/v3/files/trash", delete(empty_trash))
+        .route(
+            "/drive/v3/files/{id}",
+            get(get_file).patch(update).delete(delete_file),
+        )
         .route("/drive/v3/files/{id}/export", get(export))
         .route("/drive/v3/drives", get(list_drives).post(create_drive))
         .route("/drive/v3/changes/startPageToken", get(start_page_token))
@@ -233,19 +237,21 @@ async fn release_file(State(shared): Shr, Path(name): Path<String>) -> Response 
 
 async fn about(State(shared): Shr, Extension(me): Extension<Me>) -> Json<Value> {
     let state = shared.state();
-    let usage: usize = state
-        .files
-        .values()
-        .filter(|f| state.visible_to(&me.0, f))
-        .map(|f| f.content.len())
-        .sum();
+    let visible = state.files.values().filter(|f| state.visible_to(&me.0, f));
+    let usage: usize = visible.clone().map(|f| f.content.len()).sum();
+    let trash: usize = visible.filter(|f| f.trashed).map(|f| f.content.len()).sum();
     Json(json!({
         "user": {
             "emailAddress": me.0,
             "displayName": "Pessoa de Teste",
             "photoLink": shared.origin.join("photo.png").unwrap().to_string(),
         },
-        "storageQuota": { "limit": state.quota_limit.to_string(), "usage": usage.to_string() },
+        "storageQuota": {
+            "limit": state.quota_limit.to_string(),
+            "usage": usage.to_string(),
+            "usageInDrive": usage.to_string(),
+            "usageInDriveTrash": trash.to_string(),
+        },
     }))
 }
 
@@ -268,14 +274,21 @@ async fn list(State(shared): Shr, Extension(me): Extension<Me>, Query(params): P
     }
     let mut state = shared.state();
     let my_root = state.root_of(&me.0);
-    let (hits, next) = offset_page(
-        &params,
-        state
-            .files
-            .values()
-            .filter(|f| f.id != my_root && state.listed_for(&me.0, &scope, f))
-            .filter(|f| clauses.iter().all(|c| c.matches(f))),
-    );
+    let mut matched: Vec<&crate::state::FileRec> = state
+        .files
+        .values()
+        .filter(|f| f.id != my_root && state.listed_for(&me.0, &scope, f))
+        .filter(|f| clauses.iter().all(|c| c.matches(f)))
+        .collect();
+    if params.get("orderBy").map(String::as_str) == Some("quotaBytesUsed desc") {
+        matched.sort_by(|a, b| {
+            b.content
+                .len()
+                .cmp(&a.content.len())
+                .then_with(|| a.id.cmp(&b.id))
+        });
+    }
+    let (hits, next) = offset_page(&params, matched.into_iter());
     let files: Vec<Value> = hits.into_iter().map(|f| state.to_json(f)).collect();
     let mut body = json!({ "kind": "drive#fileList", "files": files });
     if let Some(next) = next {
@@ -394,6 +407,41 @@ fn parse_range(value: &str) -> Option<(u64, Option<u64>)> {
             Some(end.parse().ok()?)
         },
     ))
+}
+
+async fn delete_file(
+    State(shared): Shr,
+    Extension(me): Extension<Me>,
+    Path(id): Path<String>,
+) -> Response {
+    let mut state = shared.state();
+    let id = state.resolve_for(&me.0, &id).to_string();
+    let Some(file) = state.files.get(&id) else {
+        return not_found(&id);
+    };
+    if !file.can_edit {
+        return api_error(
+            403,
+            "insufficientFilePermissions",
+            "The user does not have sufficient permissions for this file.",
+        );
+    }
+    state.delete_tree(&id);
+    StatusCode::NO_CONTENT.into_response()
+}
+
+async fn empty_trash(State(shared): Shr, Extension(me): Extension<Me>) -> Response {
+    let mut state = shared.state();
+    let victims: Vec<String> = state
+        .files
+        .values()
+        .filter(|f| f.trashed && state.drive_of(f).is_none() && state.visible_to(&me.0, f))
+        .map(|f| f.id.clone())
+        .collect();
+    for id in victims {
+        state.delete_tree(&id);
+    }
+    StatusCode::NO_CONTENT.into_response()
 }
 
 async fn create(State(shared): Shr, Extension(me): Extension<Me>, body: Bytes) -> Response {

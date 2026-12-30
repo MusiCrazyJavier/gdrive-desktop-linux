@@ -254,6 +254,43 @@ onboarding-slow-title = La connexion prend-elle trop de temps ?
 onboarding-slow-text = Si la page Google s'est fermée ou a affiché une erreur, générez un nouveau lien et réessayez.
 onboarding-regenerate-link = Générer un nouveau lien
 storage-manage = Gérer le stockage
+storage-title = Stockage
+storage-quota-title = Utilisation du stockage
+storage-quota-summary = { $used } utilisés sur { $total }
+storage-quota-unlimited = { $used } utilisés · Stockage illimité
+storage-quota-bar = Répartition de l'utilisation du stockage
+storage-drive = Fichiers Drive
+storage-trash = Corbeille
+storage-other = Autres services Google
+storage-free = Libre
+storage-loading = Chargement…
+storage-load-failed = Impossible de charger les données de stockage.
+storage-trash-count = { $count ->
+    [one] 1 élément
+   *[other] { $count } éléments
+}
+storage-trash-empty = La corbeille est vide.
+storage-trash-hint = Éléments de la corbeille de Mon Drive. La corbeille des Drives partagés se gère séparément dans Google Drive sur le Web.
+storage-empty-trash = Vider la corbeille
+storage-trash-restore = Restaurer
+storage-trash-delete = Supprimer définitivement
+storage-trash-restored = Restauré dans Drive
+storage-trash-deleted = Supprimé définitivement
+storage-trash-emptied = Corbeille vidée
+storage-delete-title = Supprimer définitivement ?
+storage-delete-body = « { $name } » ({ $size }) sera supprimé pour toujours. Cette action est irréversible.
+storage-empty-title = Vider la corbeille ?
+storage-empty-body = Tout ce qui est dans la corbeille sera supprimé pour toujours. Cette action est irréversible.
+storage-confirm-label = Code de confirmation
+storage-confirm-hint = Saisissez le code { $code } pour confirmer.
+storage-heavy-title = Fichiers les plus volumineux
+storage-heavy-text = Les fichiers les plus volumineux de votre Drive. L'aperçu utilise la miniature de Google et ne télécharge pas le fichier entier.
+storage-heavy-load = Afficher les fichiers les plus volumineux
+storage-heavy-empty = Aucun fichier à afficher.
+storage-heavy-open = Ouvrir dans Drive
+storage-preview = Aperçu
+storage-preview-loading = Chargement de l'aperçu…
+storage-preview-unavailable = Aucun aperçu disponible pour ce fichier.
 
 more-errors = { $count ->
     [0] Liste des erreurs

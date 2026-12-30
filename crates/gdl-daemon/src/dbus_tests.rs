@@ -5684,3 +5684,80 @@ async fn open_release_over_dbus_opens_the_page() {
     })
     .await;
 }
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn storage_overview_trash_heavy_and_preview_over_dbus() {
+    let h = Harness::new().await;
+    let root = h.fake.root_id();
+    let small = h.fake.add_file(&root, "pequeno.txt", vec![1u8; 10]);
+    let big = h.fake.add_file(&root, "grande.bin", vec![2u8; 300]);
+    let mid = h.fake.add_file(&root, "medio.bin", vec![3u8; 100]);
+    let photo = h
+        .fake
+        .add_file_with_mime(&root, "foto.png", "image/png", vec![4u8; 40]);
+    h.fake.trash_remote(&small);
+    h.logged_in().await;
+
+    let overview = h.proxy.storage_overview("").await.unwrap();
+    assert_eq!(overview.quota_total, 15 * 1024 * 1024 * 1024);
+    assert_eq!(overview.quota_used, 450);
+    assert_eq!(overview.drive_used, 450);
+    assert_eq!(overview.trash_used, 10);
+
+    let trash = h.proxy.trash_list("").await.unwrap();
+    assert_eq!(trash.len(), 1);
+    assert_eq!(trash[0].id, small);
+    assert_eq!(trash[0].name, "pequeno.txt");
+    assert_eq!(trash[0].size, 10);
+    assert!(!trash[0].has_thumbnail);
+
+    let heavy = h.proxy.storage_heavy("").await.unwrap();
+    assert_eq!(
+        heavy.iter().map(|i| i.id.as_str()).collect::<Vec<_>>(),
+        [big.as_str(), mid.as_str(), photo.as_str()]
+    );
+    assert_eq!(heavy[0].size, 300);
+    assert!(heavy[2].has_thumbnail);
+
+    let preview = h.proxy.storage_preview("", &photo).await.unwrap();
+    assert!(preview.starts_with(b"\x89PNG"));
+    assert_eq!(h.fake.downloaded_bytes(), 0, "a prévia não baixa o arquivo");
+    assert!(h.proxy.storage_preview("", &mid).await.unwrap().is_empty());
+
+    h.proxy.trash_restore("", &small).await.unwrap();
+    assert_eq!(h.fake.meta(&small)["trashed"], false);
+    assert!(h.proxy.trash_list("").await.unwrap().is_empty());
+    assert_eq!(h.proxy.storage_overview("").await.unwrap().trash_used, 0);
+
+    let err = h.proxy.trash_delete("", &mid).await.unwrap_err();
+    assert!(
+        matches!(&err, ServiceError::Refused(r) if r == "not-trashed"),
+        "{err:?}"
+    );
+    h.proxy.cloud_trash("", &small).await.unwrap();
+    h.proxy.trash_delete("", &small).await.unwrap();
+    assert!(!h.fake.exists(&small));
+    assert!(h.proxy.trash_list("").await.unwrap().is_empty());
+    let err = h.proxy.trash_delete("", &small).await.unwrap_err();
+    assert_eq!(err.short_name(), "NotFound");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn empty_trash_over_dbus_deletes_only_trashed_items() {
+    let h = Harness::new().await;
+    let root = h.fake.root_id();
+    let a = h.fake.add_file(&root, "a.txt", b"1".to_vec());
+    let b = h.fake.add_file(&root, "b.txt", b"2".to_vec());
+    let live = h.fake.add_file(&root, "vivo.txt", b"3".to_vec());
+    h.fake.trash_remote(&a);
+    h.fake.trash_remote(&b);
+    h.logged_in().await;
+
+    h.proxy.empty_trash("").await.unwrap();
+
+    assert!(!h.fake.exists(&a));
+    assert!(!h.fake.exists(&b));
+    assert!(h.fake.exists(&live));
+    assert!(h.proxy.trash_list("").await.unwrap().is_empty());
+    assert_eq!(h.proxy.storage_overview("").await.unwrap().trash_used, 0);
+}

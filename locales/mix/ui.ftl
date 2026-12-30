@@ -254,6 +254,43 @@ onboarding-slow-title = ¿Iniciar sesión tardando demasiado?
 onboarding-slow-text = Na página Google ni cerrar o ni mostrar error, generar enlace nuevo te sa'a otra vez.
 onboarding-regenerate-link = Generar enlace otra vez
 storage-manage = Administrar almacenamiento
+storage-title = Almacenamiento
+storage-quota-title = Uso almacenamiento
+storage-quota-summary = { $used } nuu { $total } kúu meyaj
+storage-quota-unlimited = { $used } kúu meyaj · Ndá'a límite almacenamiento
+storage-quota-bar = Desglose uso almacenamiento
+storage-drive = Archivos Drive
+storage-trash = Lixeira
+storage-other = Otras servicios Google
+storage-free = Libre
+storage-loading = Cargar ndi…
+storage-load-failed = Ndá'a kuvi cargar datos almacenamiento.
+storage-trash-count = { $count ->
+    [one] 1 elemento
+   *[other] { $count } elementos
+}
+storage-trash-empty = Ndá'a yó'o nuu lixeira.
+storage-trash-hint = Elementos núu lixeira Mi Drive. Lixeira drives compartidos kuu administrar aparte nuu Google Drive nuu navegador.
+storage-empty-trash = Vaciar lixeira
+storage-trash-restore = Restaurar
+storage-trash-delete = Borrar para siempre
+storage-trash-restored = Restaurado nuu Drive
+storage-trash-deleted = Borrado para siempre
+storage-trash-emptied = Lixeira vaciada
+storage-delete-title = ¿Borrar para siempre?
+storage-delete-body = "{ $name }" ({ $size }) kuu borrar para siempre. Ndá'a kuvi suu.
+storage-empty-title = ¿Vaciar lixeira?
+storage-empty-body = Jundee kúu yó'o nuu lixeira kuu borrar para siempre. Ndá'a kuvi suu.
+storage-confirm-label = Código confirmación
+storage-confirm-hint = Escribir código { $code } para confirmar.
+storage-heavy-title = Archivos más pesados
+storage-heavy-text = Archivos más pesados nuu a Drive. Vista previa kuu usar miniatura Google ndo'o ndá'a descargar jundee archivo.
+storage-heavy-load = Mostrar archivos más pesados
+storage-heavy-empty = Ndá'a yó'o archivos para mostrar.
+storage-heavy-open = Abrir nuu Drive
+storage-preview = Vista previa
+storage-preview-loading = Cargar vista previa…
+storage-preview-unavailable = Ndá'a yó'o vista previa para archivo ndí.
 
 more-errors = { $count ->
     [0] Lista errores
