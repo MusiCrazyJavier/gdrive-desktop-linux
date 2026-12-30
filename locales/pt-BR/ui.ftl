@@ -273,6 +273,7 @@ storage-trash-count = { $count ->
 storage-trash-empty = A lixeira está vazia.
 storage-trash-hint = Itens na lixeira do Meu Drive. A lixeira dos Drives compartilhados é gerenciada separadamente no Google Drive na web.
 storage-empty-trash = Esvaziar lixeira
+storage-emptying = Esvaziando lixeira…
 storage-trash-restore = Restaurar
 storage-trash-delete = Excluir permanentemente
 storage-trash-restored = Restaurado no Drive

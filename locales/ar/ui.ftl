@@ -273,6 +273,7 @@ storage-trash-count = { $count ->
 storage-trash-empty = سلة المحذوفات فارغة.
 storage-trash-hint = العناصر الموجودة في سلة محذوفات "My Drive". تتم إدارة سلة محذوفات Drives المشتركة بشكل منفصل في Google Drive على الويب.
 storage-empty-trash = إفراغ سلة المحذوفات
+storage-emptying = جارٍ إفراغ سلة المحذوفات…
 storage-trash-restore = استعادة
 storage-trash-delete = حذف نهائي
 storage-trash-restored = تمت الاستعادة إلى Drive

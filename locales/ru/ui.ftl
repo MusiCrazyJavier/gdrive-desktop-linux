@@ -273,6 +273,7 @@ storage-trash-count = { $count ->
 storage-trash-empty = Корзина пуста.
 storage-trash-hint = Элементы из корзины «Моего диска». Корзиной общих дисков управляют отдельно в Google Диске в Интернете.
 storage-empty-trash = Очистить корзину
+storage-emptying = Очистка корзины…
 storage-trash-restore = Восстановить
 storage-trash-delete = Удалить навсегда
 storage-trash-restored = Восстановлено на Диске

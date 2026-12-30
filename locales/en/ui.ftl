@@ -273,6 +273,7 @@ storage-trash-count = { $count ->
 storage-trash-empty = The trash is empty.
 storage-trash-hint = Items in the trash of My Drive. The trash of shared drives is managed separately in Google Drive on the web.
 storage-empty-trash = Empty trash
+storage-emptying = Emptying trash…
 storage-trash-restore = Restore
 storage-trash-delete = Delete permanently
 storage-trash-restored = Restored to Drive

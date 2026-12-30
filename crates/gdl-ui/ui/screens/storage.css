@@ -97,6 +97,11 @@
   overflow-y: auto;
 }
 
+.storage-trash-list[aria-busy='true'] {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
 .storage-pager:empty {
   display: none;
 }
@@ -159,6 +164,64 @@
 .storage-notice {
   margin: 0;
   color: var(--md-error);
+}
+
+/* Barra de progresso ao esvaziar a lixeira: ciano com brilho, visível mesmo ao trocar de aba. */
+.storage-emptying {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--md-shape-medium);
+  border: 1px solid color-mix(in srgb, #00e5ff 45%, transparent);
+  background: color-mix(in srgb, #00e5ff 10%, var(--md-surface-container-low));
+}
+
+.storage-emptying[hidden] {
+  display: none;
+}
+
+.storage-emptying-label {
+  font: var(--md-label-large);
+  color: light-dark(#007c91, #8af7ff);
+}
+
+.storage-emptying-track {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--md-shape-full);
+  background: color-mix(in srgb, #00e5ff 18%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, #00e5ff 55%, transparent);
+}
+
+.storage-emptying-fill {
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #00b8d4, #00e5ff, #80ffff);
+  box-shadow: 0 0 10px #00e5ff, 0 0 22px rgb(0 229 255 / 80%);
+  animation: storage-emptying-sweep 1.25s ease-in-out infinite;
+}
+
+@keyframes storage-emptying-sweep {
+  from {
+    transform: translateX(-120%);
+  }
+
+  to {
+    transform: translateX(260%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .storage-emptying-fill {
+    width: 100%;
+    animation: none;
+    opacity: 0.7;
+  }
 }
 
 .storage-confirm {
