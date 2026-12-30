@@ -39,7 +39,8 @@ x86_64:
 
 - **gdrive-desktop-linux** (archivos `gdrive-desktop-linux*`): usa un ID de cliente creado en tu
   propio proyecto de Google Cloud. Incluye el código del proyecto original, la traducción es-MX,
-  el navegador de nube, la protección contra borrados masivos y la actualización firmada. Se
+  el navegador de nube, el visor de almacenamiento, la protección contra borrados masivos y la
+  actualización firmada. Se
   publica como `.deb`, `.rpm`, `.pkg.tar.zst` y `.tar.gz`, con `SHA256SUMS` y firma minisign.
 - **Proyecto original**: el proyecto en portugués
   ([`junior9283/gdrive-desktop-linux`](https://github.com/junior9283/gdrive-desktop-linux)) mantiene
