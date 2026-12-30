@@ -264,6 +264,40 @@ fn dolphin_plugins_install_with_the_qt_plugin_path() {
     );
 }
 
+/// Atualizar uma instalação do usuário remove o que a versão nova não instala mais, sem tocar
+/// em arquivos fora do prefixo.
+#[test]
+fn updating_a_user_install_removes_obsolete_files() {
+    let dir = tempfile::tempdir().unwrap();
+    let (bins, prefix) = (fake_bins(dir.path()), dir.path().join("pfx"));
+    let args = [
+        "--prefix",
+        prefix.to_str().unwrap(),
+        "--from",
+        bins.to_str().unwrap(),
+        "--no-activate",
+    ];
+    install(&args);
+
+    let manifest = prefix.join("share/gdrive-desktop-linux/installed-files");
+    let stale = prefix.join("share/icons/hicolor/48x48/apps/antigo.png");
+    let outside = dir.path().join("fora-do-prefixo");
+    std::fs::create_dir_all(stale.parent().unwrap()).unwrap();
+    std::fs::write(&stale, "antigo").unwrap();
+    std::fs::write(&outside, "intacto").unwrap();
+    let mut listed = read(manifest.clone());
+    listed.push_str(&format!("{}\n{}\n", stale.display(), outside.display()));
+    std::fs::write(&manifest, listed).unwrap();
+
+    let out = install(&args);
+
+    assert!(!stale.exists(), "arquivo antigo ficou: {out}");
+    assert!(outside.exists(), "apagou fora do prefixo");
+    let listed = read(manifest);
+    assert!(!listed.contains("antigo.png"));
+    assert!(!listed.contains("fora-do-prefixo"));
+}
+
 /// O ícone do app virou PNG: o SVG de uma instalação anterior sai, senão o tema o prefere.
 #[test]
 fn removes_the_old_scalable_app_icon() {

@@ -229,6 +229,11 @@ impl Engine {
             events.clone(),
         );
         recover_on_start(&store, &cache)?;
+        match cache.cleanup_orphans() {
+            Ok(0) => {}
+            Ok(bytes) => tracing::info!(bytes, "conteúdo órfão do cache removido"),
+            Err(e) => tracing::warn!(erro = %e, "não deu para limpar conteúdo órfão do cache"),
+        }
         let activity = Arc::new(ActivityLog::default());
         let suspicious = store.kv_get(SUSPICIOUS_PAUSE)?.as_deref() == Some("1");
         let moves_stop = CancellationToken::new();
@@ -802,6 +807,24 @@ mod tests {
         changes.mark_unchanged();
         engine.resume();
         assert!(changes.has_changed().unwrap(), "retomar avisa");
+    }
+
+    /// Arquivo de conteúdo sem item no banco (crash ou exclusão antiga) não fica ocupando disco.
+    #[tokio::test]
+    async fn opening_an_account_removes_orphan_content_files() {
+        let fake = gdl_fake_drive::FakeDrive::start().await;
+        let tmp = tempfile::tempdir().unwrap();
+        let paths = Paths::for_test(tmp.path());
+        let (prefs, _) = load_preferences(&paths).unwrap();
+        let content = paths.data_dir.join("teste@example.com/content");
+        std::fs::create_dir_all(&content).unwrap();
+        let orphan = content.join("sumiu");
+        std::fs::write(&orphan, b"lixo").unwrap();
+
+        let _engine =
+            Engine::open(&paths, &prefs, "teste@example.com", fast_client(&fake, 3)).unwrap();
+
+        assert!(!orphan.exists(), "o conteúdo órfão foi apagado");
     }
 
     /// Bug: banco, cache e Lost and Found eram criados com o modo padrão (0755/0644), legíveis
