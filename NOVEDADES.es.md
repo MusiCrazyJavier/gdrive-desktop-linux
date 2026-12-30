@@ -1,5 +1,25 @@
 # Novedades
 
+## [1.4.32] - 2026-12-30
+
+### Almacenamiento
+
+- **Preferencias › Almacenamiento**: nueva sección con la cuota de la cuenta (archivos de Drive,
+  papelera, otros servicios de Google y espacio libre), la papelera de Mi unidad (restaurar,
+  eliminar permanentemente y vaciar) y los archivos más pesados de Drive.
+- **Protección contra eliminaciones accidentales**: eliminar permanentemente y vaciar la papelera
+  exigen escribir un código aleatorio de 4 dígitos y muestran antes el nombre/tamaño del elemento
+  o la cantidad/tamaño de la papelera; la papelera se vuelve a leer antes de confirmar el vaciado.
+- **Vista previa sin descargar el archivo**: usa la miniatura generada por Google (PNG, JPEG, GIF
+  o WebP) y no descarga el contenido; si no hay miniatura, la interfaz lo avisa.
+- **Archivos más pesados**: lista opcional con abrir en Drive, mover a la papelera y
+  previsualizar. El menú de la cuenta y el aviso de almacenamiento lleno abren la nueva sección.
+- **Auditoría**: IDs de elementos validados en las llamadas D-Bus de almacenamiento, papelera
+  paginada en la interfaz, tipo real de las miniaturas detectado por los bytes y totales
+  autoritativos de papelera.
+- **Traducciones y documentación**: textos nuevos en los 12 idiomas; ayuda, paridad y pruebas de
+  Drive, D-Bus, UI y e2e actualizadas.
+
 ## [1.4.31] - 2026-12-29
 
 ### Interfaz

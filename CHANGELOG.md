@@ -5,6 +5,25 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.32] - 2026-12-30
+
+### Armazenamento
+
+- **Preferências › Armazenamento**: nova seção com a cota da conta (arquivos do Drive, lixeira,
+  outros serviços Google e espaço livre), a lixeira do Meu Drive (restaurar, excluir
+  definitivamente e esvaziar) e os arquivos mais pesados do Drive.
+- **Proteção contra exclusões acidentais**: excluir definitivamente e esvaziar a lixeira exigem
+  digitar um código aleatório de 4 dígitos e mostram antes o nome/tamanho do item ou a
+  quantidade/tamanho da lixeira; a lixeira é relida antes de confirmar o esvaziamento.
+- **Prévia sem baixar o arquivo**: a vista prévia usa a miniatura gerada pelo Google (PNG, JPEG,
+  GIF ou WebP) e não baixa o conteúdo; quando não há miniatura, a interface avisa.
+- **Arquivos mais pesados**: lista sob demanda com abrir no Drive, mover para a lixeira e
+  pré-visualizar. O menu da conta e o aviso de armazenamento cheio abrem a nova seção.
+- **Auditoria**: IDs de itens validados nas chamadas D-Bus de armazenamento, lixeira paginada na
+  interface, tipo real das miniaturas detectado pelos bytes e totais autoritativos de lixeira.
+- **Traduções e documentação**: textos novos nos 12 idiomas; ajuda, paridade, testes de Drive,
+  D-Bus, UI e e2e atualizados.
+
 ## [1.4.31] - 2026-12-29
 
 ### Interface
