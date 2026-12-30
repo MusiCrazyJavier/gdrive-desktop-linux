@@ -3,11 +3,14 @@
 // Google — sem baixar o arquivo inteiro. As ações irreversíveis pedem um código aleatório de
 // quatro dígitos. A lógica sem DOM fica em `storage/model.js`.
 
-import { attempt, confirmDialog, el, icon, stylesheet, toast, toastError } from '../components.js';
+import {
+  attempt, confirmDialog, el, icon, pager, stylesheet, toast, toastError,
+} from '../components.js';
 import { formatDate, formatSize } from '../format.js';
+import { paginate } from './home/model.js';
 import { iconFor } from './search/model.js';
 import {
-  bytesToDataUrl, codeMatches, newConfirmCode, totalBytes, usageSegments,
+  bytesToDataUrl, codeMatches, imageMime, newConfirmCode, totalBytes, usageSegments,
 } from './storage/model.js';
 
 const SEGMENT_LABELS = {
@@ -16,9 +19,11 @@ const SEGMENT_LABELS = {
   other: 'storage-other',
   free: 'storage-free',
 };
+const TRASH_PAGE_SIZE = 50;
 
 const screen = {
-  ctx: null, ui: null, overview: null, trash: null, heavy: null, heavyLoaded: false, asked: 0,
+  ctx: null, ui: null, overview: null, trash: null, heavy: null, heavyLoaded: false,
+  trashPage: 1, asked: 0,
 };
 
 export async function renderSection(ctx) {
@@ -28,11 +33,13 @@ export async function renderSection(ctx) {
   screen.trash = null;
   screen.heavy = null;
   screen.heavyLoaded = false;
+  screen.trashPage = 1;
   const { t } = ctx;
 
   const quotaBody = el('div', { class: 'storage-quota-body' });
   const trashSummary = el('span', { class: 'meta storage-trash-summary' });
   const trashList = el('ul', { class: 'list storage-list storage-trash-list' });
+  const trashPager = el('div', { class: 'storage-pager' });
   const trashEmpty = el('p', { class: 'empty storage-trash-empty', hidden: true }, t('storage-trash-empty'));
   const emptyButton = el('button', {
     class: 'text storage-danger storage-empty-trash', disabled: true, onclick: () => emptyTrash(),
@@ -48,7 +55,7 @@ export async function renderSection(ctx) {
   }, t('cloud-refresh'));
 
   const ui = {
-    quotaBody, trashSummary, trashList, trashEmpty, emptyButton,
+    quotaBody, trashSummary, trashList, trashPager, trashEmpty, emptyButton,
     heavyList, heavyEmpty, heavyButton, notice, refreshButton,
   };
   screen.ui = ui;
@@ -72,7 +79,8 @@ export async function renderSection(ctx) {
         emptyButton),
       el('p', { class: 'meta storage-hint' }, t('storage-trash-hint')),
       trashEmpty,
-      trashList),
+      trashList,
+      trashPager),
     el('section', { class: 'storage-card storage-heavy-card' },
       el('div', { class: 'storage-card-head' },
         el('h2', {}, t('storage-heavy-title')),
@@ -93,33 +101,39 @@ export async function render(root, ctx) {
 async function refresh() {
   const { api, t } = screen.ctx;
   const ui = screen.ui;
-  if (!ui) return;
+  if (!ui) return false;
   const asked = ++screen.asked;
   ui.refreshButton.disabled = true;
   try {
     const [overview, trash] = await Promise.all([
       api.call('storage_overview'), api.call('trash_list'),
     ]);
-    if (asked !== screen.asked || screen.ui !== ui) return;
+    if (asked !== screen.asked || screen.ui !== ui) return false;
     screen.overview = overview;
     screen.trash = trash;
     ui.notice.hidden = true;
     drawOverview(overview);
     drawTrash(trash);
     if (screen.heavyLoaded) {
-      const heavy = await api.call('storage_heavy');
-      if (asked !== screen.asked || screen.ui !== ui) return;
-      screen.heavy = heavy;
-      drawHeavy(heavy);
+      try {
+        const heavy = await api.call('storage_heavy');
+        if (asked !== screen.asked || screen.ui !== ui) return false;
+        screen.heavy = heavy;
+        drawHeavy(heavy);
+      } catch (error) {
+        toastError(error);
+      }
     }
+    return true;
   } catch (error) {
-    if (asked !== screen.asked || screen.ui !== ui) return;
+    if (asked !== screen.asked || screen.ui !== ui) return false;
     ui.notice.hidden = false;
     ui.notice.textContent = t('storage-load-failed');
     toastError(error);
     if (!screen.overview) {
       ui.quotaBody.replaceChildren(el('p', { class: 'empty' }, t('storage-load-failed')));
     }
+    return false;
   } finally {
     if (asked === screen.asked && screen.ui === ui) ui.refreshButton.disabled = false;
   }
@@ -154,12 +168,15 @@ function drawOverview(overview) {
 function drawTrash(items) {
   const { t, locale } = screen.ctx;
   const ui = screen.ui;
-  const bytes = totalBytes(items) || screen.overview?.trash_used || 0;
+  // O total autoritativo é o da cota (inclui os filhos das pastas na lixeira).
+  const bytes = Math.max(screen.overview?.trash_used ?? 0, totalBytes(items));
   ui.trashSummary.textContent =
     `${t('storage-trash-count', { count: items.length })} · ${formatSize(bytes, locale)}`;
   ui.emptyButton.disabled = items.length === 0;
   ui.trashEmpty.hidden = items.length > 0;
-  ui.trashList.replaceChildren(...items.map((item) => storageRow(item, [
+  const page = paginate(items, screen.trashPage, TRASH_PAGE_SIZE);
+  screen.trashPage = page.page;
+  ui.trashList.replaceChildren(...page.rows.map((item) => storageRow(item, [
     el('button', {
       class: 'text storage-restore', onclick: () => restoreTrash(item),
     }, t('storage-trash-restore')),
@@ -167,6 +184,12 @@ function drawTrash(items) {
       class: 'text storage-danger storage-delete', onclick: () => deleteTrash(item),
     }, t('storage-trash-delete')),
   ])));
+  ui.trashPager.replaceChildren(...(page.pages > 1
+    ? [pager(t, page, (delta) => {
+      screen.trashPage = page.page + delta;
+      drawTrash(screen.trash ?? []);
+    })]
+    : []));
 }
 
 function drawHeavy(items) {
@@ -255,11 +278,10 @@ function codeDialog({ title, body, confirm }) {
 
 async function deleteTrash(item) {
   const { api, t, locale } = screen.ctx;
+  const size = item.is_folder ? t('cloud-folder') : formatSize(item.size, locale);
   const ok = await codeDialog({
     title: t('storage-delete-title'),
-    body: el('p', {}, t('storage-delete-body', {
-      name: item.name, size: formatSize(item.size, locale),
-    })),
+    body: el('p', {}, t('storage-delete-body', { name: item.name, size })),
     confirm: t('storage-trash-delete'),
   });
   if (!ok) return;
@@ -271,8 +293,19 @@ async function deleteTrash(item) {
 
 async function emptyTrash() {
   const { api, t, locale } = screen.ctx;
-  const count = screen.trash?.length ?? 0;
-  const bytes = totalBytes(screen.trash ?? []) || screen.overview?.trash_used || 0;
+  const ui = screen.ui;
+  if (!ui) return;
+  // Relê a lixeira antes de confirmar: o que é apagado é o estado do Drive agora, não a lista
+  // que estava na tela.
+  ui.emptyButton.disabled = true;
+  if (!await refresh()) {
+    ui.emptyButton.disabled = (screen.trash?.length ?? 0) === 0;
+    return;
+  }
+  const items = screen.trash ?? [];
+  if (!items.length) return;
+  const count = items.length;
+  const bytes = Math.max(screen.overview?.trash_used ?? 0, totalBytes(items));
   const ok = await codeDialog({
     title: t('storage-empty-title'),
     body: el('div', { class: 'storage-empty-warning' },
@@ -339,7 +372,9 @@ function openPreview(item) {
         return;
       }
       const img = el('img', {
-        class: 'storage-preview-img', src: bytesToDataUrl(bytes), alt: item.name,
+        class: 'storage-preview-img',
+        src: bytesToDataUrl(bytes, imageMime(bytes)),
+        alt: item.name,
       });
       body.replaceChildren(el('p', { class: 'meta storage-preview-name' }, item.name), img);
     })
