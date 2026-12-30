@@ -264,6 +264,7 @@ storage-trash = Corbeille
 storage-other = Autres services Google
 storage-free = Libre
 storage-loading = Chargement…
+storage-loading-slow = Cela prend plus de temps que d’habitude…
 storage-load-failed = Impossible de charger les données de stockage.
 storage-trash-count = { $count ->
     [one] 1 élément

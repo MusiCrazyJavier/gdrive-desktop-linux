@@ -264,6 +264,7 @@ storage-trash = 回收站
 storage-other = 其他 Google 服务
 storage-free = 可用空间
 storage-loading = 正在加载…
+storage-loading-slow = 这比平时耗时更长…
 storage-load-failed = 无法加载存储空间数据。
 storage-trash-count = { $count ->
     [one] 1 个项目

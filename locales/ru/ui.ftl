@@ -264,6 +264,7 @@ storage-trash = Корзина
 storage-other = Другие сервисы Google
 storage-free = Свободно
 storage-loading = Загрузка…
+storage-loading-slow = Это занимает больше времени, чем обычно…
 storage-load-failed = Не удалось загрузить данные о хранилище.
 storage-trash-count = { $count ->
     [one] 1 элемент

@@ -264,6 +264,7 @@ storage-trash = Papelera
 storage-other = Uláak' servicios Google
 storage-free = Libre
 storage-loading = Táan u cargar…
+storage-loading-slow = Inin táan u ts’áabal más ti’ le usual…
 storage-load-failed = Ma' tu páajta'al u cargar le datos ti' almacenamiento.
 storage-trash-count = { $count ->
     [one] 1 elemento

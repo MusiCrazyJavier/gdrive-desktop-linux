@@ -264,6 +264,7 @@ storage-trash = Basura
 storage-other = Otras servicios Google
 storage-free = Libre
 storage-loading = Ta x-cargar…
+storage-loading-slow = Li’e ta x-tarda más ke li usual…
 storage-load-failed = Mu x-kom ta x-cargar datos almacenamiento.
 storage-trash-count = { $count ->
     [one] 1 elemento
