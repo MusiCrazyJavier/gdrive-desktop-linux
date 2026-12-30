@@ -59,7 +59,9 @@ export async function renderSection(ctx) {
     heavyList, heavyEmpty, heavyButton, notice, refreshButton,
   };
   screen.ui = ui;
-  quotaBody.replaceChildren(el('p', { class: 'meta' }, t('storage-loading')));
+  const loadingText = el('p', { class: 'meta storage-loading-text' }, t('storage-loading'));
+  quotaBody.replaceChildren(loadingText);
+  trashSummary.textContent = t('storage-loading');
 
   const node = el(
     'div',
@@ -90,7 +92,15 @@ export async function renderSection(ctx) {
       heavyList),
   );
   await css;
-  await refresh();
+  // A consulta ao Drive pode demorar (lixeira grande ou rede lenta): o painel já aparece com
+  // "Carregando…" e, se passar de alguns segundos, avisa que está demorando mais que o normal.
+  const slow = setTimeout(() => {
+    if (screen.ui === ui && !screen.overview) {
+      loadingText.textContent = t('storage-loading-slow');
+      if (!screen.trash) trashSummary.textContent = t('storage-loading-slow');
+    }
+  }, 8000);
+  refresh().finally(() => clearTimeout(slow));
   return node;
 }
 
@@ -132,6 +142,9 @@ async function refresh() {
     toastError(error);
     if (!screen.overview) {
       ui.quotaBody.replaceChildren(el('p', { class: 'empty' }, t('storage-load-failed')));
+      ui.trashSummary.textContent = '';
+      ui.trashEmpty.textContent = t('storage-load-failed');
+      ui.trashEmpty.hidden = false;
     }
     return false;
   } finally {
@@ -173,6 +186,7 @@ function drawTrash(items) {
   ui.trashSummary.textContent =
     `${t('storage-trash-count', { count: items.length })} · ${formatSize(bytes, locale)}`;
   ui.emptyButton.disabled = items.length === 0;
+  ui.trashEmpty.textContent = t('storage-trash-empty');
   ui.trashEmpty.hidden = items.length > 0;
   const page = paginate(items, screen.trashPage, TRASH_PAGE_SIZE);
   screen.trashPage = page.page;

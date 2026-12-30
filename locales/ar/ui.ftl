@@ -264,6 +264,7 @@ storage-trash = سلة المحذوفات
 storage-other = خدمات Google الأخرى
 storage-free = مساحة متاحة
 storage-loading = جارٍ التحميل…
+storage-loading-slow = هذا يستغرق وقتًا أطول من المعتاد…
 storage-load-failed = تعذّر تحميل بيانات مساحة التخزين.
 storage-trash-count = { $count ->
     [one] عنصر واحد

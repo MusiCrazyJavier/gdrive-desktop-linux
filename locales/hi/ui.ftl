@@ -264,6 +264,7 @@ storage-trash = ट्रैश
 storage-other = अन्य Google सेवाएँ
 storage-free = खाली
 storage-loading = लोड हो रहा है…
+storage-loading-slow = यह सामान्य से अधिक समय ले रहा है…
 storage-load-failed = संग्रहण डेटा लोड नहीं हो सका।
 storage-trash-count = { $count ->
     [one] 1 आइटम

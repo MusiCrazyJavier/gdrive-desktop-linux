@@ -264,6 +264,7 @@ storage-trash = Lixeira
 storage-other = Outros serviços Google
 storage-free = Livre
 storage-loading = Carregando…
+storage-loading-slow = Isso está demorando mais do que o normal…
 storage-load-failed = Não foi possível carregar os dados de armazenamento.
 storage-trash-count = { $count ->
     [one] 1 item

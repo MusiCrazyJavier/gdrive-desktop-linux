@@ -264,6 +264,7 @@ storage-trash = Lixeira
 storage-other = Occe servicios Google
 storage-free = Libre
 storage-loading = Mocarga…
+storage-loading-slow = Inin tarda más tlen tlen nochipa…
 storage-load-failed = Amo huel omocargar datos almacenamiento.
 storage-trash-count = { $count ->
     [one] 1 elemento

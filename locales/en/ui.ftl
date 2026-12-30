@@ -264,6 +264,7 @@ storage-trash = Trash
 storage-other = Other Google services
 storage-free = Free
 storage-loading = Loading…
+storage-loading-slow = This is taking longer than usual…
 storage-load-failed = Could not load storage data.
 storage-trash-count = { $count ->
     [one] 1 item

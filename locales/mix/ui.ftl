@@ -264,6 +264,7 @@ storage-trash = Lixeira
 storage-other = Otras servicios Google
 storage-free = Libre
 storage-loading = Cargar ndi…
+storage-loading-slow = Ndí tarda más nuu le usual…
 storage-load-failed = Ndá'a kuvi cargar datos almacenamiento.
 storage-trash-count = { $count ->
     [one] 1 elemento
