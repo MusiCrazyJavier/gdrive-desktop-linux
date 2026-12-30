@@ -307,19 +307,11 @@ async function deleteTrash(item) {
 
 async function emptyTrash() {
   const { api, t, locale } = screen.ctx;
-  const ui = screen.ui;
-  if (!ui) return;
-  // Relê a lixeira antes de confirmar: o que é apagado é o estado do Drive agora, não a lista
-  // que estava na tela.
-  ui.emptyButton.disabled = true;
-  if (!await refresh()) {
-    ui.emptyButton.disabled = (screen.trash?.length ?? 0) === 0;
-    return;
-  }
   const items = screen.trash ?? [];
   if (!items.length) return;
   const count = items.length;
   const bytes = Math.max(screen.overview?.trash_used ?? 0, totalBytes(items));
+  // Mostra a confirmação na hora; nada é apagado antes do código e do botão de confirmar.
   const ok = await codeDialog({
     title: t('storage-empty-title'),
     body: el('div', { class: 'storage-empty-warning' },
@@ -329,9 +321,15 @@ async function emptyTrash() {
     confirm: t('storage-empty-trash'),
   });
   if (!ok) return;
+  const ui = screen.ui;
+  if (ui) ui.emptyButton.disabled = true;
   attempt(api.call('empty_trash'), async () => {
     toast(t('storage-trash-emptied'));
     await refresh();
+  }).finally(() => {
+    if (screen.ui === ui && (screen.trash?.length ?? 0) > 0) {
+      ui.emptyButton.disabled = false;
+    }
   });
 }
 
