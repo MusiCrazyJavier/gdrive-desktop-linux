@@ -5,6 +5,19 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.33] - 2026-12-30
+
+### Correções
+
+- **Armazenamento sem tela em branco**: a seção aparece de imediato com o aviso
+  **Carregando…** e, se a consulta demorar mais que o normal, avisa que está levando mais tempo.
+- **Confirmação imediata ao esvaziar a lixeira**: o diálogo com o código aleatório de 4 dígitos
+  abre na hora; nada é apagado antes de digitar o código e confirmar.
+- **Lista da lixeira atualizada na hora**: excluir permanentemente, restaurar e esvaziar retiram
+  os itens da lista imediatamente, sem esperar a listagem do Drive acompanhar a mudança.
+- **Tratamento de erro**: se a carga inicial falhar, a papelera também mostra o aviso de erro em
+  vez de ficar carregando.
+
 ## [1.4.32] - 2026-12-30
 
 ### Armazenamento

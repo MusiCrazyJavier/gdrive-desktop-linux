@@ -2,7 +2,7 @@
 
 pkgname=gdrive-desktop-linux-bin
 _pkgname=gdrive-desktop-linux
-pkgver=1.4.32
+pkgver=1.4.33
 pkgrel=1
 pkgdesc="Unofficial Google Drive desktop client for Linux written in Rust"
 arch=('x86_64')
@@ -20,7 +20,9 @@ options=('!strip' '!debug')
 _pkgfile="${_pkgname}-${pkgver}-1-x86_64.pkg.tar.zst"
 source=("${url}/releases/download/v${pkgver}/${_pkgfile}")
 noextract=("${_pkgfile}")
-sha256sums=('06ab0daddbf28db5da8d9bd3a302458d95425267b420328e84869bc774044e0f')
+# Replace with the SHA-256 of the v1.4.33 .pkg.tar.zst from the release SHA256SUMS
+# before publishing to the AUR.
+sha256sums=('PENDING_RELEASE_SHA256')
 
 package() {
   bsdtar -xf "$srcdir/${_pkgfile}" -C "$pkgdir" \
