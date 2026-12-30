@@ -25,6 +25,22 @@ fn item_from_remote(item: StorageRemote) -> StorageItem {
     }
 }
 
+/// Confere o ID antes de montar o caminho da API: nada de barras, consultas ou `..` vindos de
+/// uma chamada D-Bus.
+fn drive_id(item_id: &str) -> Result<&str, ServiceError> {
+    let valid = !item_id.is_empty()
+        && item_id.len() <= 256
+        && item_id != "trash"
+        && item_id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    if valid {
+        Ok(item_id)
+    } else {
+        Err(ServiceError::InvalidArgs("item_id".into()))
+    }
+}
+
 impl Daemon {
     pub async fn storage_overview(&self, account: &str) -> Result<StorageOverview, ServiceError> {
         let engine = self.account_engine(account).await?;
@@ -64,6 +80,7 @@ impl Daemon {
         account: &str,
         item_id: &str,
     ) -> Result<Vec<u8>, ServiceError> {
+        let item_id = drive_id(item_id)?;
         let engine = self.account_engine(account).await?;
         let image = engine
             .client()
@@ -74,6 +91,7 @@ impl Daemon {
     }
 
     pub async fn trash_restore(&self, account: &str, item_id: &str) -> Result<(), ServiceError> {
+        let item_id = drive_id(item_id)?;
         let engine = self.account_engine(account).await?;
         engine
             .restore_from_trash(&ItemId(item_id.to_string()))
@@ -82,6 +100,7 @@ impl Daemon {
     }
 
     pub async fn trash_delete(&self, account: &str, item_id: &str) -> Result<(), ServiceError> {
+        let item_id = drive_id(item_id)?;
         let engine = self.account_engine(account).await?;
         let id = ItemId(item_id.to_string());
         let remote = engine

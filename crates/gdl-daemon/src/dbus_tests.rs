@@ -5743,6 +5743,28 @@ async fn storage_overview_trash_heavy_and_preview_over_dbus() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn storage_methods_reject_invalid_item_ids() {
+    let h = Harness::new().await;
+    h.logged_in().await;
+    for bad in [
+        "",
+        "../about",
+        "abc/def",
+        "abc?fields=x",
+        "abc%2Fdef",
+        "local:abc",
+        "trash",
+    ] {
+        let err = h.proxy.storage_preview("", bad).await.unwrap_err();
+        assert_eq!(err.short_name(), "InvalidArgs", "preview {bad:?}: {err}");
+        let err = h.proxy.trash_restore("", bad).await.unwrap_err();
+        assert_eq!(err.short_name(), "InvalidArgs", "restore {bad:?}: {err}");
+        let err = h.proxy.trash_delete("", bad).await.unwrap_err();
+        assert_eq!(err.short_name(), "InvalidArgs", "delete {bad:?}: {err}");
+    }
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn empty_trash_over_dbus_deletes_only_trashed_items() {
     let h = Harness::new().await;
     let root = h.fake.root_id();

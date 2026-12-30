@@ -97,6 +97,14 @@
   overflow-y: auto;
 }
 
+.storage-pager:empty {
+  display: none;
+}
+
+.storage-pager .pager {
+  padding-top: 4px;
+}
+
 .storage-row {
   display: flex;
   align-items: center;
