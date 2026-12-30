@@ -682,6 +682,50 @@ impl BlockCache {
         self.evict_down_to(0).await
     }
 
+    /// Apaga arquivos de `content` que não pertencem a nenhum item do banco (sobras de uma
+    /// queda ou de uma exclusão antiga). Chamado ao abrir a conta, antes de montar. Devolve os
+    /// bytes liberados.
+    pub fn cleanup_orphans(&self) -> Result<u64> {
+        let entries = match std::fs::read_dir(&self.0.content_dir) {
+            Ok(entries) => entries,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(0),
+            Err(e) => return Err(e.into()),
+        };
+        let mut freed = 0;
+        for entry in entries.flatten() {
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if !kind.is_file() {
+                continue;
+            }
+            let name = entry.file_name();
+            let Some(name) = name.to_str().filter(|name| !name.is_empty()) else {
+                continue;
+            };
+            let id = ItemId(name.to_string());
+            if self.0.store.get(&id)?.is_some() {
+                continue;
+            }
+            let size = entry.metadata().map(|meta| meta.len()).unwrap_or(0);
+            let path = entry.path();
+            match std::fs::remove_file(&path) {
+                Ok(()) => {
+                    let _ = self.0.store.ranges_clear(&id);
+                    self.items().remove(&id);
+                    freed += size;
+                }
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => tracing::warn!(
+                    erro = %e,
+                    arquivo = %path.display(),
+                    "não deu para apagar conteúdo órfão do cache"
+                ),
+            }
+        }
+        Ok(freed)
+    }
+
     async fn evict_down_to(&self, max: u64) -> Result<u64> {
         let mut total = self.0.store.cached_bytes()?;
         let mut freed = 0;
@@ -790,6 +834,23 @@ mod tests {
             std::fs::read(s.cache.local_path(&ids[0])).unwrap(),
             b"LOCAL"
         );
+    }
+
+    #[tokio::test]
+    async fn orphan_content_files_are_removed_and_known_ones_kept() {
+        let (s, ids) = setup(&[("a.bin", 10)], None).await;
+        s.cache.ensure_full(&ids[0]).await.unwrap();
+        let orphan = ItemId("nao-existe-mais".into());
+        let orphan_path = s.cache.local_path(&orphan);
+        std::fs::write(&orphan_path, b"lixo").unwrap();
+        s.env.store.ranges_add(&orphan, 0, 4).unwrap();
+
+        let freed = s.cache.cleanup_orphans().unwrap();
+
+        assert_eq!(freed, 4);
+        assert!(!orphan_path.exists());
+        assert!(s.cache.local_path(&ids[0]).exists());
+        assert_eq!(s.env.store.cached_bytes().unwrap(), 10);
     }
 
     #[tokio::test]

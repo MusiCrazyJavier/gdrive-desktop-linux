@@ -50,6 +50,7 @@ case "$prefix" in
   *) prefix="$PWD/$prefix" ;;
 esac
 bin="$prefix/bin" share="$prefix/share"
+env_conf="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/50-$name.conf"
 programs="gdrive-desktop-linuxd gdrive-desktop-linux gdrive-desktop-linux-tray gdrive-desktop-linux-ui gdrive-desktop-linux-mcp"
 
 if [ -z "$from" ] && ! $dry; then
@@ -150,7 +151,7 @@ if [ -z "$destdir" ] && ! $no_dolphin; then
       # O build.sh da variante já dá aos .so os nomes dela.
       install_as 755 "$dolphin/$(printf '%s\n' "${plugin##*/}" | rename).so" "$prefix/lib/qt6/plugins/kf6/$plugin.so"
     done
-    conf="${XDG_CONFIG_HOME:-$HOME/.config}/environment.d/50-$name.conf"
+    conf="$env_conf"
     echo "instala $conf"
     installed="$installed$conf
 "
@@ -169,7 +170,26 @@ if ! $dry && [ -z "$destdir" ]; then
     installed="$installed$share/$name/tarball
 "
   fi
-  printf '%s' "$installed" > "$share/$name/installed-files"
+  # Numa atualização de instalação do usuário (inclusive .tar.gz), tira da versão anterior o que
+  # esta não instala mais. Sem isso os arquivos velhos ficam para sempre fora da nova lista.
+  manifest="$share/$name/installed-files"
+  if [ -f "$manifest" ]; then
+    while IFS= read -r old; do
+      [ -n "$old" ] || continue
+      case "$old" in /*) ;; *) continue ;; esac
+      case "/$old/" in */../*) continue ;; esac
+      if printf '%s\n' "$installed" | grep -Fqx -- "$old"; then continue; fi
+      case "$old" in
+        "$prefix"/*|"$env_conf") ;;
+        *) continue ;;
+      esac
+      if [ -e "$old" ] || [ -L "$old" ]; then
+        echo "remove $old"
+        rm -f -- "$old"
+      fi
+    done < "$manifest"
+  fi
+  printf '%s' "$installed" > "$manifest"
 fi
 
 if $dry || ! $activate; then exit 0; fi
