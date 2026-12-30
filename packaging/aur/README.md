@@ -10,7 +10,7 @@ archivos.
 ```sh
 cd packaging/aur/gdrive-desktop-linux-bin
 makepkg -f
-sudo pacman -U gdrive-desktop-linux-bin-1.4.33-1-x86_64.pkg.tar.zst
+sudo pacman -U gdrive-desktop-linux-bin-1.4.34-1-x86_64.pkg.tar.zst
 ```
 
 ## Actualizar para una release nueva
@@ -24,6 +24,11 @@ cd packaging/aur/gdrive-desktop-linux-bin
 makepkg --printsrcinfo > .SRCINFO
 ```
 
+> La release **v1.4.34** todavía no está publicada: `sha256sums` queda como
+> `PENDING_RELEASE_SHA256` a propósito. Al publicar la release, sustituye ese valor por el
+> SHA-256 real del `.pkg.tar.zst` en `SHA256SUMS`, regenera `.SRCINFO` y solo entonces sube el
+> paquete al AUR.
+
 ## Publicar en el AUR
 
 El AUR es un repositorio Git por paquete y requiere una cuenta con clave SSH registrada:
@@ -33,7 +38,7 @@ git clone ssh://aur@aur.archlinux.org/gdrive-desktop-linux-bin.git
 cp PKGBUILD .SRCINFO gdrive-desktop-linux-bin/
 cd gdrive-desktop-linux-bin
 git add PKGBUILD .SRCINFO
-git commit -m "Update to 1.4.33"
+git commit -m "Update to 1.4.34"
 git push
 ```
 

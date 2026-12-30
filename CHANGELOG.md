@@ -5,6 +5,20 @@ Todas as mudanças relevantes do projeto ficam registradas aqui.
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e o projeto usa o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 
+## [1.4.34] - 2026-12-30
+
+### Armazenamento
+
+- **Progresso ao esvaziar a lixeira**: barra ciano com brilho e a legenda **Vaciando papelera…**
+  durante o esvaziamento; a lista fica esmaecida e as ações da lixeira ficam bloqueadas para
+  evitar operações simultâneas.
+- **Continua ao trocar de seção**: o estado do esvaziamento fica no módulo; ao voltar para
+  **Armazenamento** a barra reaparece até terminar.
+- **Aviso único ao finalizar**: ao concluir, remove os itens da lista, atualiza e mostra o aviso
+  **Lixeira esvaziada** mesmo que o usuário esteja em outra seção; em caso de erro, esconde a
+  barra e mostra o erro.
+- **Traduções**: nova legenda traduzida nos 12 idiomas.
+
 ## [1.4.33] - 2026-12-30
 
 ### Correções

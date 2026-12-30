@@ -1,5 +1,19 @@
 # Novedades
 
+## [1.4.34] - 2026-12-30
+
+### Almacenamiento
+
+- **Progreso al vaciar la papelera**: barra cian con brillo y la leyenda **Vaciando papelera…**
+  durante el vaciado; la lista se atenúa y las acciones de la papelera se bloquean para evitar
+  operaciones simultáneas.
+- **Continúa al cambiar de sección**: el estado del vaciado vive en el módulo; al volver a
+  **Almacenamiento** la barra sigue visible hasta terminar.
+- **Aviso único al finalizar**: al terminar, quita los elementos de la lista, actualiza y muestra
+  el aviso **Papelera vaciada** aunque el usuario esté en otra sección; si falla, oculta la barra
+  y muestra el error.
+- **Traducciones**: nueva leyenda traducida en los 12 idiomas.
+
 ## [1.4.33] - 2026-12-30
 
 ### Correcciones
