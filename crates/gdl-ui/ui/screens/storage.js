@@ -66,7 +66,8 @@ export async function renderSection(ctx) {
   el('div', { class: 'storage-emptying-track' },
     el('div', { class: 'storage-emptying-fill' })));
   const refreshButton = el('button', {
-    class: 'tonal storage-refresh', disabled: true, onclick: () => refresh(),
+    class: 'tonal storage-refresh', disabled: true,
+    onclick: () => refresh({ clearHidden: true }),
   }, t('cloud-refresh'));
 
   const ui = {
@@ -125,10 +126,11 @@ export async function render(root, ctx) {
   root.replaceChildren(await renderSection(ctx));
 }
 
-async function refresh() {
+async function refresh({ clearHidden = false } = {}) {
   const { api, t } = screen.ctx;
   const ui = screen.ui;
   if (!ui) return false;
+  if (clearHidden) hiddenTrash.clear();
   const asked = ++screen.asked;
   ui.refreshButton.disabled = true;
   try {
@@ -399,6 +401,7 @@ async function trashHeavy(item) {
   });
   if (!ok) return;
   attempt(api.call('cloud_trash', { item_id: item.id }), async () => {
+    hiddenTrash.delete(item.id);
     toast(t('cloud-deleted'));
     await refresh();
   });
